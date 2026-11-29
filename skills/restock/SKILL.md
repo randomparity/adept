@@ -8,9 +8,10 @@ description: "Audit Dependabot configuration, evaluate open dependency-update pu
 
 Run `$attunement` before Phase 0. Retain its `BASE_BRANCH`, repository instructions, architecture
 context, clean-working-tree result, GitHub authentication result, and exact guardrail commands.
-Stop before any clone, label, or comment when attunement cannot complete. Merge-method availability
-remains restock-specific; resolve only the allowed merge methods from `gh repo view` after
-attunement supplies the default branch.
+Stop before any clone, label, or comment when attunement cannot complete. For any
+pre-evaluation stop, give the startup-stop summary specified in Phase 5b before returning.
+Merge-method availability remains restock-specific; resolve only the allowed merge methods from
+`gh repo view` after attunement supplies the default branch.
 
 Use the session scratchpad, never a fixed global `/tmp/depbot-eval-*` path. Before allocating the
 current run, inspect only direct children of `<session-scratchpad>/restock/` named `run.*`. A child
@@ -862,7 +863,27 @@ Print a summary table:
 |----|-------|------|---------|--------|-------|
 ```
 
-Include every evaluated PR with its verdict and outcome.
+Include every evaluated PR with its verdict and outcome. For non-merged work, make the next
+step readable from this summary alone; detailed reports supply supporting diagnosis.
+
+Below the table, name each unresolved cause, its affected PRs, and the next evidenced action or
+operator decision. The Notes cell may point to that entry. PRs with evidence of the same cause
+may share one ordered repair sequence; keep independent causes separate. Name existing follow-up
+issues when available, but summarize the action rather than requiring the reader to open them.
+When evidence does not establish a repair, name the missing observation or decision needed next;
+do not invent a fix. Recommending an action does not authorize issue filing, code repair, or
+check reruns: their existing authorization requirements still apply. Preserve the public-safe
+reporting rules above.
+
+For a stop before evaluation, report the stop cause and next action using the same guidance,
+identify the discovered or selected PRs that remain unevaluated, and give no evaluation verdict
+for them. If discovery was unavailable, say that the unevaluated PR population is unknown; do
+not make extra calls after a hard stop merely to fill the summary. State the prerequisite for
+resuming and what baseline evidence must be verified before reuse: the current default-branch
+commit, dependency/lockfile inputs, guardrail commands and environment must match the recorded
+passing, deterministic result. If evidence is missing or changed, say that a fresh baseline is
+needed under the existing authorization and stop rules. This reporting requirement does not
+permit adopting a prior clone or bypassing startup reconciliation.
 
 Below the table, print totals:
 
