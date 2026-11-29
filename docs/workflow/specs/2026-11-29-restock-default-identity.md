@@ -22,20 +22,31 @@ failure stops, and worker/report bindings stay governed by ADR 0090. A failed re
 checker retains the manifest and ends the run. No secret, hostname, clone path, branch,
 or repository content contributes to the identifier.
 
+## Failure model
+
+- Actors and deployments — a Restock operator invokes the skill in its isolated scratchpad.
+- Invariants and assets — every inspected eligible identity remains distinguishable from new
+  work; a prior repair retains its own reference; denial ends the run before baseline or posting.
+- Accepted failures — independent observations can collide, since this design has no shared
+  allocator. A rejected public projection costs a stopped run under ADR 0090.
+- Covered elsewhere — target public-safety owners govern rules and exemptions. The Restock
+  operator owns live operations. KDIVE's maintainer owns command-line path quoting.
+
 ## Evidence and limits
 
 A fresh-context consumer will apply the changed startup instructions offline. Supply fixed
 UTC time, eligible prior identity data and complete synthetic PR metadata. First allocate with
 no prior matches. Then allocate a fresh run in the same second with the first eligible identity
-captured before cleanup. Compare both manifest values with an independent expected ordinal and
+captured before cleanup and an eligible reference already occupying ordinal 3. Compare both manifest values with an independent expected ordinal and
 check that each whole annotation passes the actual bundled and target checkers. Reload a prior
 manifest and recover the original identity independently of the current clock. Include an
 opaque legacy identity. Inject a synthetic credential into a separate complete body and require
-both checkers to reject; observe retention of the original identity and a local stop before
+exit 1 and a credential finding from each checker; observe retention of the original identity and a local stop before
 either baseline or any public action. Reject an oracle that accepts duplicate allocations or
 changes a persisted identity. Fixtures contain only ordinary public example values.
 
-Run each case once against pinned inputs in an owned scratch directory. Stub live operations,
+Run each case once with a single consumer attempt and one invocation per checker on each body,
+against pinned inputs in an owned scratch directory. Stub live operations,
 record the action sequence and compare it to the expected observations independently. Record
 actual outcomes and checker versions in the evaluation. Scope excludes scanner policy and
 exemptions, global uniqueness, target recipe quoting, live dependency evaluation and publication.

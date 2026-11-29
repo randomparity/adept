@@ -16,8 +16,8 @@ Record observed results under `docs/workflow/evals/` and set the plugin version 
   and compare outputs independently. Repository rules prohibit testing the wording itself.
   Use the specification's same-second allocation, restart, legacy and rejection cases.
 - Mode: focused-test. Feed byte-identical complete bodies through the two existing offline
-  checkers. Positive bodies must exit zero on both, the private credential control nonzero
-  on both. A prior UUID reproduction is existing negative evidence in #520. Record actual
+  checkers. Positive bodies must exit zero on both, the private credential control must exit 1 on each
+  with a finding attributable to that credential. Treat a tool fault as failed evidence. A prior UUID reproduction is existing negative evidence in #520. Record actual
   outcomes, false-pass calibration and limits. Use an owned body-file path with no spaces.
 - Mode: focused-test. Run the existing version gate with the base SHA for the metadata edit.
 
