@@ -59,14 +59,17 @@ not absorbed merely because their symptoms have similar names.
 
 ## Case 3: startup stop before evaluation
 
-Input A: discovery found #106, #107, #108. Startup's initial label transaction failed before
-any evaluation, and a prior baseline report exists with unverified applicability.
+Input A: discovery found #106, #107, #108. For #106, the run-start annotation succeeded,
+the label edit returned an authorization denial, and readback confirmed the old labels
+unchanged. The terminal interrupted-start annotation was posted and verified; #107 and #108
+were untouched. No evaluation ran. A prior baseline exists with unverified applicability.
 
 Sample summary A:
 
-Startup stopped: initial label transaction failed. Unevaluated: #106, #107, #108; no verdicts
-were produced. Next, the operator must restore the required label-write capability and resolve
-the reported partial startup state before resuming through normal startup reconciliation.
+Startup stopped: #106 label edit was denied; its run-start and terminal interrupted-start
+annotations are verified, and its old labels remain unchanged. #107 and #108 were untouched.
+Unevaluated: #106, #107, #108; no verdicts were produced. Next, the operator must restore the
+required label-write capability before resuming through normal startup reconciliation.
 Before reusing baseline evidence, verify the current default-branch commit, dependency and
 lockfile inputs, guardrail commands and environment match its recorded passing, deterministic
 results. Missing or changed evidence requires a fresh baseline under normal authorization and
