@@ -36,6 +36,12 @@ reports, and per-unit paths, refs, types, lifecycle, and cleanup progress. Every
 fsyncs a sibling file, atomically renames it over the live manifest, and reads the expected state
 back before the next mutation.
 
+The run token is a non-secret correlation reference, not a credential. Allocate it once, distinct
+from the eligible prior manifests inspected at startup, and retain it in this manifest, worker
+assignments, reports and terminal handoff. Prior-run reconciliation uses that prior manifest's
+original token; newly allocated work uses the new manifest's token. Do not regenerate an identity
+to make a rejected public projection pass, or assume a UUID or shorter spelling is scanner-safe.
+
 Clone into `$RUN_ROOT/repo`:
 
 ```bash
@@ -226,7 +232,7 @@ Continue to Phase 1 regardless — this PR is non-blocking.
 ```bash
 gh pr list --repo $REPO --author "app/dependabot" --state open \
   --limit 500 \
-  --json number,title,headRefName,labels,files,mergeable
+  --json number,title,headRefName,headRefOid,labels,files,mergeable
 ```
 
 If the returned array contains 500 PRs, report that Dependabot discovery is possibly truncated
@@ -247,6 +253,31 @@ For each PR, examine its changed files:
   pins, dependency specification files)
 
 Store the categorized list for later phases.
+
+### Public identity preflight (before 1c)
+
+After read-only discovery, construct each candidate PR's complete first pending run-start
+`WORK:TRAJECTORY` locally: both markers, version, repository, PR, manifest run token, observed
+`headRefOid`, transition and `outcome: pending`. Use the allowlisted public projection below,
+never raw output or worker prose. Validate the whole body, not the identifier in isolation.
+
+Resolve `<plugin-root>` from this installed skill's location (two directories above its directory),
+never from the target checkout. Run the bundled checker on the owned local body file:
+
+```bash
+"<plugin-root>/skills/quest/scripts/check-public-safety" "$body_file"
+```
+
+Also run each public-body checker required by the effective target instructions, in its declared
+target context. A bundled pass cannot substitute for that result. If no target checker is declared,
+use the bundled checker and record that bounded coverage; do not invent a target command. Retain
+command/version, body content identity and exit status in the private local report.
+
+A finding, missing required checker or scanner fault stops before baseline build/tests and the
+first PR tracking mutation. Use Phase 5b's startup-stop summary and retain the owned manifest;
+do not publish rejected inputs, raw scanner output or an unsafe fallback trajectory. Do not tune
+or exempt scanner rules, rewrite the token automatically, or retry candidates until accepted.
+This local validation makes no GitHub write and proves no write capability.
 
 ### 1c. Baseline build and test
 
@@ -706,6 +737,11 @@ repository, PR, run token, observed head, transition, and `outcome: pending`; sw
 single active label set; then post and read back the matching `outcome: applied`. Labels are current
 state. A pending block without applied is interrupted intent, not completed state. Retry a write
 once only after readback proves it absent.
+
+Immediately before publishing the actual first restock run-start annotation, rebuild its body from
+fresh observed metadata and run the same applicable checkers again, even when its bytes match the
+early projection. The early result cannot authorize a changed body or a later publication. This
+first-body requirement leaves Phase 0 and return-to-town's publisher responsibilities unchanged.
 
 The first run-start annotation plus `status:in-progress` swap is also the bounded write-capability
 transaction. If ensure-create or the first annotation fails, stop before evaluation. If the start
