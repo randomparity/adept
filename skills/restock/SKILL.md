@@ -10,8 +10,8 @@ Run `$attunement` before Phase 0. Retain its `BASE_BRANCH`, repository instructi
 context, clean-working-tree result, GitHub authentication result, and exact guardrail commands.
 Stop before any clone, label, or comment when attunement cannot complete. For any
 pre-evaluation stop, give the startup-stop summary specified in Phase 5b before returning.
-Merge-method availability remains restock-specific; resolve only the allowed merge methods from `gh repo view` after
-attunement supplies the default branch.
+Merge-method availability remains restock-specific; resolve only the allowed merge methods from
+`gh repo view` after attunement supplies the default branch.
 
 Use the session scratchpad, never a fixed global `/tmp/depbot-eval-*` path. Before allocating the
 current run, inspect only direct children of `<session-scratchpad>/restock/` named `run.*`. A child
