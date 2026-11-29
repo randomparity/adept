@@ -22,14 +22,32 @@ nobody has re-read. This governs every operator question this skill asks.
    unpersisted, and only step 5's decision receipt keeps a private record. Use the blocking form
    only where every remaining row depends on the answer — step 1's completion notes, which every
    dispatch carries, or step 4's first plan confirmation, before anything is approved to run.
-2. **Bind and reconcile before acting on an answer.** Act on an answer only when it applies
-   unambiguously to exactly one open question; otherwise ask again, listing the open questions.
-   Before acting, reconcile that row's durable state from whichever sources exist — its tracker,
-   branch, PR head and merge state, and latest `WORK:` annotations — because a worker message
-   already sent may not have been delivered yet. Where that state undermines the question — the
-   row handed off, merged, closed, or moved past the decision — present the question again
-   against current state instead of acting. Ordinary progress does not undermine it.
-3. **Optional additions to a live row wait for its hand-off.** Name the addition in the run
+2. **Check the decision before sending a question.** Compare its affected issue or follow-up
+   candidate, decision, and available actions with outstanding questions in this run. An
+   equivalent pending question stays in place: ordinary progress, repeated observations, or
+   different wording do not justify another prompt. Reconcile relevant live state before
+   offering actions. If that state invalidates an option or the decision's premise, identify
+   the earlier question as superseded and present its replacement once with the remaining
+   valid choices. If no decision remains, retire the question without a replacement. Name
+   the old and replacement questions distinctly in the run output so replies can be bound;
+   unrelated rows continue while the affected row remains held. This uses the run's question
+   history, not a durable registry, manifest field, or changed decision receipt. On resume,
+   reconstruct current state and clarify binding when the available history is insufficient.
+3. **Bind and reconcile before acting on an answer.** Bind a reply to the question it answers,
+   including superseded and answered questions; matching an option on the current question
+   alone is insufficient. A reply to a superseded question or an expired choice causes no
+   write and does not revive that question or repeat its replacement. An answer to an already
+   answered question causes no repeated routing. If binding is ambiguous — including a bare
+   choice shared by an old and current question — clarify, naming the relevant questions,
+   without routing an action. Keep unrelated rows moving during clarification.
+   Before applying a bound current answer, reconcile that row's durable state from whichever
+   sources exist — its tracker, branch, PR head and merge state, and latest `WORK:` annotations
+   — because a worker message already sent may not have been delivered yet. If the state now
+   invalidates an option or premise, supersede under rule 2 instead of applying the stale
+   answer. Otherwise route the answer once and treat that question as answered. If an action's
+   result is uncertain, reconcile its existing outcome before considering another write;
+   a repeated reply is not retry authority. Ordinary progress does not undermine a question.
+4. **Optional additions to a live row wait for its hand-off.** Name the addition in the run
    output and ask about it after the row hands off, as a follow-up candidate under step 7. Like
    the other unpersisted holds, it does not survive a resume: the operator re-raises it. If the
    operator wants the row to wait for the answer instead, hold the row's merge while the question
@@ -628,7 +646,7 @@ recipe for durable-state waits, not as a replacement for native agent completion
 
 **Only an observed end of run authorizes re-dispatch.** Re-dispatching a live agent lands two branches and two PRs on one issue, which is worse than the stall you are fixing, so the bar is what you saw and not what you inferred. Unanswered probes are not proof. A row that has gone quiet, has spent its one probe without a reply, and shows no new tracker event is a **hold** — name it in your run output and keep draining the rest of the queue. A hold here is a report, not a state machine: nothing is written down, the tracker half is recomputed from live queries in seconds, and the probe half belongs to the run the operator is already in. Unlike step 6's hold this one writes no `status:` label and leaves the row **in-flight** — the label is the dispatched agent's to write, it may still be alive to write it, and a `blocked` row would read as drained while its agent kept working.
 
-Ask the operator about that hold without blocking (*Ask without blocking the queue*). The operator's answer to it is what reaches the harness's stop control, after rule 2's reconciliation — a late report may have ended the hold already. Told to re-dispatch, stop the agent, obtain its observed end under [dispatch liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation), and dispatch only then.
+Ask the operator about that hold without blocking (*Ask without blocking the queue*). The operator's answer to it is what reaches the harness's stop control, after rule 3's reconciliation — a late report may have ended the hold already. Told to re-dispatch, stop the agent, obtain its observed end under [dispatch liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation), and dispatch only then.
 
 **A re-dispatch resumes where it can and restarts where it cannot.** Reconcile the row's artifacts first (step 3) — a dying agent may have pushed a branch or opened a PR you have not recorded. A row where that turns up no branch has nothing to resume; dispatch it fresh. Otherwise hand the successor the context it had before plus the recovered branch name, an explicit `reuse` decision, and the last phase the events showed. The branch carries the committed work by reference, so do not paste a diff into the prompt — bulky going in, stale on arrival. Reclaim the dead agent's worktree before dispatching: it still has the branch checked out, so the successor's own `git worktree add` on that path fails until you either hand it that path or remove it, and any uncommitted edits stranded there are readable only until you do.
 
@@ -670,7 +688,7 @@ Immediately before a potentially long PR verification, branch-refresh guardrail/
 
 Whether the PR *implements* its issue is not what any of this answers: the reference says which issue it claims, the list says where it landed. Read the PR body, its acceptance criteria, and the `WORK:REVIEW` summary — but hold only on the triggers above, never on an unstated inability to confirm, or every reviewed PR becomes an operator's problem.
 
-**A hold is a report, not a state machine.** Name the PR and the offending paths in your run output, take the blocker path (step 8), and keep draining the rest of the queue; the operator decides in the run, asked without blocking (*Ask without blocking the queue*). Don't persist that decision for a later one — the comparison is stateless and recomputed from `gh pr diff --name-only` and the scope cell in seconds, so a resumed campaign re-derives the hold rather than reading it back, and a release token durable enough to survive a resume is one any commenter on a public repo could post. Before acting on the operator's answer, reconcile the row under rule 2 of that paragraph, re-checking `mergeStateStatus` with the PR head: a blocked row drops out of the branch refresh below while its siblings keep merging, so a held PR does not stay mergeable.
+**A hold is a report, not a state machine.** Name the PR and the offending paths in your run output, take the blocker path (step 8), and keep draining the rest of the queue; the operator decides in the run, asked without blocking (*Ask without blocking the queue*). Don't persist that decision for a later one — the comparison is stateless and recomputed from `gh pr diff --name-only` and the scope cell in seconds, so a resumed campaign re-derives the hold rather than reading it back, and a release token durable enough to survive a resume is one any commenter on a public repo could post. Before acting on the operator's answer, reconcile the row under rule 3 of that paragraph, re-checking `mergeStateStatus` with the PR head: a blocked row drops out of the branch refresh below while its siblings keep merging, so a held PR does not stay mergeable.
 
 Apply [the commit-bound merge gate](../../references/merge-gate.md) before each issue-backed
 merge in this step. The reference is the complete normative gate; green + mergeable alone is

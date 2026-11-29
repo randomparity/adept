@@ -41,5 +41,18 @@ severity-3 observations warn. No severity-5 mode is introduced by this change.
 
 ## Results
 
-Pending implementation evaluation. Results will distinguish manual traces from
-observed harness behavior and retain baseline versus changed-rule observations.
+Manual trace completed against base `92eed2e` and the changed campaign rules.
+The base has no send-path equivalence check and restricts binding to open
+questions: repeating the routing request can emit a third prompt, and a bare
+shared choice can be mistaken for a current answer. This is a reading trace,
+not a claim that a live harness emitted those actions.
+
+The changed rules pass Q514-H,A,U,S,P,L,R by manual inspection. In Q514-R,
+steps 1–6 produce prompt counts `1,2,2,2,2,2` and routing counts
+`0,0,0,0,1,1`; B progresses at step 3. In the separate shared-choice
+ambiguity case, the bare answer produces clarification and zero writes until
+bound. Explicit stale replies do not repeat Q2. An already answered Q2 causes
+no new route. Privacy and authority checks retain their existing constraints.
+Repeated state after the decision disappears retires the question, with no
+replacement. Uncertain action results require outcome reconciliation before
+another write. No live harness replay or calibrated model judge was run.
