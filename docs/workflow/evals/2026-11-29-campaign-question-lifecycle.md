@@ -25,9 +25,11 @@ severity-3 observations warn. No severity-5 mode is introduced by this change.
 
 ## Ordered regression replay
 
-1. A is live. Candidate F can be added to A or routed to a separate issue.
-   Present Q1, naming A/F and the decision. Counts: prompts 1, routes 0.
-2. Merge A. Adding work to A expires. Identify Q1 as superseded and present
+1. A is live. The operator requests an immediate decision on candidate F,
+   allowing addition to A or a separate issue. Hold A's campaign merge and
+   present Q1, naming A/F and the decision. Counts: prompts 1, routes 0.
+2. Observe an external merge of A despite that hold. Adding work to A expires.
+   Identify Q1 as superseded and present
    Q2 once with remaining valid choices (separate issue or decline follow-up).
    Counts: prompts 2, routes 0.
 3. Process unrelated row B progress and repeat A's merged-state observation.
