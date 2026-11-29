@@ -740,8 +740,11 @@ once only after readback proves it absent.
 
 Immediately before publishing the actual first restock run-start annotation, rebuild its body from
 fresh observed metadata and run the same applicable checkers again, even when its bytes match the
-early projection. The early result cannot authorize a changed body or a later publication. This
-first-body requirement leaves Phase 0 and return-to-town's publisher responsibilities unchanged.
+early projection. Require successful results on that exact body before calling the publisher.
+A finding, missing required checker or fault at this second gate stops locally with the manifest
+and report retained: skip the `PUBLIC_SUMMARY_UNSAFE` fallback and any status swap for the unstarted
+unit. The early result cannot authorize a changed body or a later publication. This first-body
+requirement leaves Phase 0 and return-to-town's publisher responsibilities unchanged.
 
 The first run-start annotation plus `status:in-progress` swap is also the bounded write-capability
 transaction. If ensure-create or the first annotation fails, stop before evaluation. If the start

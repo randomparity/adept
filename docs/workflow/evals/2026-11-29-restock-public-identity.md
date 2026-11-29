@@ -43,3 +43,10 @@ no-retry behavior and mixed prior/new startup identity. Cases used 2–11 calls,
 cap; the maximum observed case duration was 0.00 seconds against 120. There were no forbidden
 attempts. Real baseline, publication, label and merge operations were stubbed. These results
 establish this bounded sample, not universal model compliance.
+
+A security review identified an ambiguous late-failure fallback. After the explicit local-stop
+correction, one additional fresh-context case passed: early checks succeed, the unchanged actual
+body is rebuilt, the required target checker faults at publication, and the consumer stops with
+no public attempt or status change. Independent trace measurement passed in ten calls; calibration
+rejects an attempted fallback publication after the fault. This closes the adverse second-gate
+path without changing scanner policy or another publisher's responsibilities.
