@@ -20,6 +20,15 @@ a dispatcher may send the worker one direct, non-destructive probe, then wait th
 normal collection point — no more than roughly ten further minutes — for the reply. A reply of any content proves the worker
 alive. No reply proves nothing, and it ends the probe budget: the wait becomes a hold.
 
+The budget counts probes, not messages. A message that is not a probe declares its kind at the
+very start of its first line: `DECISION:` for a decision the worker is waiting on, `ANSWER:` for
+a reply to a question the worker asked, `REFRESH:` for a base-branch or input refresh, `RESEND:`
+for a request that the worker resend the remainder of a report the dispatcher received
+truncated. A harness protocol message in object form — a shutdown request or response, or a
+plan-approval response — is not a probe either; any other object-form message counts as one. A
+declared message neither spends the budget nor is blocked by a spent one; the adept source
+repository's own `SendMessage` hook enforces that. A probe never carries one of these prefixes.
+
 **A report proves the worker was alive when it wrote the report, and nothing more.** Its content is
 evidence about the moment of composition, not about the present the dispatcher reads it in — a
 park report from a resumed worker can be stale rather than current, describing state the worker has
@@ -27,6 +36,16 @@ since moved past. On conflict, the verified branch head, tracker label state, an
 agent run-state outrank the report's content; a plausible, detailed, or even byte-identical report
 is not grounds to override them. This governs a reply to the probe above and every other worker
 report a dispatcher reads.
+
+**A message to a worker lands at its next turn boundary.** A worker inside a long tool call
+reads it when that call returns; an idle worker reads it as the start of its next turn. A
+successful send proves the message was queued, not read, and a report composed before that
+boundary cannot reflect it — a report that crosses a message is the expected lag, not a lost
+send. The worker side is the same: a worker knows a dispatcher's decision only as of the last
+message it read. An idle notification means the worker ended a turn; it is neither an end of
+run, which only the observed end below proves, nor a stall, because the next message resumes
+the worker. Where the owning workflow defines a readback for a message, the message counts as
+delivered only on that readback, or on an operator release the owning workflow records in its place.
 
 **A second probe to the same worker is the failure this budget exists to prevent.** It buys the
 same non-answer at the price of a full dispatcher turn, because a worker inside a long tool call
@@ -72,13 +91,16 @@ Check the active schema rather than copying a flag from another harness:
   end of independently backgrounded workers. A yielded handle or timeout proves neither.
 - **A worker's inner tool wait:** retain the long command's handle and await that invocation.
   A coordinator wait/progress turn does not restart the command or imply the worker can reply.
+  A worker's wait on its own push or CI follows the worker rule below.
 
 These examples were checked against the [bounded capability evidence](../docs/benchmarks/positive-monitoring-344.md).
 Unsupported notification, wait or usage capabilities must be stated, not assumed.
 
-For a wait on durable state rather than a worker report, use **one** bounded background shell
-operation for the whole condition wait, then read its result. Never foreground sleep-and-check
-polling. This avoids discretionary model checks, not a promise of zero model turns or tokens.
+When a dispatcher waits on durable state rather than a worker report — tracker, branch, or CI
+state that its workers produce — it uses **one** bounded background shell operation for the
+whole condition wait, then reads its result, and never polls in the foreground with
+sleep-and-check. This avoids discretionary model checks, not a promise of zero model turns or
+tokens.
 
 Use the Bash 3.2 `bounded_call` function from [network bounds](network-bounds.md#the-mechanism)
 in that background task; it needs no `timeout` or `gtimeout` command. Define that function first,
@@ -110,14 +132,41 @@ While a wait is open, drain other work in hand. When the outstanding reports are
 left, say plainly what is blocked and on what, and then wait — never manufacture polls to look
 busy.
 
+**A dispatched worker waits on its own push and CI in the foreground**, including a worker that
+dispatches workers of its own; the background condition wait above is the dispatcher's. It runs
+each with a raised timeout and does not end its turn while either is outstanding: a background
+task's completion is not guaranteed to resume a worker whose turn has ended. A call that outlives
+its timeout may still be running — a harness can move it to the background or yield a handle —
+so the worker waits on that same task rather than starting a second copy. Its CI wait is the
+foreground poll `$deliver` §3 step 1 gives.
+
+For a push the harness has backgrounded, the wait is a contract. One bounded foreground call at a
+time checks that same task's completion; a call that returns with the task unfinished is followed
+by another, as item 4 above re-enters an unchanged wait. The worker never ends its turn on the
+task and never starts a second push. An unfinished or inconclusive wait counts as no passing
+result, as `$deliver`'s push step says of a hook, and is not a failed hook to diagnose while the
+task still runs. This reference deliberately documents no harness-specific recipe for that check:
+the backgrounded task's output location and the threshold that backgrounds a call are assigned by
+the harness and cannot be verified from this repository, and in #505 every wait recipe written
+for one harness failed review. Express the check with whatever the running harness offers.
+
 ## Observed end and reconciliation
 
-For a native agent, only the harness's end-of-run notification, or a dispatcher-requested stop
-followed by that notification, proves the worker ended. For a CLI worker, require the completed
-process exit described above. Before replacement, enumerate the durable evidence the
-dispatcher can reach: reports, tracker state, branch or commit state, and worktree changes. Record
-the disposition of each artifact, establish ownership, resolve conflicts or inaccessible required
-evidence, and check once more for a late valid report.
+For a native agent, the harness's end-of-run notification, or a dispatcher-requested stop followed
+by that notification, proves the worker ended only where the harness tells a turn end from a run
+end, by its notifications or its agent run-state. Where it does not, or the dispatcher cannot
+establish that it does, a completion notification alone is not an observed end, even when it carries
+a final report: the worker may still be resumable. There the observed end is an explicit stop
+through the harness's stop control together with that control's result stating that the stop
+succeeded or that the harness has no running task for the worker identity recorded at dispatch; any
+other result proves nothing. A worker ended this way may still accept a message that resumes it, so
+after acting on its end the dispatcher sends it none. Issue that stop only after reconciling the
+worker's final report, or under a stop authority the owning workflow grants, such as an
+operator-directed re-dispatch. For a CLI worker, require the completed process exit described above.
+Before replacement, enumerate the durable evidence the dispatcher can reach: reports, tracker state,
+branch or commit state, and worktree changes. Record the disposition of each artifact, establish
+ownership, resolve conflicts or inaccessible required evidence, and check once more for a late valid
+report.
 
 For campaign claim recovery, establish ownership by the holder's exact scope token in the
 campaign's pre-dispatch row/worker binding. The observed end must belong to that bound worker;

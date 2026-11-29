@@ -8,9 +8,10 @@ description: "Audit Dependabot configuration, evaluate open dependency-update pu
 
 Run `$attunement` before Phase 0. Retain its `BASE_BRANCH`, repository instructions, architecture
 context, clean-working-tree result, GitHub authentication result, and exact guardrail commands.
-Stop before any clone, label, or comment when attunement cannot complete. Merge-method availability
-remains restock-specific; resolve only the allowed merge methods from `gh repo view` after
-attunement supplies the default branch.
+Stop before any clone, label, or comment when attunement cannot complete. For any
+pre-evaluation stop, give the startup-stop summary specified in Phase 5b before returning.
+Merge-method availability remains restock-specific; resolve only the allowed merge methods from
+`gh repo view` after attunement supplies the default branch.
 
 Use the session scratchpad, never a fixed global `/tmp/depbot-eval-*` path. Before allocating the
 current run, inspect only direct children of `<session-scratchpad>/restock/` named `run.*`. A child
@@ -19,20 +20,27 @@ the canonical root, repository, and run token. An unknown or malformed manifest 
 reported without traversal. A valid finalized manifest authorizes removal only when the root is
 otherwise empty.
 
-For a live prior manifest, reconcile only units whose harness end-of-run notification (or requested
-stop followed by that notification) is recorded. Time, process absence, and stale files never prove
-a worker ended. Validate canonical descendant paths, expected types, owning clone/common directory,
-registered worktree, and exact `refs/heads/pr-N` or `refs/heads/test-batch-ID` ref. Then persist and
-read back `worktree-pending`, remove that exact worktree (using `--force` only for a proven-owned,
-proven-ended dirty evaluation tree), verify its registration is absent, persist
-`worktree-removed`, delete only its recorded ref, persist `ref-removed`, and prune only the owning
-clone. Any mismatch retains the unit and names the failed invariant.
+For a live prior manifest, reconcile only units whose observed end under [dispatch
+liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation) is recorded. Time,
+process absence, and stale files never prove a worker ended. Validate canonical descendant paths,
+expected types, owning clone/common directory, registered worktree, and exact `refs/heads/pr-N` or
+`refs/heads/test-batch-ID` ref. Then persist and read back `worktree-pending`, remove that exact
+worktree (using `--force` only for a proven-owned, proven-ended dirty evaluation tree), verify its
+registration is absent, persist `worktree-removed`, delete only its recorded ref, persist
+`ref-removed`, and prune only the owning clone. Any mismatch retains the unit and names the failed
+invariant.
 
 After prior reconciliation, allocate `<session-scratchpad>/restock/run.XXXXXX` with `mktemp -d`.
 Write one version-1 ownership manifest containing the canonical root, repository, run token, clone,
 reports, and per-unit paths, refs, types, lifecycle, and cleanup progress. Every update writes and
 fsyncs a sibling file, atomically renames it over the live manifest, and reads the expected state
 back before the next mutation.
+
+The run token is a non-secret correlation reference, not a credential. Allocate it once, distinct
+from the eligible prior manifests inspected at startup, and retain it in this manifest, worker
+assignments, reports and terminal handoff. Prior-run reconciliation uses that prior manifest's
+original token; newly allocated work uses the new manifest's token. Do not regenerate an identity
+to make a rejected public projection pass, or assume a UUID or shorter spelling is scanner-safe.
 
 Clone into `$RUN_ROOT/repo`:
 
@@ -224,7 +232,7 @@ Continue to Phase 1 regardless — this PR is non-blocking.
 ```bash
 gh pr list --repo $REPO --author "app/dependabot" --state open \
   --limit 500 \
-  --json number,title,headRefName,labels,files,mergeable
+  --json number,title,headRefName,headRefOid,labels,files,mergeable
 ```
 
 If the returned array contains 500 PRs, report that Dependabot discovery is possibly truncated
@@ -245,6 +253,31 @@ For each PR, examine its changed files:
   pins, dependency specification files)
 
 Store the categorized list for later phases.
+
+### Public identity preflight (before 1c)
+
+After read-only discovery, construct each candidate PR's complete first pending run-start
+`WORK:TRAJECTORY` locally: both markers, version, repository, PR, manifest run token, observed
+`headRefOid`, transition and `outcome: pending`. Use the allowlisted public projection below,
+never raw output or worker prose. Validate the whole body, not the identifier in isolation.
+
+Resolve `<plugin-root>` from this installed skill's location (two directories above its directory),
+never from the target checkout. Run the bundled checker on the owned local body file:
+
+```bash
+"<plugin-root>/skills/quest/scripts/check-public-safety" "$body_file"
+```
+
+Also run each public-body checker required by the effective target instructions, in its declared
+target context. A bundled pass cannot substitute for that result. If no target checker is declared,
+use the bundled checker and record that bounded coverage; do not invent a target command. Retain
+command/version, body content identity and exit status in the private local report.
+
+A finding, missing required checker or scanner fault stops before baseline build/tests and the
+first PR tracking mutation. Use Phase 5b's startup-stop summary and retain the owned manifest;
+do not publish rejected inputs, raw scanner output or an unsafe fallback trajectory. Do not tune
+or exempt scanner rules, rewrite the token automatically, or retry candidates until accepted.
+This local validation makes no GitHub write and proves no write capability.
 
 ### 1c. Baseline build and test
 
@@ -687,11 +720,12 @@ Phase 4 or choose a winner between conflicting reports implicitly.
 
 ### 3c. Record worker end; defer owned cleanup
 
-Record `ended` only after the harness reports the worker's end (or a requested stop followed by that
-notification). Phase 4 may need a PASS unit's worktree for fresh-base evaluation, so do not remove
-it here. `$return-to-town` owns cleanup for a merged PASS unit. Restock owns cleanup for WARN, FAIL,
-refusal, and second-`BASE_CHANGED` units, using the manifest's exact Git-aware sequence. An
-unresolved worker or ownership invariant retains the worktree and ref.
+Record `ended` only after the worker's observed end under [dispatch
+liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation). Phase 4 may need a
+PASS unit's worktree for fresh-base evaluation, so do not remove it here. `$return-to-town` owns
+cleanup for a merged PASS unit. Restock owns cleanup for WARN, FAIL, refusal, and
+second-`BASE_CHANGED` units, using the manifest's exact Git-aware sequence. An unresolved worker or
+ownership invariant retains the worktree and ref.
 
 ### PR tracking contract
 
@@ -703,6 +737,14 @@ repository, PR, run token, observed head, transition, and `outcome: pending`; sw
 single active label set; then post and read back the matching `outcome: applied`. Labels are current
 state. A pending block without applied is interrupted intent, not completed state. Retry a write
 once only after readback proves it absent.
+
+Immediately before publishing the actual first restock run-start annotation, rebuild its body from
+fresh observed metadata and run the same applicable checkers again, even when its bytes match the
+early projection. Require successful results on that exact body before calling the publisher.
+A finding, missing required checker or fault at this second gate stops locally with the manifest
+and report retained: skip the `PUBLIC_SUMMARY_UNSAFE` fallback and any status swap for the unstarted
+unit. The early result cannot authorize a changed body or a later publication. This first-body
+requirement leaves Phase 0 and return-to-town's publisher responsibilities unchanged.
 
 The first run-start annotation plus `status:in-progress` swap is also the bounded write-capability
 transaction. If ensure-create or the first annotation fails, stop before evaluation. If the start
@@ -860,7 +902,27 @@ Print a summary table:
 |----|-------|------|---------|--------|-------|
 ```
 
-Include every evaluated PR with its verdict and outcome.
+Include every evaluated PR with its verdict and outcome. For non-merged work, make the next
+step readable from this summary alone; detailed reports supply supporting diagnosis.
+
+Below the table, name each unresolved cause, its affected PRs, and the next evidenced action or
+operator decision. The Notes cell may point to that entry. PRs with evidence of the same cause
+may share one ordered repair sequence; keep independent causes separate. Name existing follow-up
+issues when available, but summarize the action rather than requiring the reader to open them.
+When evidence does not establish a repair, name the missing observation or decision needed next;
+do not invent a fix. Recommending an action does not authorize issue filing, code repair, or
+check reruns: their existing authorization requirements still apply. Preserve the public-safe
+reporting rules above.
+
+For a stop before evaluation, report the stop cause and next action using the same guidance,
+identify the discovered or selected PRs that remain unevaluated, and give no evaluation verdict
+for them. If discovery was unavailable, say that the unevaluated PR population is unknown; do
+not make extra calls after a hard stop merely to fill the summary. State the prerequisite for
+resuming and what baseline evidence must be verified before reuse: the current default-branch
+commit, dependency/lockfile inputs, guardrail commands and environment must match the recorded
+passing, deterministic result. If evidence is missing or changed, say that a fresh baseline is
+needed under the existing authorization and stop rules. This reporting requirement does not
+permit adopting a prior clone or bypassing startup reconciliation.
 
 Below the table, print totals:
 
