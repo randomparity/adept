@@ -1,0 +1,14 @@
+{
+  "description": "Synthetic identity excerpts, not live ownership manifests",
+  "repository": "example/project",
+  "prior_manifest_identity": "run-one",
+  "new_manifest_identity": "run-two",
+  "prior_units": [
+    {"pr": 41, "pending_identity": "run-one", "label": "status:in-progress",
+     "applied_identity": null, "repair": "applied"},
+    {"pr": 42, "pending_identity": "run-one", "label": "status:ready",
+     "applied_identity": null, "repair": "interrupted-start"}
+  ],
+  "new_unit": {"pr": 43, "assignment_identity": "run-two",
+               "report_identity": "run-two", "terminal_handoff_identity": "run-two"}
+}
