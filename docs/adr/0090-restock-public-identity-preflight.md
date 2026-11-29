@@ -1,8 +1,8 @@
-# ADR 0090: Validate restock's public identity before baseline work
+# 0090 Validate restock's public identity before baseline work
 
 ## Status
 
-Accepted
+Accepted (2026-11-29)
 
 ## Context
 
