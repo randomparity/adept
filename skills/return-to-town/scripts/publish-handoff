@@ -29,9 +29,8 @@ set -euo pipefail
 MARKER='<!-- WORK:TRAJECTORY -->'
 SENTINEL='<!-- TRAJECTORY:COMPLETE -->'
 MAX_NOTES_BYTES=8192
-# Each of the five network calls below issues exactly one request, so each takes
-# the 30-second bound in references/network-bounds.md. Not a deadline: the poll
-# loop's own overhead accumulates and a 30-second bound fires at roughly 32.
+# Single-request calls use 30 seconds; paginated evidence reads use 120 seconds
+# under references/network-bounds.md. Poll-loop overhead adds a short grace interval.
 NETWORK_BOUND_SECONDS=30
 
 SCRIPT_DIR=${BASH_SOURCE[0]%/*}

@@ -176,8 +176,8 @@ repository-relative path would resolve at neither.
 Exit 0 succeeds, 1 means a condition failed, 2 means the helper could not run. A nonzero exit
 holds both paths and never authorizes a merge. Re-run it once — unless the exit names an exceeded network bound, which has its own rule below —
 rather than diagnosing the block by hand. **If the identical condition fails a second time the failure is deterministic** — stop
-re-running and inspect the issue. If a complete block is there, the hand-off is published: proceed
-from it. If there is none, nothing was posted: report the failure and stop. A nonzero exit does not
+re-running and inspect the issue. A complete block proceeds only after the current phase-evidence
+and exact review-binding checks below pass. If there is none, nothing was posted: report the failure and stop. A nonzero exit does not
 by itself mean nothing was posted; some conditions are checked after the comment is created, so an
 unbounded retry appends one more public comment per pass while the merge stays held. The named
 instance is a stored comment differing byte-for-byte from the composed body while every gate
@@ -196,11 +196,11 @@ Every network call it makes is bounded per
 [network bounds](../../references/network-bounds.md), and a call that exceeds its bound exits 2
 naming itself. **A timeout on its own is never the reason to re-run.** The instruction above covers
 conditions the helper checked and found false; a timeout checked nothing, so what you do next comes
-from which call the diagnostic names, not from the exit status. The three calls before the write
+from which call the diagnostic names, not from the exit status. Calls before the write
 say nothing was posted — re-run once. The write says it may or may not have landed, and the
 readback names a comment it created but could not verify: for those two, inspect the issue first.
-If a complete block is there the hand-off is published, so proceed from it; if there is none,
-re-run once.
+If a complete block exists, verify the current phase evidence and its exact review binding before
+proceeding. If there is none, re-run once.
 
 ## Default: hand off, do not self-merge
 
