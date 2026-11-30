@@ -1,0 +1,76 @@
+# Quest phase evidence
+
+Issue: #513. Scope: q513-22c0eb6b. Full-spec; complexity M; fixed denominator 250.
+
+## Problem
+
+A valid-looking handshake can name an unreviewed head and omit forge or delivery.
+Existing private forge handoffs and helper publication do not prove those phases at the merge gate.
+
+## Scope
+
+Use the existing quest, forge ledger, delivery, publication, handoff and merge-gate owners.
+Retain bounded refresh recovery and the PR-only restock exception. No merge in this change.
+The operator approved the exact empty exclusion/owner set through the campaign.
+Assigned release 7.14.5 and optional ADR0093; no ADR index edit.
+
+## Decision
+
+Every authored commit, including a documentation note fix, requires a completed branch review
+covering its full SHA. The only derivative coverage is an established bounded base refresh:
+a continuous chain of at most two actual two-parent merge commits, first parent the preceding
+covered head and second parent the recorded captured base. No authored regeneration commit or
+ambiguous/conflicted completion inherits review. Existing trusted refresh ownership remains
+required; git parent shape alone never grants permission to refresh or publish.
+
+The existing WORK:REVIEW summary adds reviewed-head-sha, forge-evidence, delivery-evidence and
+publication fields. Both heads must match for original publication. Forge evidence is the exact
+mode-specific final-review ledger record, not an empty ledger. Delivery evidence is a completed
+exact repository/PR/head delivery record written by deliver after its green exit. Branch review
+coverage is recorded at the actual completed review head in the same private ledger. The helper
+checks all three records before either preflight or publication, and checks the live PR head
+before its comment write. They are phase attestations under the caller's authority, not
+cryptographic proof of agent identity or an execution trace.
+
+Handoff resolves the latest complete public WORK:REVIEW from a complete bounded comment read.
+A shared parser validates the summary and exact original head, canonical issue token and PR
+comment URL, then requires the author to equal the PR author or hold write/maintain/admin access.
+Missing, stale, duplicate, malformed, untrusted, or unreadable evidence holds. Public comments
+cannot grant themselves authority. No fallback to an older good record after an invalid latest
+complete one. A public helper-publication discriminator identifies the required producer route;
+trusted-principal fabrication is an accepted residual, never described as cryptographic proof.
+
+The helper owns a review-comment-url line in the handshake. Refresh notes supply only repeated
+review-refresh: FROM BASE TO lines from the existing private context lineage. The helper checks
+continuity, exact two-parent objects and final head before carrying those lines into its body.
+The shared read/validation path is also used by refresh-merge and specified by the merge gate.
+Ordinary notes cannot exempt an authored note fix. A current ordinary exact-head review supersedes
+old refresh lineage. Verified-publication resume rechecks the same live public evidence before
+handoff and does not regenerate disposed private review inputs.
+
+## Success
+
+1. Ordinary publication and handshake succeed with matching forge, review and delivery evidence.
+2. Every missing or mismatched phase record and every unreviewed authored head is refused.
+3. Cold resume checks the stored public record and exact live head, including trusted author.
+4. Base-only refresh inherits coverage through verified continuous lineage; authored regeneration,
+   extra parents, missing objects, discontinuity and stale endpoint hold before handshake/merge.
+5. The merge gate and campaign require public coverage and phase evidence for their bound SHA.
+
+## Failure model
+
+Deployment: same-repository issue-backed quest/campaign workflows on GitHub, Bash3.2+ BSD/GNU.
+Enforce: accidental skipped phases, manual publication, stale records, arbitrary public commenters,
+partial/malformed GitHub reads and authored content after review, including cold resume and refresh.
+Accept: dishonest writes by the same trusted OS/GitHub principal; phase records cannot authenticate
+agent execution. Non-atomic read/write intervals remain bounded by exact-head merge and rereads.
+Outside: PR-only restock has no quest forge/review requirement and keeps its own evaluated-head gate.
+
+## Validation
+
+Executable fixtures use real git objects and stub GitHub boundaries. Add red tests for absent or
+stale review/forge/delivery records, duplicate/malformed summary, trusted-author denial and read
+failure; positive ordinary and cold-public-evidence cases; actual base-only merge lineage and
+authored/regenerated descendants. No automated prose assertions. A fresh instruction evaluator
+walks ordinary, verified resume, note-fix and refresh reader paths, checking observable routes.
+Run affected suites and just commit-check, then managed pre-push full just ci and independent CI.

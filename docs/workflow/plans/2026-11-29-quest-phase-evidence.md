@@ -1,0 +1,53 @@
+# Quest phase evidence implementation
+
+Spec: docs/workflow/specs/2026-11-29-quest-phase-evidence-design.md
+Base: main. Issue #513, scope q513-22c0eb6b. Cast: one tightly coupled contract unit.
+Expected implementation size: 350–650 changed lines (M) — shared validation, four consumers and boundary fixtures
+The estimate exceeds the assessment's 250-line design denominator because negative fixtures and
+existing entrypoint updates dominate; it does not resize complexity or the fixed denominator.
+
+## Task 1: bind phases and final-head coverage
+
+Modify skills/quest/scripts/publish-forge-review, skills/return-to-town/scripts/publish-handoff,
+skills/return-to-town/scripts/refresh-merge; add a shared finite validation asset under
+skills/quest-log/assets/; modify their tests/fixtures suites. Update skills/quest/SKILL.md,
+skills/quest/publication.md, skills/quest/publication-recovery.md, skills/quest-log/SKILL.md,
+skills/deliver/SKILL.md, skills/return-to-town/SKILL.md, skills/campaign/SKILL.md and
+references/merge-gate.md. Bump .claude-plugin/plugin.json to assigned 7.14.5.
+
+Interfaces: keep current helper CLIs. New public summary fields are single exact whole lines:
+reviewed-head-sha: FULL_SHA, forge-evidence: complete, delivery-evidence: complete,
+publication: publish-forge-review-v1. Existing delivered-head-sha remains. Private ledger adds
+branch-review-complete: FULL_SHA and delivery-complete: OWNER/REPO#PR @ FULL_SHA.
+Forge evidence consumes the existing exact Final review record for the supplied mode/reason.
+Refresh uses existing notes input with review-refresh: FROM BASE TO per context lineage link;
+the helper writes review-comment-url: EXACT_PR_COMMENT_URL. Shared validation takes bounded
+captured public comments and git objects; callers own network bounds and write authority.
+
+Verification:
+- Mode: focused-test. Phase records, summary schema and live publication head: extend
+  tests/fixtures/quest/publish-forge-review-test.sh; absent/stale evidence must refuse before post.
+  Red command: just test publish-forge-review. Green: same command.
+- Mode: focused-test. Public review trust, complete reads and final-head coverage: extend
+  tests/fixtures/return-to-town/publish-handoff-test.sh; missing/stale/malformed/untrusted data
+  must refuse before post; real base-only merge passes and authored descendant fails.
+  Red and green command: just test publish-handoff.
+- Mode: focused-test. Refresh inheritance: extend tests/fixtures/return-to-town/refresh-merge-test.sh;
+  incomplete public evidence and authored regeneration refuse before derivative or merge.
+  Red and green command: just test refresh-merge.
+- Mode: task-test-not-applicable. Workflow instruction routing is human/agent interpretation,
+  with no deterministic executable consumer for prose. Use one fresh bounded evaluator over
+  ordinary publication, verified resume, refresh and post-review note fixes instead of grepping.
+
+Steps: add focused failures and observe each expected failure; implement shared validation and
+migrate all three callers; update lifecycle instructions and reserved release metadata; run
+focused suites and just commit-check, review the diff, commit the logical implementation with
+Forge-Dispatch: task-1.1. Record each red/green result in the private ledger, inspect all commits
+for the dispatch stamp, run assembled affected suites, close Cast with its exact not-required
+review record and strict quest handoff. Then independent trial-loop, security, dispel, deliver,
+helper review publication and return-to-town. Every authored change after branch review returns
+to review before publication. No external merge. Keep worktree/branch for the operator.
+
+Rollback: retain private evidence on every hold; no retries after ambiguous publication. Unknown
+lineage holds and transfers to the author for fresh exact-head review and ordinary publication.
+No deferrals or follow-up candidates at design creation.
