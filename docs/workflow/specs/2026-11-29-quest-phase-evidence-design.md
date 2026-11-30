@@ -20,7 +20,9 @@ Each authored candidate head proposed for handoff needs a completed branch revie
 its full SHA. An authored commit after that pass, including a documentation note fix, invalidates
 coverage for the new candidate; intermediate commits need no separate review. The only derivative coverage is an established bounded base refresh:
 a continuous chain of at most two actual two-parent merge commits, first parent the preceding
-covered head and second parent the recorded captured base. No authored regeneration commit or
+covered head and second parent the recorded captured base. Git merge-tree --write-tree must
+independently prove the candidate tree is the clean merge of those parents; unavailable or
+conflicted proof holds. Required hooks stay enabled. No authored regeneration commit or
 ambiguous/conflicted completion inherits review. Existing trusted refresh ownership remains
 required; git parent shape alone never grants permission to refresh or publish.
 

@@ -86,6 +86,16 @@ review_evidence_original() { # captured issue comments, original head, PR author
 	review_evidence_trust "$author" "$expected"
 }
 
+review_evidence_clean_merge() { # recorded parents and candidate; proof failure holds
+	local from=$1 base=$2 candidate=$3 expected_tree actual_tree
+	evidence_command 30 git merge-tree --write-tree "$from" "$base"
+	expected_tree=$(cat "$evidence_capture") || evidence_fault 'cannot read clean merge proof'
+	[[ $expected_tree =~ ^[0-9a-f]{40}$ ]] ||
+		evidence_fail 'clean merge proof unavailable; require fresh review or Git merge-tree --write-tree'
+	actual_tree=$(git rev-parse "$candidate^{tree}") || evidence_fault 'candidate merge tree unavailable'
+	[ "$actual_tree" = "$expected_tree" ] || evidence_fail 'authored merge tree needs fresh review'
+}
+
 review_evidence_lineage() { # checked context packet; git objects must be present
 	local packet=$1 link from base to parents
 	# shellcheck disable=SC2154 # Both callers provide their private scratch directory.
@@ -96,5 +106,6 @@ review_evidence_lineage() { # checked context packet; git objects must be presen
 		parents=$(git rev-list --parents -n 1 "$to") || evidence_fault 'review lineage object unavailable'
 		[ "$parents" = "$to $from $base" ] ||
 			evidence_fail 'review inheritance requires an exact base-only two-parent merge'
+		review_evidence_clean_merge "$from" "$base" "$to"
 	done <"$evidence_directory/review-links"
 }

@@ -1273,6 +1273,50 @@ case_reconcile_rejects_mismatched_evidence() {
 
 printf 'publish-forge-review\n\n'
 
+case_malformed_ledger_rows() {
+	local name='reserved phase rows and complete ledger tails fail closed' field form action
+	for field in forge-scope-token branch-review-complete delivery-complete; do
+		for form in empty truncated malformed; do
+			for action in preflight publish; do
+				new_case
+				case $form in
+				empty) printf '%s:\n' "$field" >>"$LEDGER" ;;
+				truncated) printf '%s: incomplete' "$field" >>"$LEDGER" ;;
+				malformed) printf '%s:bad\n' "$field" >>"$LEDGER" ;;
+				esac
+				if [ "$action" = preflight ]; then
+					run_preflight required "$REVIEW" env
+				else run_helper required "$REVIEW" env; fi
+				if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+					fail "$name" "$field $form $action accepted"
+					return
+				fi
+			done
+		done
+	done
+	for action in preflight publish; do
+		new_case
+		printf 'delivery-complete: acme/widgets#42 @ 1111111111111111111111111111111111111111\000\n' >>"$LEDGER"
+		if [ "$action" = preflight ]; then
+			run_preflight required "$REVIEW" env
+		else run_helper required "$REVIEW" env; fi
+		if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+			fail "$name" "NUL $action accepted"
+			return
+		fi
+	done
+	new_case
+	printf 'Final review: required-failed (reason later interrupted forge)\n' >>"$LEDGER"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'later forge result left old scope usable'
+		return
+	fi
+	ok "$name"
+}
+case_malformed_ledger_rows
+[ "$failed" -eq 0 ] || exit 1
+
 case_terminal_and_body_evidence() {
 	local name='terminal forge outcome and composed body are checked' kind
 	for kind in failed malformed; do

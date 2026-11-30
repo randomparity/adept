@@ -537,14 +537,19 @@ resolve_head() {
 
 evidence_fail() { fail "$1"; }
 evidence_fault() { fault "$1"; }
-evidence_read() {
+evidence_command() {
 	local bound=$1 rc=0
 	local NETWORK_BOUND_SECONDS=$bound
 	shift
-	bounded_network_call review-evidence gh "$@" || rc=$?
+	bounded_network_call review-evidence "$@" || rc=$?
 	[ "$rc" -ne 124 ] || timed_out 'reading review evidence' 'nothing was posted'
 	[ "$rc" -eq 0 ] || fault "review evidence read failed within ${bound}s bound"
 	evidence_capture=$call_out
+}
+evidence_read() {
+	local bound=$1
+	shift
+	evidence_command "$bound" gh "$@"
 }
 
 prepare_review_evidence() {

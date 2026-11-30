@@ -315,10 +315,12 @@ validate_phase_evidence() {
 		'include "review-evidence"; quest_body' "$body") || fail 'invalid publication body or phase evidence summary'
 	head=$(jq -r '.["reviewed-head-sha"]' <<<"$fields") || fail 'cannot read reviewed head'
 	[ "$(jq -r '.["scope-token"]' <<<"$fields")" = "$claim_token" ] || fail 'summary scope does not match claim'
+	if contains_byte 00 "$ledger"; then fail 'publication ledger contains NUL'; fi
 	while IFS= read -r line; do
 		case $line in
-		'Final review '* | 'Final review: '*)
+		'Final review'*)
 			pending=no
+			record=no
 			if [ "$mode" = not-required ]; then
 				[ "$line" != "Final review: not-required (reason $review_or_reason, ledger $ledger)" ] || pending=yes
 			else
@@ -332,7 +334,9 @@ validate_phase_evidence() {
 			;;
 		esac
 		case $line in
-		'forge-scope-token: '*)
+		'forge-scope-token'*)
+			[[ $line =~ ^forge-scope-token:\ q[1-9][0-9]*-[0-9a-f]{8}$ ]] ||
+				fail 'malformed forge scope boundary'
 			scope=$line
 			[ "$line" != "forge-scope-token: $claim_token" ] || scope_count=$((scope_count + 1))
 			record=$pending
@@ -340,10 +344,18 @@ validate_phase_evidence() {
 			review=''
 			delivered=''
 			;;
-		'branch-review-complete: '*) review=$line ;;
-		'delivery-complete: '*) delivered=$line ;;
+		'branch-review-complete'*)
+			[[ $line =~ ^branch-review-complete:\ [0-9a-f]{40}$ ]] || fail 'malformed branch review evidence'
+			review=$line
+			;;
+		'delivery-complete'*)
+			[[ $line =~ ^delivery-complete:\ [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*\ @\ [0-9a-f]{40}$ ]] ||
+				fail 'malformed delivery evidence'
+			delivered=$line
+			;;
 		esac
 	done <"$ledger"
+	[ -z "$line" ] || fail 'publication ledger ends with an incomplete record'
 	[ "$scope" = "forge-scope-token: $claim_token" ] && [ "$scope_count" -eq 1 ] ||
 		fail 'current forge scope boundary missing, stale or duplicated'
 	[ "$record" = yes ] || fail 'verified forge result missing from current scope segment'

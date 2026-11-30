@@ -1298,8 +1298,8 @@ case_outer_evidence_edges
 
 case_refresh_evidence() {
 	local name='refresh context proves base-only coverage and original authority'
-	local fault original captured current physical private
-	for fault in good local-head base subdir lineage authority original privacy; do
+	local fault original captured current physical private tree
+	for fault in good local-head base subdir lineage hook-tree authority original privacy; do
 		new_case
 		original=$HEAD_SHA
 		git -C "$WORK" checkout --quiet -b captured-base
@@ -1313,6 +1313,13 @@ case_refresh_evidence() {
 			printf 'authored note fix\n' >"$WORK/note"
 			git -C "$WORK" add note
 			git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit --quiet -m note
+		fi
+		if [ "$fault" = hook-tree ]; then
+			printf 'authored merge tree\n' >"$WORK/generated"
+			git -C "$WORK" add generated
+			tree=$(git -C "$WORK" write-tree)
+			current=$(printf 'hook tree\n' | git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit-tree "$tree" -p "$original" -p "$captured")
+			git -C "$WORK" update-ref HEAD "$current"
 		fi
 		current=$(git -C "$WORK" rev-parse HEAD)
 		git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"

@@ -134,11 +134,16 @@ save_state() { # jq filter followed by jq arguments
 }
 evidence_fail() { finish 1 "$1"; }
 evidence_fault() { finish 4 "$1"; }
+evidence_command() {
+	local bound=$1
+	shift
+	read_call "$bound" "$@"
+	evidence_capture="$scratch/out"
+}
 evidence_read() {
 	local bound=$1
 	shift
-	read_call "$bound" gh "$@"
-	evidence_capture="$scratch/out"
+	evidence_command "$bound" gh "$@"
 }
 # shellcheck source=SCRIPTDIR/../../quest-log/assets/review-evidence.sh
 . "$ROOT/skills/quest-log/assets/review-evidence.sh"
@@ -393,6 +398,7 @@ refresh() {
 	save_state '.state.phase="refresh-pending"'
 	run "$deadline" git merge --no-edit "$base_tip" || finish 1 'base refresh failed; retain worktree and reconcile'
 	merge_head=$(git rev-parse HEAD) || finish 4 'cannot capture clean merge identity'
+	review_evidence_clean_merge "$from" "$base_tip" "$merge_head"
 	count=$(jq '.regenerate|length' "$scratch/packet")
 	while [ "$index" -lt "$count" ]; do
 		execute_argv ".regenerate[$index]"
