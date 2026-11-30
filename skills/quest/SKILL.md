@@ -618,6 +618,10 @@ publication helper, or post a second `WORK:REVIEW` comment.
 Before step 9, re-resolve that PR and require its repository, number, head
 branch, base branch, and full `headRefOid` to equal the record's `repo`, `pr:`,
 branch, `BASE_BRANCH`, and `delivered-head-sha:`. A changed or missing PR parks.
+On verified resume, also select and validate the latest complete public WORK:REVIEW under the
+shared evidence rule. Its exact comment URL must equal `review-comment-url:` in this handoff,
+not merely identify the same scope/head. A different, invalid or unreadable latest record parks;
+an older private verification line never substitutes for the current public record.
 `publication-in-progress` remains parked for human reconciliation unless step 8 receives explicit
 authority for one recovery attempt and every recovery predicate passes. Only `build-complete`
 continues through review and shipping automatically.
@@ -873,11 +877,10 @@ Run `$dispel` on the branch diff. If it makes an edit, use the checks `$dispel`
 ran for that edit and commit it; if it makes no edit, add no check run or empty
 commit. The assembled-branch integration and final-candidate checks remain
 obligations, not reasons to repeat them solely for this step.
-Quality only -- do not reopen settled design decisions. Step 6 reviewed the
-pre-simplify code, so if simplification changed behavior (anything beyond a
-pure rename or format), re-run `$trial-loop` -- or at minimum `$gauntlet` --
-on the simplified diff before shipping; guardrails only catch what the tests
-already assert.
+Quality only -- do not reopen settled design decisions. If simplification creates any authored
+commit, return to step 6 for exact-head review before shipping, including a pure rename or format.
+The completed review must cover the candidate being published; guardrails alone do not advance
+its recorded reviewed SHA.
 
 ## 8. Ship It
 

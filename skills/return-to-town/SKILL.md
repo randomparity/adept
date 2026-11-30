@@ -185,6 +185,13 @@ condition still holds on it: a usable block is already on the issue. It is the e
 whole set — and the exits checked *before* the write are why the instruction above is to inspect
 first rather than to proceed.
 
+Every retry or existing-block recovery below retains the current phase-evidence gate. Proceed
+from an existing issue handshake only after revalidating the latest complete trusted PR review,
+its exact scope/head and review-comment-url binding to that handshake (and quest's stored URL on
+verified resume). A complete older trajectory alone never overrides a failed evidence check.
+Missing, malformed, stale, untrusted or unreadable current evidence holds both paths; do not
+report MERGE-READY merely because an earlier comment contains its line.
+
 Every network call it makes is bounded per
 [network bounds](../../references/network-bounds.md), and a call that exceeds its bound exits 2
 naming itself. **A timeout on its own is never the reason to re-run.** The instruction above covers
