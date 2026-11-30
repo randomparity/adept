@@ -16,16 +16,17 @@ Assigned release 7.14.5 and optional ADR0093; no ADR index edit.
 
 ## Decision
 
-Every authored commit, including a documentation note fix, requires a completed branch review
-covering its full SHA. The only derivative coverage is an established bounded base refresh:
+Each authored candidate head proposed for handoff needs a completed branch review covering
+its full SHA. An authored commit after that pass, including a documentation note fix, invalidates
+coverage for the new candidate; intermediate commits need no separate review. The only derivative coverage is an established bounded base refresh:
 a continuous chain of at most two actual two-parent merge commits, first parent the preceding
 covered head and second parent the recorded captured base. No authored regeneration commit or
 ambiguous/conflicted completion inherits review. Existing trusted refresh ownership remains
 required; git parent shape alone never grants permission to refresh or publish.
 
 The existing WORK:REVIEW summary adds reviewed-head-sha, forge-evidence, delivery-evidence and
-publication fields. Both heads must match for original publication. Forge evidence is the exact
-mode-specific final-review ledger record, not an empty ledger. Delivery evidence is a completed
+publication fields, plus scope-token: TOKEN matching the current canonical claim. Both heads must match for original publication. Forge evidence is the exact
+mode-specific final-review ledger record and current forge-scope-token record, not an empty ledger. Delivery evidence is a completed
 exact repository/PR/head delivery record written by deliver after its green exit. Branch review
 coverage is recorded at the actual completed review head in the same private ledger. The helper
 checks all three records before either preflight or publication, and checks the live PR head
@@ -44,8 +45,11 @@ The helper owns a review-comment-url line in the handshake. Refresh notes supply
 review-refresh: FROM BASE TO lines from the existing private context lineage. The helper checks
 continuity, exact two-parent objects and final head before carrying those lines into its body.
 The shared read/validation path is also used by refresh-merge and specified by the merge gate.
-Ordinary notes cannot exempt an authored note fix. A current ordinary exact-head review supersedes
-old refresh lineage. Verified-publication resume rechecks the same live public evidence before
+Ordinary notes cannot exempt an authored note fix. A distinct newly authorized full quest may publish a current exact-head review that supersedes
+old refresh lineage. A changed head after publication ends the current scope at a hold for operator
+reconciliation: never recreate disposed required-mode review inputs or replay that publication.
+A new scope token, canonical claim transition and explicit existing-branch reuse authority are
+required before the new full quest creates fresh forge, branch-review and delivery evidence. Verified-publication resume rechecks the same live public evidence before
 handoff and does not regenerate disposed private review inputs.
 
 ## Success
@@ -69,7 +73,7 @@ Outside: PR-only restock has no quest forge/review requirement and keeps its own
 ## Validation
 
 Executable fixtures use real git objects and stub GitHub boundaries. Add red tests for absent or
-stale review/forge/delivery records, duplicate/malformed summary, trusted-author denial and read
+stale review/forge/delivery records, same-head different scope, duplicate/malformed summary, trusted-author denial and read
 failure; positive ordinary and cold-public-evidence cases; actual base-only merge lineage and
 authored/regenerated descendants. No automated prose assertions. A fresh instruction evaluator
 walks ordinary, verified resume, note-fix and refresh reader paths, checking observable routes.

@@ -15,7 +15,9 @@ Require trusted helper-published public evidence of forge, delivery and exact au
 review before issue-backed handoff or merge. Every authored change needs fresh review,
 including documentation note fixes. Inherit coverage only through the existing bounded
 refresh chain of proven base-only merge commits; ambiguous lineage or authored regeneration
-holds for fresh review. Use existing ledger, summary, notes and consumer entrypoints.
+holds for fresh review. Use existing ledger, summary, notes and consumer entrypoints. This amends ADR0021 as amended
+by ADR0053: retain the six ordered summary fields and append reviewed-head-sha, forge-evidence,
+delivery-evidence, publication and scope-token, with the exact contract in quest/publication.md.
 
 ## Consequences
 
@@ -25,8 +27,9 @@ not authenticate agent execution. PR-only restock keeps its existing separate co
 
 ## Considered & rejected
 
-- [judgment] Keep the current gate: it leaves the reported skipped-phase outcome possible.
-- [judgment] Exempt documentation note fixes: file type does not establish review coverage.
-- [judgment] Require a new model review for every base-only refresh: correct but removes the
-  established bounded recovery path when no new authored content needs review.
-- [judgment] Treat any descendant as reviewed: ancestry admits authored or regenerated changes.
+- Keep the current gate — verified: issue #513 and references/merge-gate.md parts1–4 show
+  no phase-evidence or review-coverage check.
+- Exempt documentation note fixes — judgment: file type does not establish review coverage.
+- Require a new model review for every base-only refresh — judgment: this removes the
+  established bounded recovery capability documented by ADR0080 when no authored content changed.
+- Treat any descendant as reviewed — judgment: ancestry admits authored or regenerated changes.

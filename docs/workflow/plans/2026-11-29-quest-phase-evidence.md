@@ -17,9 +17,11 @@ references/merge-gate.md. Bump .claude-plugin/plugin.json to assigned 7.14.5.
 
 Interfaces: keep current helper CLIs. New public summary fields are single exact whole lines:
 reviewed-head-sha: FULL_SHA, forge-evidence: complete, delivery-evidence: complete,
-publication: publish-forge-review-v1. Existing delivered-head-sha remains. Private ledger adds
+publication: publish-forge-review-v1, scope-token: TOKEN matching the caller claim. Existing
+delivered-head-sha remains. The helper checks the token and emits it once in the summary. Private ledger adds
 branch-review-complete: FULL_SHA and delivery-complete: OWNER/REPO#PR @ FULL_SHA.
-Forge evidence consumes the existing exact Final review record for the supplied mode/reason.
+Forge evidence consumes the existing exact Final review record for the supplied mode/reason
+and forge-scope-token: TOKEN written only after a verified forge result.
 Refresh uses existing notes input with review-refresh: FROM BASE TO per context lineage link;
 the helper writes review-comment-url: EXACT_PR_COMMENT_URL. Shared validation takes bounded
 captured public comments and git objects; callers own network bounds and write authority.
@@ -29,7 +31,7 @@ Verification:
   tests/fixtures/quest/publish-forge-review-test.sh; absent/stale evidence must refuse before post.
   Red command: just test publish-forge-review. Green: same command.
 - Mode: focused-test. Public review trust, complete reads and final-head coverage: extend
-  tests/fixtures/return-to-town/publish-handoff-test.sh; missing/stale/malformed/untrusted data
+  tests/fixtures/return-to-town/publish-handoff-test.sh; missing/stale/malformed/untrusted data and same-head previous-scope evidence
   must refuse before post; real base-only merge passes and authored descendant fails.
   Red and green command: just test publish-handoff.
 - Mode: focused-test. Refresh inheritance: extend tests/fixtures/return-to-town/refresh-merge-test.sh;
@@ -49,5 +51,9 @@ helper review publication and return-to-town. Every authored change after branch
 to review before publication. No external merge. Keep worktree/branch for the operator.
 
 Rollback: retain private evidence on every hold; no retries after ambiguous publication. Unknown
-lineage holds and transfers to the author for fresh exact-head review and ordinary publication.
+lineage or authored regeneration after publication parks the current scope. Operator reconciliation
+may authorize a distinct full quest with a fresh scope/claim and explicit existing-branch reuse;
+that run obtains fresh forge, exact-head branch review and delivery evidence. Never reconstruct
+disposed Party review inputs or replay the old publication. Evaluate this path from a verified
+required-mode handoff whose review inputs were disposed, through the changed candidate head.
 No deferrals or follow-up candidates at design creation.
