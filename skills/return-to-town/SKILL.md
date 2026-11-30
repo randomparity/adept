@@ -9,17 +9,19 @@ description: "Hand off a green, mergeable pull request or merge it when explicit
 `$restock` may invoke this skill for one dependency pull request with an immutable context:
 
 - `tracking mode: pr-only`;
-- actual pull-request head SHA and evaluated base SHA;
+- expected target branch name (`$EXPECTED_BASE_BRANCH`, from restock's `BASE_BRANCH`),
+  actual pull-request head SHA and evaluated base SHA;
 - guardrail and local-integration evidence for that observed snapshot;
 - the exact unit-owned worktree and temporary ref; and
 - `shared: retain` for the restock clone, run root, ownership manifest, and reports.
 
-Validate every field before mutation. In this mode, include `baseRefOid` and `headRefOid` in the
-entry snapshot. A head mismatch refuses the merge. A base mismatch returns `BASE_CHANGED` without
-merge or cleanup, transferring control back to restock for its bounded fresh evaluation. Local
-integration is advisory evidence for the observed head/base snapshot: GitHub's guarded merge
-atomically protects only the head, so report the residual base-advance race and never claim the
-landed base combination was locally tested.
+Validate every field before mutation. In this mode, bind the entry checks to the expected head
+and target name, then compare the target's live tip with the evaluated base as described below.
+A readable expected target that advanced returns `BASE_CHANGED` without merge or cleanup,
+transferring control back to restock for its bounded fresh evaluation. Local integration is
+advisory evidence for the observed head/base snapshot: GitHub's guarded merge atomically protects
+only the head, so report the residual target-advance or retarget race after the final read and
+never claim the landed base combination was locally tested.
 
 PR-only tracking uses complete `WORK:TRAJECTORY` blocks on the pull request. Compose every block
 under this contract with both markers and post it through the
@@ -32,21 +34,55 @@ repository, pull request, observed head, and transition. One retry is permitted 
 shows the intended write is absent.
 
 At entry, resolve the pull request and take one status snapshot before choosing the default
-hand-off or operator-authorized merge path:
+hand-off or operator-authorized merge path. Use the validated target repository explicitly; in
+restock PR-only mode, `<owner/name>` is `$REPO`. Pass that same repository to subsequent PR
+commands, including the guarded merge, rather than gh's implicit default (which may be a fork
+parent):
 
 ```sh
-gh pr view <N> \
-  --json state,mergedAt,mergeable,mergeStateStatus,statusCheckRollup,headRefOid,baseRefOid \
-  --jq '{state, mergedAt, head: .headRefOid, base: .baseRefOid,
+gh pr view <N> --repo <owner/name> \
+  --json state,mergedAt,mergeable,mergeStateStatus,statusCheckRollup,headRefOid,baseRefName \
+  --jq '{state, mergedAt, head: .headRefOid, target: .baseRefName,
          mergeable, mergeState: .mergeStateStatus,
          checks: [.statusCheckRollup[] | {name, status, conclusion}]}'
 ```
 
-In restock PR-only mode, always compare `head` with `$EXPECTED_HEAD_SHA`. Compare `base` with
-`$EVALUATED_BASE_SHA` only while state is `OPEN` and before merge; a mismatch there returns
-`BASE_CHANGED`. On `MERGED` recovery, base movement is expected historical context. Verify the
-repository, PR, run token, authoritative merged state, and expected head, then repair terminal
-tracking before scoped cleanup without requiring the obsolete pre-merge base SHA.
+In restock PR-only mode, also take this entry-binding snapshot using the validated repository
+and PR number. Retain the common status snapshot above for its checks and computed fields:
+
+```sh
+gh api graphql \
+  -f owner="${REPO%/*}" -f name="${REPO#*/}" -F number=<N> \
+  -f query='query($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) {
+        state mergedAt headRefOid
+        baseRef { name target { oid } }
+      }
+    }
+  }' \
+  --jq 'if (.errors | length) > 0 or .data.repository.pullRequest == null
+        then error("unreadable PR binding")
+        else .data.repository.pullRequest |
+          {state, mergedAt, head: .headRefOid, target: .baseRef.name,
+           base: .baseRef.target.oid}
+        end'
+```
+
+A failed query, GraphQL errors, partial response, missing PR/state/head, or head differing from
+`$EXPECTED_HEAD_SHA` returns `MERGE_REFUSED` without merge or cleanup. The binding snapshot's
+state controls routing. For `OPEN`, require both snapshots to be `OPEN`, both heads to equal
+`$EXPECTED_HEAD_SHA`, and both target names to equal the nonempty `$EXPECTED_BASE_BRANCH` before
+using the common snapshot's checks or mergeability. Missing target/name/live OID or a discordant
+pair returns `MERGE_REFUSED`; do not treat it as a refreshable base advance. Then compare the
+binding snapshot's live `base` with `$EVALUATED_BASE_SHA`: a mismatch returns `BASE_CHANGED`
+without merge or cleanup. Historical PR `baseRefOid` is not the live target and is not a fallback.
+
+On `MERGED` recovery, ignore the common snapshot's computed fields and the former target's
+availability, name and tip. Verify the repository, PR, run token, authoritative merged state and
+expected head, then repair terminal tracking before scoped cleanup without requiring the obsolete
+pre-merge base SHA. Target identity and tip can change after the final read; the evaluated head
+remains the only value atomically protected by `--match-head-commit`.
 
 Interpret `state` before `mergeable` or `mergeStateStatus`:
 

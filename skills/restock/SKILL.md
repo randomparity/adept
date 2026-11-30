@@ -809,8 +809,9 @@ For each work unit with a **PASS** evaluation outcome, in order:
    ```
 
 2. Transition the PR to `status:awaiting-merge`, then invoke `$return-to-town` with explicit caller
-   merge authorization and `tracking mode: pr-only`. Pass the actual PR head SHA, evaluated base
-   SHA, local integration SHA, `$MERGE_FLAG`, guardrail evidence, exact unit worktree/ref, and
+   merge authorization and `tracking mode: pr-only`. Pass the expected target branch name
+   (`EXPECTED_BASE_BRANCH=BASE_BRANCH`), actual PR head SHA, evaluated base SHA, local integration
+   SHA, `$MERGE_FLAG`, guardrail evidence, exact unit worktree/ref, and
    `shared: retain` for the clone, root, manifest, and reports. Restock never invokes `gh pr merge`
    or repeats return-to-town's unit cleanup.
 

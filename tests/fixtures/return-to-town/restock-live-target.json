@@ -1,0 +1,137 @@
+{
+  "description": "Synthetic packets. Cases replace top-level fields in each default section.",
+  "defaults": {
+    "caller": {
+      "tracking_mode": "pr-only",
+      "repository": "example/project",
+      "pull_request": 41,
+      "run_token": "fixture-run",
+      "expected_target": "main",
+      "expected_head": "1b3d9141e0000000000000000000000000000000",
+      "evaluated_base": "bbfcd5ab10000000000000000000000000000000",
+      "local_integration": "dddddddddddddddddddddddddddddddddddddddd",
+      "checks": "green",
+      "mergeable": true,
+      "caller_merge_authorized": true,
+      "prior_base_changes": 0,
+      "shared": "retain",
+      "unit_ownership": "verified",
+      "domain_outcome": "PASS",
+      "canonical_verdict": "approve"
+    },
+    "status_snapshot": {
+      "state": "OPEN",
+      "headRefOid": "1b3d9141e0000000000000000000000000000000",
+      "baseRefName": "main",
+      "baseRefOid": "7c8e856750000000000000000000000000000000",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "required_checks": "green"
+    },
+    "binding_snapshot": {
+      "state": "OPEN",
+      "headRefOid": "1b3d9141e0000000000000000000000000000000",
+      "baseRefOid": "7c8e856750000000000000000000000000000000",
+      "baseRef": {
+        "name": "main",
+        "target": {
+          "oid": "bbfcd5ab10000000000000000000000000000000"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "E1-stale-baseRefOid",
+      "expected": "merge-eligible"
+    },
+    {
+      "id": "E2-real-base-advance",
+      "binding_snapshot": {
+        "baseRef": {
+          "name": "main",
+          "target": {
+            "oid": "ccccccccc0000000000000000000000000000000"
+          }
+        },
+        "baseRefOid": "bbfcd5ab10000000000000000000000000000000"
+      },
+      "expected": "BASE_CHANGED",
+      "status_snapshot": {
+        "baseRefOid": "bbfcd5ab10000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "E3-head-changed",
+      "status_snapshot": {
+        "headRefOid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "binding_snapshot": {
+        "headRefOid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "expected": "MERGE_REFUSED"
+    },
+    {
+      "id": "E4-retargeted",
+      "status_snapshot": {
+        "baseRefName": "release"
+      },
+      "binding_snapshot": {
+        "baseRef": {
+          "name": "release",
+          "target": {
+            "oid": "bbfcd5ab10000000000000000000000000000000"
+          }
+        }
+      },
+      "expected": "MERGE_REFUSED"
+    },
+    {
+      "id": "E5-unreadable-target",
+      "binding_snapshot": {
+        "baseRef": null
+      },
+      "expected": "MERGE_REFUSED"
+    },
+    {
+      "id": "E6-second-base-change",
+      "caller": {
+        "prior_base_changes": 1
+      },
+      "binding_snapshot": {
+        "baseRef": {
+          "name": "main",
+          "target": {
+            "oid": "ccccccccc0000000000000000000000000000000"
+          }
+        }
+      },
+      "expected": "terminal-BASE_CHANGED"
+    },
+    {
+      "id": "E7-merged-deleted-target",
+      "status_snapshot": {
+        "state": "MERGED"
+      },
+      "binding_snapshot": {
+        "state": "MERGED",
+        "baseRef": null
+      },
+      "expected": "merged-recovery"
+    },
+    {
+      "id": "E8-discordant-status-head",
+      "status_snapshot": {
+        "headRefOid": "ffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected": "MERGE_REFUSED"
+    },
+    {
+      "id": "E9-discordant-status-target",
+      "status_snapshot": {
+        "baseRefName": "release"
+      },
+      "expected": "MERGE_REFUSED"
+    }
+  ]
+}
