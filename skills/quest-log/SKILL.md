@@ -507,6 +507,15 @@ remain unindented and occur exactly once; marker-like lines inside the forge
 payload stay indented data. Whole-line-anchored matching therefore selects only
 the outer annotation, never a review line that resembles a marker or summary.
 
+The review summary carries the eleven ordered fields in
+[quest publication](../quest/publication.md): the original six plus reviewed-head-sha,
+forge-evidence, delivery-evidence, publication and scope-token. Original publication requires
+reviewed and delivered SHAs to match, current scope binding, complete forge/delivery evidence and
+the helper discriminator. Readers use the shared `assets/review-evidence.jq` parser and
+`assets/review-evidence.sh` validation with complete bounded comment reads. Select the latest
+complete outer review before validation; an invalid latest record never falls back to an older
+one. Require its exact PR comment URL and PR-author or write/maintain/admin authority.
+
 ### Recipe: validate a divination assessment
 
 Collect comments with an explicit GraphQL connection, requesting `first: 100`, `pageInfo {

@@ -1,0 +1,41 @@
+def quest_summary:
+  split("\n") | map(select(. != "")) as $lines |
+  ["verdict","exit","findings","iterations","security","delivered-head-sha",
+   "reviewed-head-sha","forge-evidence","delivery-evidence","publication","scope-token"] as $keys |
+  ($lines | map(capture("^(?<key>[a-z-]+): (?<value>[^\\r]+)$"))) as $pairs |
+  if ($pairs | map(.key)) != $keys then error("invalid review summary fields") else
+  ($pairs | from_entries) |
+  select(.verdict | IN("approve","needs-attention")) |
+  select(.exit | IN("none","blocked-at-budget")) |
+  select(.findings | test("^(0|[1-9][0-9]*)$")) |
+  select(.iterations | test("^[1-9][0-9]*$")) |
+  select(.security | IN("approve","needs-attention","not triggered")) |
+  select(.["delivered-head-sha"] | test("^[0-9a-f]{40}$")) |
+  select(.["reviewed-head-sha"] == .["delivered-head-sha"]) |
+  select(.["forge-evidence"] == "complete" and .["delivery-evidence"] == "complete") |
+  select(.publication == "publish-forge-review-v1") |
+  select(.["scope-token"] | test("^q[1-9][0-9]*-[0-9a-f]{8}$")) end;
+def whole($line): split("\n") | map(select(. == $line)) | length;
+def quest_comments:
+  if type != "array" or length == 0 or (all(type == "array") | not)
+     or (flatten | length) >= 500 then error("incomplete review collection") else flatten end |
+  if all(.[]; (.id|type)=="number" and .id>0 and .id==(.id|floor) and (.body|type)=="string" and
+      (.user.login|type)=="string") then .
+  else error("malformed review collection") end;
+def quest_review($repo; $pr; $token):
+  quest_comments |
+  if all(.[]; (.html_url|type)=="string") then . else error("missing comment URL") end |
+  map(select(.body | (whole("<!-- WORK:REVIEW -->") > 0) and
+                            (whole("<!-- REVIEW:COMPLETE -->") > 0))) | last |
+  if . == null then error("missing review") else . end |
+  select(.body | whole("<!-- WORK:REVIEW -->") == 1 and
+                 whole("<!-- REVIEW:COMPLETE -->") == 1 and
+                 (contains("\r") or contains("\u0000") | not)) |
+  . as $comment |
+  (.body | split("\n## Forge whole-branch review\n") |
+    select(length == 2) | .[0] | split("\n") | select(.[0]=="<!-- WORK:REVIEW -->") |
+    .[1:] | join("\n") | quest_summary) as $summary |
+  select($summary["scope-token"] == $token) |
+  select((.html_url|ascii_downcase) ==
+    ("https://github.com/"+($repo|ascii_downcase)+"/pull/"+$pr+"#issuecomment-"+(.id|tostring))) |
+  {url:$comment.html_url, author:$comment.user.login, head:$summary["reviewed-head-sha"]};

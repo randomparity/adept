@@ -124,6 +124,12 @@ this file. And a bare `/tmp` is world-writable on a shared host: the narrative i
 after two network round trips, so a file another local user can replace is a file whose
 published bytes are not the bytes that were checked. `mktemp -d` is 0700 and costs one word.
 
+Before either handshake publication or a verified-publication resume, require the latest
+complete helper-published WORK:REVIEW for this exact scope and authored head. The helper validates
+its summary, PR comment identity and PR-author/write authority; missing, stale, malformed,
+untrusted or unreadable evidence holds. A green PR alone cannot replace forge/delivery evidence
+or review coverage. Any authored note fix after review requires a new pass before handoff.
+
 **The helper owns the annotation, and you own only the narrative.** `publish-handoff` writes
 the opening marker, the closing sentinel, and the `MERGE-READY` handshake line itself; your
 notes file must contain none of the three, and it is refused if it does. It reads the head SHA
@@ -142,6 +148,16 @@ absolute directory before invoking a helper; it is never the target repository.
 "<plugin root>/skills/return-to-town/scripts/publish-handoff" --preflight --claim-token <scope-token> <owner/name> <issue> <PR> <notes-file>
 "<plugin root>/skills/return-to-town/scripts/publish-handoff" --claim-token <scope-token> <owner/name> <issue> <PR> <notes-file>
 ```
+
+Only the established bounded refresh caller may additionally pass `--refresh-context PATH`
+between `--preflight` (when present) and `--claim-token`. This consumes its existing private
+`refresh-merge-v1` packet: current bound destination/worktree/head, active pushed or derive-pending
+phase, continuous at-most-two exact two-parent base merges, and original authorized review-bound
+handshake. The helper derives public `review-refresh: FROM BASE TO` lines from that packet.
+Narrative cannot supply those lines, `scope-token`, or `review-comment-url`; the helper owns them.
+Authored regeneration or ambiguous lineage requires a hold and operator reconciliation, with
+fresh full-quest evidence under a newly authorized scope rather than replaying disposed inputs.
+This input grants no refresh or merge authority. Ordinary exact-head publication needs no packet.
 
 Both modes require the caller's exact claim/scope token for this issue; never acquire
 or recover a claim here. Preflight retains bounded read-only discovery/full composition

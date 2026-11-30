@@ -105,13 +105,15 @@ api:*)
    absent) printf 'gh: Not Found (HTTP 404)\n' >&2; exit 1 ;;
    *) printf 'q101-12345678;producer;1\n' ;;
   esac ;;
+ repos/acme/widgets/issues/42/comments*)
+  if [ "$mode" = absent-review ]; then printf '[]\n'; else cat "$TEST_STATE/review-comments"; fi ;;
  repos/acme/widgets/issues/101/comments*)
   author=author
   original=$TEST_APPROVED
   [ "$mode" != forged ] || author=outsider
   [ "$mode" != stale-handshake ] || original=1111111111111111111111111111111111111111
   jq -n --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
-   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)]' ;;
+   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)]' ;;
  repos/acme/widgets/issues/comments/73)
   [ "$mode" != readback-fail ] || exit 1
   jq -n --rawfile body "$TEST_STATE/posted" '{body:$body,user:{login:"maintainer"}}' ;;
@@ -165,6 +167,9 @@ new_case() {
 	git -C "$CASE/work" push -q origin feat/test
 	TEST_APPROVED=$(git -C "$CASE/work" rev-parse HEAD)
 	export TEST_APPROVED
+	jq -n --arg sha "$TEST_APPROVED" '
+	 [[{id:71,user:{login:"author"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-71",
+	 body:("<!-- WORK:REVIEW -->\nverdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: "+$sha+"\nreviewed-head-sha: "+$sha+"\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: q101-12345678\n\n## Forge whole-branch review\n    forge review: not required (Cast)\n<!-- REVIEW:COMPLETE -->\n")}]]' >"$TEST_STATE/review-comments"
 	cat >"$CASE/verify" <<'VERIFY'
 #!/usr/bin/env bash
 printf 'verified\n' >>"$TEST_STATE/events"
@@ -199,6 +204,10 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+new_case
+export TEST_MODE=absent-review
+run_case 1
+no_writes
 # A successful generic fetch may leave a base tracking ref stale in a consumer
 # checkout. The actual gate must fetch its selected base despite this config.
 new_case

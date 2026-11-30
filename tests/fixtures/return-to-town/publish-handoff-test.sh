@@ -80,7 +80,7 @@ pr)
 		--argjson closes "${FAKE_CLOSES:-[]}" \
 		'{number: $number, state: $state, headRefName: $branch,
 		  headRefOid: $oid, isCrossRepository: $cross,
-		  closingIssuesReferences: $closes}'
+		  closingIssuesReferences: $closes, author:{login:"author"}}'
 	;;
 issue)
 	shift
@@ -139,6 +139,7 @@ api)
 		case $1 in
 		--jq) shift 2 ;;
 		--hostname) shift 2 ;;
+		--paginate | --slurp) shift ;;
 		*)
 			endpoint=$1
 			shift
@@ -163,6 +164,16 @@ api)
 	# `issues`, so dispatch on the path shape. A prefix match would answer the
 	# readback with an issue object.
 	case $endpoint in
+	*/issues/308/comments*)
+		cat "$state/original-comments"
+		exit 0 ;;
+	*/issues/42/comments*)
+		[ ! -f "$state/review-read-fail" ] || exit 1
+		cat "$state/review-comments"
+		exit 0 ;;
+	*/collaborators/*/permission)
+		printf '{"permission":"read"}\n'
+		exit 0 ;;
 	*/issues/comments/*) ;;
 	*/issues/*)
 		printf 'issue-read\n' >>"$state/events"
@@ -228,13 +239,18 @@ new_case() { # -- sets CASE, WORK, STATE, BIN, NOTES, HEAD_SHA
 	git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"
 	HEAD_SHA=$(git -C "$WORK" rev-parse HEAD)
 	printf '%s\n' "$HEAD_SHA" >"$STATE/head-ref-oid"
+	jq -n --arg sha "$HEAD_SHA" --arg token 'q308-12345678' '
+	 [[{id:71,user:{login:"author"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-71",
+	 body:("<!-- WORK:REVIEW -->\nverdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: "+$sha+"\nreviewed-head-sha: "+$sha+"\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: "+$token+"\n\n## Forge whole-branch review\n    forge review: not required (Cast)\n<!-- REVIEW:COMPLETE -->\n")}]]' >"$STATE/review-comments"
+
 	printf 'outcome: handed off - PR #%s green+mergeable, awaiting human merge\nguardrails: just verify passed\n' \
 		"$PR" >"$NOTES"
 }
 
 run_helper() { # [args...] -- sets RUN_STATUS, RUN_OUT, RUN_ERR
 	local closes
-	local -a mode_args=()
+	local -a mode_args=() refresh_args=()
+	if [ -n "${TEST_REFRESH_CONTEXT:-}" ]; then refresh_args=(--refresh-context "$TEST_REFRESH_CONTEXT"); fi
 	if [ "${1-}" = --preflight ]; then
 		mode_args=(--preflight)
 		shift
@@ -267,7 +283,7 @@ run_helper() { # [args...] -- sets RUN_STATUS, RUN_OUT, RUN_ERR
 			FAKE_CLOSES="$closes" \
 			FAKE_ISSUE_MODE="${FAKE_ISSUE_MODE:-present}" \
 			FAKE_CANONICAL_REPO="${FAKE_CANONICAL_REPO:-}" \
-			"${HELPER_PATH:-$SCRIPT}" ${mode_args[@]+"${mode_args[@]}"} --claim-token "${CLAIM_TOKEN-q308-12345678}" "$@"
+			"${HELPER_PATH:-$SCRIPT}" ${mode_args[@]+"${mode_args[@]}"} ${refresh_args[@]+"${refresh_args[@]}"} --claim-token "${CLAIM_TOKEN-q308-12345678}" "$@"
 	) >"$CASE/out" 2>"$CASE/err"
 	RUN_STATUS=$?
 	set -e
@@ -289,6 +305,7 @@ short_bound_helper() { # -- sets HELPER_PATH
 	copy="$root/skills/return-to-town/scripts/publish-handoff"
 	mkdir -p "$root/skills/return-to-town/scripts" "$root/scripts"
 	cp -R "$SCRIPT_DIR/../../../skills/quest-log" "$root/skills/quest-log"
+	cp "$SCRIPT_DIR/../../../skills/return-to-town/scripts/refresh-context.jq" "$root/skills/return-to-town/scripts/refresh-context.jq"
 	printf '#!/usr/bin/env bash\nexit 0\n' >"$root/scripts/check-public-safety.sh"
 	chmod +x "$root/scripts/check-public-safety.sh"
 	sed 's/^NETWORK_BOUND_SECONDS=30$/NETWORK_BOUND_SECONDS=2/' "$SCRIPT" >"$copy"
@@ -1157,6 +1174,7 @@ case_cdpath_does_not_steer_resolution() {
 	mkdir -p "$plug/skills/return-to-town/scripts" "$plug/scripts"
 	cp "$SCRIPT" "$plug/skills/return-to-town/scripts/publish-handoff"
 	cp -R "$SCRIPT_DIR/../../../skills/quest-log" "$plug/skills/quest-log"
+	cp "$SCRIPT_DIR/../../../skills/return-to-town/scripts/refresh-context.jq" "$plug/skills/return-to-town/scripts/refresh-context.jq"
 	chmod +x "$plug/skills/return-to-town/scripts/publish-handoff"
 	printf '#!/usr/bin/env bash\nexit 0\n' >"$plug/scripts/check-public-safety.sh"
 	chmod +x "$plug/scripts/check-public-safety.sh"
@@ -1222,6 +1240,95 @@ case_invalid_claim_tokens() {
 	done
 	ok "$label"
 }
+
+case_refresh_evidence() {
+	local name='refresh context proves base-only coverage and original authority'
+	local fault original captured current physical private
+	for fault in good lineage authority original privacy; do
+		new_case
+		original=$HEAD_SHA
+		git -C "$WORK" checkout --quiet -b captured-base
+		printf 'base addition\n' >"$WORK/base-addition"
+		git -C "$WORK" add base-addition
+		git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit --quiet -m base
+		captured=$(git -C "$WORK" rev-parse HEAD)
+		git -C "$WORK" checkout --quiet -b "$BRANCH" "$original"
+		git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test merge --quiet --no-ff --no-edit captured-base
+		if [ "$fault" = lineage ]; then
+			printf 'authored note fix\n' >"$WORK/note"
+			git -C "$WORK" add note
+			git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit --quiet -m note
+		fi
+		current=$(git -C "$WORK" rev-parse HEAD)
+		git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"
+		printf '%s\n' "$current" >"$STATE/head-ref-oid"
+		mkdir "$CASE/private"
+		chmod 700 "$CASE/private"
+		private=$(CDPATH='' cd -P -- "$CASE/private" && pwd)
+		physical=$(CDPATH='' cd -P -- "$WORK" && pwd)
+		jq -n --arg work "$physical" --arg branch "$BRANCH" --arg from "$original" --arg base "$captured" --arg to "$current" '
+		 {format:"refresh-merge-v1",repo:"acme/widgets",issue:308,pr:42,branch:$branch,base:"main",worktree:$work,approved_head:$from,
+		 authority:{role:"campaign-root",merge_grant:"explicit",ownership:"reclaimed ended worker",scope_check:"current",assignment_check:"complete"},
+		 assignments:{numbered:[],versions:[]},merge_method:"merge",regenerate:[],generated_paths:[],
+		 verification:{mode:"command",argv:["true"],hook_path:"",hook_blob:""},deadline_seconds:120,
+		 state:{phase:"pushed",head:$to,failures:[$from],observations:[{head:$from,base:$base,exit:1}],lineage:[{from:$from,base:$base,to:$to}],handshake_url:""}}' >"$private/context"
+		chmod 600 "$private/context"
+		jq -n --arg sha "$original" '[[{id:72,user:{login:"author"},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q308-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]]' >"$STATE/original-comments"
+		case $fault in
+		authority)
+			jq '.authority.merge_grant=""' "$private/context" >"$private/changed"
+			cat "$private/changed" >"$private/context"
+			;;
+		original) printf '[]\n' >"$STATE/original-comments" ;;
+		privacy) chmod 644 "$private/context" ;;
+		esac
+		TEST_REFRESH_CONTEXT="$private/context" run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+		if [ "$fault" = good ]; then
+			if [ "$RUN_STATUS" -ne 0 ] || ! grep -qxF "review-refresh: $original $captured $current" "$STATE/comment-body"; then
+				fail_case "$name" "valid base refresh refused: $RUN_ERR"
+				return
+			fi
+		else
+			if [ "$RUN_STATUS" -eq 0 ] || [ -f "$STATE/comment-body" ]; then
+				fail_case "$name" "unverified $fault accepted"
+				return
+			fi
+		fi
+	done
+	ok "$name"
+}
+case_refresh_evidence
+[ "$failed" -eq 0 ] || exit 1
+
+case_review_evidence() {
+	local name='public phase evidence and exact head required' edit
+	for edit in '[]' '.[0][0].body |= sub("q308-12345678";"q308-deadbeef")' \
+		'.[0][0].body |= sub("reviewed-head-sha: [0-9a-f]+";"reviewed-head-sha: 1111111111111111111111111111111111111111")' \
+		'.[0][0].user.login="outsider"' \
+		'.[0][0].body |= sub("forge-evidence: complete";"forge-evidence: missing")' \
+		'.[0][0].body |= sub("verdict: approve";"verdict: approve\nverdict: approve")' \
+		'.[0][0].id="malformed"' \
+		'.[0][0].id=71.5 | .[0][0].html_url="https://github.com/acme/widgets/pull/42#issuecomment-71.5"'; do
+		new_case
+		jq "$edit" "$STATE/review-comments" >"$STATE/changed"
+		mv "$STATE/changed" "$STATE/review-comments"
+		run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+		if [ "$RUN_STATUS" -eq 0 ] || [ -f "$STATE/comment-body" ]; then
+			fail_case "$name" "invalid evidence accepted: $edit"
+			return
+		fi
+	done
+	new_case
+	touch "$STATE/review-read-fail"
+	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	if [ "$RUN_STATUS" -eq 0 ] || [ -f "$STATE/comment-body" ]; then
+		fail_case "$name" 'read fault accepted'
+		return
+	fi
+	ok "$name"
+}
+case_review_evidence
+[ "$failed" -eq 0 ] || exit 1
 
 case_invalid_claim_tokens
 case_claim_gate

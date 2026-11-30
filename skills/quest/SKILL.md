@@ -622,6 +622,15 @@ branch, `BASE_BRANCH`, and `delivered-head-sha:`. A changed or missing PR parks.
 authority for one recovery attempt and every recovery predicate passes. Only `build-complete`
 continues through review and shipping automatically.
 
+After validating the actual forge result, append and read back `forge-scope-token: <scope-token>`
+in its ledger. The publication helper requires that binding and the exact mode-specific forge
+result record; an existing or empty ledger alone proves no build phase.
+
+A changed authored head after `publication-verified` parks the current scope, including when a
+required forge review was disposed. Never reconstruct that review or replay publication. The
+operator may authorize a distinct full quest with a fresh scope/claim and explicit existing-branch
+reuse; that run obtains fresh forge, branch-review and delivery evidence.
+
 There are three forge modes:
 
 - In `build-complete`, `required` requires a regular, non-empty, readable
@@ -849,6 +858,14 @@ Record the verdict in the review summary either way, including
 which arms ran. `$detect-evil` is a weaker instrument than the built-in
 `/security-review`, which only a human can invoke; `$return-to-town`'s hand-off
 is where a human is reliably present to run it.
+
+Before leaving review, record the actual full reviewed HEAD and append/read back
+`branch-review-complete: <full-reviewed-head-sha>` in the forge ledger only after this run's
+review and dispositions finish. Every authored candidate proposed for handoff needs exact-head
+coverage. Any later authored commit, including a documentation note fix, invalidates coverage
+for the new candidate: return to review before publication. Never update the record merely
+because delivery or guardrails passed. The existing bounded base-refresh path alone may inherit
+coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
 
 ## 7. Simplify
 

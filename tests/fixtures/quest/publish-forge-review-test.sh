@@ -45,7 +45,7 @@ case $1 in
 pr)
 	shift
 	if [ "$1" = view ]; then
-		jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}'
+		jq -n --arg head "${PUBLICATION_HEAD:-1111111111111111111111111111111111111111}" --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,headRefOid:$head,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}'
 		exit 0
 	fi
 	[ "$1" = comment ] || exit 97
@@ -233,8 +233,14 @@ new_case() {
 	git -C "$repo" check-ignore -q .agent/sdd/
 	write_fakes "$repo/fakes"
 	printf 'safe whole-branch review\n' >"$repo/.agent/sdd/review.md"
-	printf 'verdict: approve\nfindings: 0\n' >"$repo/.agent/sdd/summary.md"
-	printf 'forge review closed\n' >"$repo/.agent/sdd/ledger"
+	printf 'verdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: %s\nreviewed-head-sha: %s\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: q101-12345678\n' \
+		1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >"$repo/.agent/sdd/summary.md"
+	{
+		printf 'Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: retained for PR publication (review %s, ledger %s)\n' "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/ledger"
+		printf 'Final review: not-required (reason %s, ledger %s)\n' 'review was not required after verified scope' "$repo/.agent/sdd/ledger"
+		printf 'Final review: not-required (reason %s, ledger %s)\n' 'cast required no whole-branch review' "$repo/.agent/sdd/ledger"
+		printf 'forge-scope-token: q101-12345678\nbranch-review-complete: 1111111111111111111111111111111111111111\ndelivery-complete: acme/widgets#42 @ 1111111111111111111111111111111111111111\n'
+	} >"$repo/.agent/sdd/ledger"
 	chmod 600 "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/summary.md" "$repo/.agent/sdd/ledger"
 	REPO=$repo
 	REVIEW="$repo/.agent/sdd/review.md"
@@ -814,7 +820,8 @@ case_private_artifacts_and_size_limit() {
 		return
 	fi
 	new_case
-	awk 'BEGIN { for (i = 0; i < 4096; i += 1) printf "a" }' >"$SUMMARY"
+	summary_bytes=$(wc -c <"$SUMMARY")
+	awk -v start="$summary_bytes" 'BEGIN { for (i = start; i < 4096; i += 1) printf "\n" }' >>"$SUMMARY"
 	chmod 600 "$SUMMARY"
 	run_helper required "$REVIEW" env GH_MODE=success FAKE_UNAME=Darwin
 	if [ "$STATUS" -ne 0 ]; then
@@ -1262,6 +1269,53 @@ case_reconcile_rejects_mismatched_evidence() {
 }
 
 printf 'publish-forge-review\n\n'
+
+case_phase_evidence() {
+	local name='phase evidence binds scope, review, forge and delivery' field
+	for field in 'Final review' forge-scope-token branch-review-complete delivery-complete; do
+		new_case
+		sed "/^$field/d" "$LEDGER" >"$REPO/changed"
+		cat "$REPO/changed" >"$LEDGER"
+		run_helper required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+			fail "$name" "missing $field accepted"
+			return
+		fi
+	done
+	for field in scope-token reviewed-head-sha delivered-head-sha; do
+		new_case
+		sed "s/^$field:.*/$field: stale/" "$SUMMARY" >"$REPO/changed"
+		cat "$REPO/changed" >"$SUMMARY"
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then
+			fail "$name" "stale $field accepted"
+			return
+		fi
+	done
+	new_case
+	printf 'reviewed-head-sha: 1111111111111111111111111111111111111111\n' >>"$SUMMARY"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'duplicate summary field accepted'
+		return
+	fi
+	new_case
+	run_helper required "$REVIEW" env PUBLICATION_HEAD=2222222222222222222222222222222222222222
+	if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+		fail "$name" 'changed live head accepted'
+		return
+	fi
+	new_case
+	run_preflight not-required 'unverified reason' env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'unverified not-required reason accepted'
+		return
+	fi
+	ok "$name"
+}
+case_phase_evidence
+[ "$failed" -eq 0 ] || exit 1
+
 case_reconcile_verified_publication
 case_reconcile_rejects_mismatched_evidence
 case_foreign_claim_stops_publication

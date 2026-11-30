@@ -182,5 +182,11 @@ ensure-create the labels, then set the issue to `status:awaiting-merge` (single-
 swap). Do **not** post `WORK:REVIEW` — standalone `$deliver` has no review data; when run
 inside `$quest`, `$quest` owns that write.
 
+When invoked by quest, resolve the ledger from its validated forge handoff. Only after the
+exit condition and exact PR/head readback succeed, append and read back
+`delivery-complete: <owner/repository>#<PR> @ <full-head-sha>` in that ledger. Report the exact
+head to quest. This attests delivery, never review: a repair-created head needs fresh branch
+review before quest publication. Standalone delivery creates no forge or review evidence.
+
 Do not sit in a watch loop on an unmergeable PR — when in doubt after one
 resolution attempt, surface it to the operator rather than spinning.

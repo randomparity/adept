@@ -103,3 +103,12 @@ comment-identity, readback, disposal, unchanged-HEAD, and `publication-verified`
 absence checks narrow a human-authorized exceptional recovery; they never become permission for
 an automatic retry.
 
+
+## Phase evidence on recovery
+
+Recovery retains the same ordered summary and scope binding defined in [publication](publication.md).
+Neither recovery route upgrades an old summary or reconstructs absent forge, review or delivery
+records. The publication helper validates their retained evidence; the handoff helper rechecks
+trusted public review and exact authored-head coverage after publication. A changed head after a
+verified publication parks that scope for operator reconciliation and a separately authorized new
+full quest; it never replays the disposed required-mode inputs under the old scope.
