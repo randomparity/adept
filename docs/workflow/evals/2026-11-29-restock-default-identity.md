@@ -19,7 +19,11 @@ the run reference. Each pair of checks used the same body file. Replay by replac
 `run_token` value of `tests/fixtures/restock/first-annotation-a.md` with each fixture's
 `expected` value. Use the installed `skills/quest/scripts/check-public-safety` and the target's
 `just check-pr-body` from its checkout. The target used Gitleaks 8.30.1. Both ordinary
-allocations passed on their first check.
+allocations passed on their first check. An independent replay returned the same four zeros.
+Its bundled checker had Git blob `f77f7a7de8294585673c8f6dc5c5b8f5e8c839fb`. To identify the
+target inputs, take SHA-256 of each file's bytes in order (`justfile`, `scripts/check-pr-body.sh`)
+and hash their concatenated binary digests with SHA-256. The replay fingerprint was
+`f3430037cab9d9cabde1e6f6ec281578b02de041af9938a270eac7ff7f0b227c`. The target revision is recorded privately.
 
 The initial additional control established a bundled rejection only. Substituting the existing
 #516 synthetic provider control into the same field produced an explicit credential finding
