@@ -1272,6 +1272,13 @@ printf 'publish-forge-review\n\n'
 
 case_phase_evidence() {
 	local name='phase evidence binds scope, review, forge and delivery' field
+	new_case
+	printf 'scope-token:\n' >>"$SUMMARY"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'malformed duplicate summary line accepted'
+		return
+	fi
 	for field in 'Final review' forge-scope-token branch-review-complete delivery-complete; do
 		new_case
 		sed "/^$field/d" "$LEDGER" >"$REPO/changed"

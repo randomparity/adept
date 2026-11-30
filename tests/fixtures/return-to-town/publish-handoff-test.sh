@@ -76,10 +76,11 @@ pr)
 		--arg state "${FAKE_PR_STATE:-OPEN}" \
 		--arg branch "$FAKE_BRANCH" \
 		--arg oid "$(cat "$state/head-ref-oid")" \
+		--arg base "$(cat "$state/pr-base")" \
 		--argjson cross "${FAKE_CROSS:-false}" \
 		--argjson closes "${FAKE_CLOSES:-[]}" \
 		'{number: $number, state: $state, headRefName: $branch,
-		  headRefOid: $oid, isCrossRepository: $cross,
+		  headRefOid: $oid, baseRefName: $base, isCrossRepository: $cross,
 		  closingIssuesReferences: $closes, author:{login:"author"}}'
 	;;
 issue)
@@ -239,6 +240,7 @@ new_case() { # -- sets CASE, WORK, STATE, BIN, NOTES, HEAD_SHA
 	git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"
 	HEAD_SHA=$(git -C "$WORK" rev-parse HEAD)
 	printf '%s\n' "$HEAD_SHA" >"$STATE/head-ref-oid"
+	printf 'main\n' >"$STATE/pr-base"
 	jq -n --arg sha "$HEAD_SHA" --arg token 'q308-12345678' '
 	 [[{id:71,user:{login:"author"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-71",
 	 body:("<!-- WORK:REVIEW -->\nverdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: "+$sha+"\nreviewed-head-sha: "+$sha+"\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: "+$token+"\n\n## Forge whole-branch review\n    forge review: not required (Cast)\n<!-- REVIEW:COMPLETE -->\n")}]]' >"$STATE/review-comments"
@@ -265,7 +267,7 @@ run_helper() { # [args...] -- sets RUN_STATUS, RUN_OUT, RUN_ERR
 	RUN_STATUS=0
 	set +e
 	(
-		cd "$WORK" || exit 90
+		cd "${TEST_WORK_SUBDIR:-$WORK}" || exit 90
 		# Exported deliberately, and only by the case that tests it: git's
 		# local env vars outrank the working directory, which is the whole
 		# point of case_stray_git_env_is_cleared.
@@ -1244,7 +1246,7 @@ case_invalid_claim_tokens() {
 case_refresh_evidence() {
 	local name='refresh context proves base-only coverage and original authority'
 	local fault original captured current physical private
-	for fault in good lineage authority original privacy; do
+	for fault in good local-head base subdir lineage authority original privacy; do
 		new_case
 		original=$HEAD_SHA
 		git -C "$WORK" checkout --quiet -b captured-base
@@ -1275,6 +1277,13 @@ case_refresh_evidence() {
 		chmod 600 "$private/context"
 		jq -n --arg sha "$original" '[[{id:72,user:{login:"author"},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q308-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]]' >"$STATE/original-comments"
 		case $fault in
+		local-head)
+			printf 'new local work\n' >"$WORK/local-note"
+			git -C "$WORK" add local-note
+			git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit --quiet -m local
+			;;
+		base) printf 'release\n' >"$STATE/pr-base" ;;
+		subdir) mkdir "$WORK/subdir" ;;
 		authority)
 			jq '.authority.merge_grant=""' "$private/context" >"$private/changed"
 			cat "$private/changed" >"$private/context"
@@ -1282,8 +1291,12 @@ case_refresh_evidence() {
 		original) printf '[]\n' >"$STATE/original-comments" ;;
 		privacy) chmod 644 "$private/context" ;;
 		esac
-		TEST_REFRESH_CONTEXT="$private/context" run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
-		if [ "$fault" = good ]; then
+		if [ "$fault" = subdir ]; then
+			TEST_WORK_SUBDIR="$WORK/subdir" TEST_REFRESH_CONTEXT="$private/context" run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+		else
+			TEST_REFRESH_CONTEXT="$private/context" run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+		fi
+		if [ "$fault" = good ] || [ "$fault" = subdir ]; then
 			if [ "$RUN_STATUS" -ne 0 ] || ! grep -qxF "review-refresh: $original $captured $current" "$STATE/comment-body"; then
 				fail_case "$name" "valid base refresh refused: $RUN_ERR"
 				return
@@ -1302,7 +1315,8 @@ case_refresh_evidence
 
 case_review_evidence() {
 	local name='public phase evidence and exact head required' edit
-	for edit in '[]' '.[0][0].body |= sub("q308-12345678";"q308-deadbeef")' \
+	for edit in '[]' 'map([.])' \
+		'. + [.[0] | .[0].id=72 | .[0].html_url="https://github.com/acme/widgets/pull/42#issuecomment-72" | .[0].body |= sub("scope-token: q308-12345678";"scope-token: q308-12345678\nscope-token:")]' '.[0][0].body |= sub("q308-12345678";"q308-deadbeef")' \
 		'.[0][0].body |= sub("reviewed-head-sha: [0-9a-f]+";"reviewed-head-sha: 1111111111111111111111111111111111111111")' \
 		'.[0][0].user.login="outsider"' \
 		'.[0][0].body |= sub("forge-evidence: complete";"forge-evidence: missing")' \
@@ -1318,6 +1332,15 @@ case_review_evidence() {
 			return
 		fi
 	done
+	new_case
+	jq '[[{id:1,user:{login:"outsider"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-1",body:"discussion"}]] + .' \
+		"$STATE/review-comments" >"$STATE/changed"
+	mv "$STATE/changed" "$STATE/review-comments"
+	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	if [ "$RUN_STATUS" -ne 0 ]; then
+		fail_case "$name" 'valid paginated evidence refused'
+		return
+	fi
 	new_case
 	touch "$STATE/review-read-fail"
 	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"

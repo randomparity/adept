@@ -2,6 +2,8 @@ def quest_summary:
   split("\n") | map(select(. != "")) as $lines |
   ["verdict","exit","findings","iterations","security","delivered-head-sha",
    "reviewed-head-sha","forge-evidence","delivery-evidence","publication","scope-token"] as $keys |
+  if ($lines | all(test("^[a-z-]+: [^\\r]+$"))) then .
+  else error("malformed review summary line") end |
   ($lines | map(capture("^(?<key>[a-z-]+): (?<value>[^\\r]+)$"))) as $pairs |
   if ($pairs | map(.key)) != $keys then error("invalid review summary fields") else
   ($pairs | from_entries) |
@@ -16,12 +18,16 @@ def quest_summary:
   select(.publication == "publish-forge-review-v1") |
   select(.["scope-token"] | test("^q[1-9][0-9]*-[0-9a-f]{8}$")) end;
 def whole($line): split("\n") | map(select(. == $line)) | length;
+def quest_comment:
+  if type != "object" or (.user|type) != "object" or (.id|type) != "number" then false
+  else .id>0 and .id==(.id|floor) and (.body|type)=="string" and
+       (.user.login|type)=="string" end;
 def quest_comments:
-  if type != "array" or length == 0 or (all(type == "array") | not)
-     or (flatten | length) >= 500 then error("incomplete review collection") else flatten end |
-  if all(.[]; (.id|type)=="number" and .id>0 and .id==(.id|floor) and (.body|type)=="string" and
-      (.user.login|type)=="string") then .
-  else error("malformed review collection") end;
+  if type != "array" or length == 0 then error("incomplete review collection")
+  elif (all(type == "array") | not) then error("malformed review pages")
+  elif (all(all(quest_comment)) | not) then error("malformed review collection")
+  else add end |
+  if length >= 500 then error("incomplete review collection") else . end;
 def quest_review($repo; $pr; $token):
   quest_comments |
   if all(.[]; (.html_url|type)=="string") then . else error("missing comment URL") end |

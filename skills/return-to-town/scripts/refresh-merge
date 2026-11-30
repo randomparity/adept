@@ -215,8 +215,8 @@ parity() {
 comments() {
 	# One120s bound covers the entire paginated invocation, not each page.
 	read_call 120 gh api --hostname github.com "repos/$repo/issues/$issue/comments?per_page=100" --paginate --slurp
-	jq -e 'type=="array" and all(type=="array") and (flatten|length)<500 and (flatten|all((.id|type)=="number" and (.body|type)=="string" and (.user.login|type)=="string"))' "$scratch/out" >/dev/null || finish 4 'comments are incomplete or malformed'
-	jq 'flatten' "$scratch/out" >"$scratch/comments" || finish 4 'cannot retain comments'
+	jq -e -L "$ROOT/skills/quest-log/assets" 'include "review-evidence"; quest_comments' \
+		"$scratch/out" >"$scratch/comments" || finish 4 'comments are incomplete or malformed'
 }
 handshake() { # original or current; original authority must always exist.
 	local sha=$1 author author_path expected permission

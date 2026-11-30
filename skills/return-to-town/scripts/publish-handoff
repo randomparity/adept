@@ -49,6 +49,7 @@ ROOT=$(CDPATH='' cd -P -- "$SCRIPT_DIR/../../.." && pwd)
 refresh_context=''
 pr_author=''
 pr_branch=''
+pr_base=''
 review_evidence_url=''
 claim_token=''
 claim_issue=''
@@ -459,7 +460,7 @@ resolve_destination() {
 resolve_head() {
 	local number state head_branch head_ref_oid cross pr_out ls_output line_count rc=0
 	bounded_network_call pr-view gh pr view "$pr" --repo "github.com/$repo" \
-		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,author ||
+		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,author,baseRefName ||
 		rc=$?
 	[ "$rc" -ne 124 ] ||
 		timed_out "reading pull request $repo#$pr" 'nothing was posted'
@@ -467,6 +468,7 @@ resolve_head() {
 		fault "the pull request could not be read: $repo#$pr"
 	pr_out=$call_out
 	pr_author=$(jq -er .author.login "$pr_out") || fault 'PR author unavailable'
+	pr_base=$(jq -er .baseRefName "$pr_out") || fault 'PR base unavailable'
 	# Read here because this is the call that already exists; consumed by
 	# resolve_destination, which runs next. One number per line, empty when the
 	# pull request body carries no Closes trailer.
@@ -546,7 +548,8 @@ evidence_read() {
 }
 
 prepare_review_evidence() {
-	local covered=$head_sha parent physical mode path packet="$workspace/refresh-packet"
+	local covered=$head_sha parent physical mode path checkout local_head local_branch
+	local packet="$workspace/refresh-packet"
 	evidence_directory=$workspace
 	if [ -n "$refresh_context" ]; then
 		case $refresh_context in /*) ;; *) fail 'refresh context must be an absolute private path' ;; esac
@@ -564,9 +567,15 @@ prepare_review_evidence() {
 		cp "$refresh_context" "$packet" || fault 'cannot capture refresh context'
 		jq -e -L "$SCRIPT_DIR" 'include "refresh-context"; refresh_context' "$packet" >/dev/null ||
 			fail 'invalid refresh context'
+		checkout=$(git rev-parse --show-toplevel) || fault 'cannot read refresh worktree root'
+		physical=$(CDPATH='' cd -P -- "$checkout" && pwd) || fault 'cannot resolve refresh worktree root'
+		local_head=$(git rev-parse HEAD) || fault 'cannot read refresh local head'
+		local_branch=$(git symbolic-ref --quiet --short HEAD) || fault 'cannot read refresh local branch'
 		jq -e --arg repo "$repo" --argjson issue "$issue" --argjson pr "$pr" --arg head "$head_sha" \
-			--arg work "$(pwd -P)" --arg branch "$(git symbolic-ref --quiet --short HEAD)" --arg pr_branch "$pr_branch" \
-			'.repo==$repo and .issue==$issue and .pr==$pr and .worktree==$work and .branch==$branch and .branch==$pr_branch and
+			--arg work "$physical" --arg branch "$local_branch" --arg pr_branch "$pr_branch" \
+			--arg local_head "$local_head" --arg base "$pr_base" \
+			'.repo==$repo and .issue==$issue and .pr==$pr and .worktree==$work and
+			 .branch==$branch and .branch==$pr_branch and .base==$base and $local_head==$head and
 			 .state.head==$head and (.state.phase|IN("pushed","derive-pending")) and (.state.lineage|length)>0' \
 			"$packet" >/dev/null || fail 'refresh context destination, ownership or phase differs'
 		covered=$(jq -r .approved_head "$packet") || fault 'cannot read original head'

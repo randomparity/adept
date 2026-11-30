@@ -112,8 +112,8 @@ api:*)
   original=$TEST_APPROVED
   [ "$mode" != forged ] || author=outsider
   [ "$mode" != stale-handshake ] || original=1111111111111111111111111111111111111111
-  jq -n --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
-   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)]' ;;
+  jq -n --arg mode "$mode" --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
+   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)] | if $mode=="nested-comments" then map([.]) else . end' ;;
  repos/acme/widgets/issues/comments/73)
   [ "$mode" != readback-fail ] || exit 1
   jq -n --rawfile body "$TEST_STATE/posted" '{body:$body,user:{login:"maintainer"}}' ;;
@@ -204,6 +204,10 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+new_case
+export TEST_MODE=nested-comments
+run_case 4
+no_writes
 new_case
 export TEST_MODE=absent-review
 run_case 1
