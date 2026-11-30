@@ -426,12 +426,12 @@ derive() {
 	[ "$head" != "$approved" ] || return 0
 	[ "$(jq -r .state.phase "$scratch/packet")" != approved ] || return 0
 	printf 'Derivative handoff for PR #%s after a bounded base refresh.\nOriginal author-approved head: %s\nCurrent refreshed head: %s\nExact-head checks and the captured base passed.\n' "$pr" "$approved" "$head" >"$scratch/notes"
-	run 120 bash "$PUBLISH" --preflight --refresh-context "$context" --claim-token "$claim_token" \
+	run "$deadline" bash "$PUBLISH" --preflight --refresh-context "$context" --claim-token "$claim_token" \
 		"$repo" "$issue" "$pr" "$scratch/notes" || finish 1 'derivative preflight refused'
 	verify_claim
 	save_state '.state.phase="derive-pending"'
 	mutation_readback=yes
-	run 120 bash "$PUBLISH" --refresh-context "$context" --claim-token "$claim_token" \
+	run "$deadline" bash "$PUBLISH" --refresh-context "$context" --claim-token "$claim_token" \
 		"$repo" "$issue" "$pr" "$scratch/notes" ||
 		finish 5 'derivative publication unverified; reconcile pending action'
 	url=$(cat "$scratch/out")

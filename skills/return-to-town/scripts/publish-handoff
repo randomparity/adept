@@ -722,13 +722,9 @@ assert_gate_conditions() { # path label
 
 assert_stored_body() {
 	assert_gate_conditions "$stored" 'the stored hand-off comment'
-	# Reaching here means all four gate conditions hold on GitHub's copy, so a
-	# gate-valid block IS on the issue. A difference now is a storage or
-	# transport normalization, not a broken hand-off -- and re-running would
-	# reproduce it forever while appending another complete block, so the
-	# message says to verify rather than retry.
+	# Markers and SHA alone do not prove the phase bindings survived storage.
 	jq -e --rawfile expected "$body" '.body == $expected' "$response_file" >/dev/null ||
-		fail 'the stored hand-off comment differs byte-for-byte from the body this script composed, though every gate condition holds on it; a usable block is on the issue -- inspect it and proceed rather than re-running'
+		fail 'stored hand-off differs from checked body; inspect it and revalidate all phase-evidence bindings before proceeding'
 }
 
 validate_arguments "$@"

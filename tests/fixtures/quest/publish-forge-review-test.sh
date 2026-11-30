@@ -1270,6 +1270,37 @@ case_reconcile_rejects_mismatched_evidence() {
 
 printf 'publish-forge-review\n\n'
 
+case_scope_boundaries() {
+	local name='private attestations belong to one scope segment' kind first
+	for kind in phases forge; do
+		new_case
+		sed 's/^forge-scope-token:.*/forge-scope-token: q101-deadbeef/' "$LEDGER" >"$REPO/old"
+		cat "$REPO/old" >"$LEDGER"
+		first=$(sed -n '1p' "$LEDGER")
+		[ "$kind" != phases ] || printf '%s\n' "$first" >>"$LEDGER"
+		printf 'forge-scope-token: q101-12345678\n' >>"$LEDGER"
+		if [ "$kind" = forge ]; then
+			printf 'branch-review-complete: %s\ndelivery-complete: acme/widgets#42 @ %s\n' \
+				1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >>"$LEDGER"
+		fi
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then fail "$name" "inherited previous-scope $kind"; fi
+		if [ "$kind" = phases ]; then
+			printf 'branch-review-complete: %s\ndelivery-complete: acme/widgets#42 @ %s\n' \
+				1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >>"$LEDGER"
+			run_preflight required "$REVIEW" env
+			if [ "$STATUS" -ne 0 ]; then fail "$name" 'fresh scope evidence refused'; fi
+			cp "$LEDGER" "$REPO/unchanged"
+			run_preflight required "$REVIEW" env
+			if [ "$STATUS" -ne 0 ] || ! cmp -s "$LEDGER" "$REPO/unchanged"; then
+				fail "$name" 'resume changed or refused scope boundary'
+			fi
+		fi
+	done
+}
+case_scope_boundaries
+[ "$failed" -eq 0 ] || exit 1
+
 case_phase_evidence() {
 	local name='phase evidence binds scope, review, forge and delivery' field
 	new_case

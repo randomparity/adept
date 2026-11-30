@@ -94,6 +94,12 @@ api:*)
   case $1 in --hostname|--jq) shift 2 ;; --paginate|--slurp) shift ;; *) endpoint=$1; shift ;; esac
  done
  endpoint=${endpoint#/}
+ if [ "${TEST_COMPOSITE_WINDOW:-0}" = 1 ]; then
+  case $endpoint in
+  */comments\?per_page=100)
+   case $(ps -p "$PPID" -o args=) in *publish-handoff*) /bin/sleep 2.2 ;; esac ;;
+  esac
+ fi
  case $endpoint in
  repos/acme/widgets/labels/quest-claim%2F101)
   [ "${GH_HOST:-}" = github.com ] || exit 98
@@ -204,6 +210,27 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+new_case
+composite_original=$SCRIPT
+mkdir -p "$CASE/plugin/skills" "$CASE/plugin/scripts"
+for composite_skill in quest quest-log return-to-town deliver; do
+	cp -R "$SCRIPT_DIR/../../../skills/$composite_skill" "$CASE/plugin/skills/$composite_skill"
+done
+cp "$SCRIPT_DIR/../../../scripts/check-public-safety.sh" "$CASE/plugin/scripts/check-public-safety.sh"
+SCRIPT="$CASE/plugin/skills/return-to-town/scripts/refresh-merge"
+# shellcheck disable=SC2016 # Scale the copied code's literal request/composite bounds.
+sed -e 's/run 120 bash "$PUBLISH"/run 4 bash "$PUBLISH"/g' \
+	-e 's/run "$deadline" bash "$PUBLISH"/run 16 bash "$PUBLISH"/g' "$SCRIPT" >"$CASE/scaled"
+cat "$CASE/scaled" >"$SCRIPT"
+for composite_file in "$CASE/plugin/skills/quest-log/assets/review-evidence.sh" \
+	"$CASE/plugin/skills/return-to-town/scripts/publish-handoff"; do
+	sed 's/evidence_read 120/evidence_read 4/g' "$composite_file" >"$CASE/scaled"
+	cat "$CASE/scaled" >"$composite_file"
+done
+export TEST_MODE=refresh TEST_COMPOSITE_WINDOW=1
+run_case 0
+unset TEST_COMPOSITE_WINDOW
+SCRIPT=$composite_original
 new_case
 export TEST_MODE=nested-comments
 run_case 4

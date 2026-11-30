@@ -627,8 +627,11 @@ authority for one recovery attempt and every recovery predicate passes. Only `bu
 continues through review and shipping automatically.
 
 After validating the actual forge result, append and read back `forge-scope-token: <scope-token>`
-in its ledger. The publication helper requires that binding and the exact mode-specific forge
-result record; an existing or empty ledger alone proves no build phase.
+in its ledger only when installing the new handoff. This boundary occurs once per scope and
+follows that run's exact forge result, after any preceding scope boundary. On resume verify the
+existing boundary; never append it again. Current review/delivery attestations must follow it.
+The helper rejects inherited rows even when an older scope used the same PR and SHA; an existing
+or empty ledger alone proves no phase.
 
 A changed authored head after `publication-verified` parks the current scope, including when a
 required forge review was disposed. Never reconstruct that review or replay publication. The

@@ -45,7 +45,9 @@ ADR 0093 extends the original six ordered fields with these five. Both SHAs must
 Require the actual mode-specific forge result, latest `forge-scope-token`, latest
 `branch-review-complete: <reviewed-head-sha>`, and latest
 `delivery-complete: <repo>#<pr> @ <delivered-head-sha>` in the private ledger. Missing, stale or
-malformed evidence parks before publication. A delivery repair that changes the head returns to
+malformed evidence parks before publication. The current scope boundary occurs exactly once;
+its forge result belongs between the previous boundary and that boundary, and current review
+and delivery rows occur after it. Resume reuses the existing boundary without appending one. A delivery repair that changes the head returns to
 review; it cannot backfill review evidence. The helper checks these records in both modes and
 checks the live PR head before its sole comment write. These are trusted-principal attestations,
 not cryptographic proof of agent execution; hand-written WORK:REVIEW is never a substitute.

@@ -204,6 +204,7 @@ api)
 	hang-readback) exec sleep 30 ;;
 	drop-sentinel) grep -vxF -- '<!-- TRAJECTORY:COMPLETE -->' "$state/comment-body" >"$state/served" ;;
 	drop-marker) grep -vxF -- '<!-- WORK:TRAJECTORY -->' "$state/comment-body" >"$state/served" ;;
+	drop-review-url) sed '/^review-comment-url:/d' "$state/comment-body" >"$state/served" ;;
 	drop-handshake) grep -v '^MERGE-READY:' "$state/comment-body" >"$state/served" ;;
 	add-cr) sed 's/$/\r/' "$state/comment-body" >"$state/served" ;;
 	mangle-body) printf 'something else entirely\n' >"$state/served" ;;
@@ -1242,6 +1243,24 @@ case_invalid_claim_tokens() {
 	done
 	ok "$label"
 }
+
+case_outer_evidence_edges() {
+	local name='forge payload and readback binding are required'
+	new_case
+	jq '.[0][0].body |= sub("\n    [^\n]+\n";"\n")' "$STATE/review-comments" >"$STATE/changed"
+	mv "$STATE/changed" "$STATE/review-comments"
+	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	if [ "$RUN_STATUS" -eq 0 ] || [ -f "$STATE/comment-body" ]; then
+		fail_case "$name" 'missing forge payload accepted'
+	fi
+	new_case
+	GH_MODE=drop-review-url run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	if [ "$RUN_STATUS" -ne 1 ] || [[ $RUN_ERR != *revalidate* ]]; then
+		fail_case "$name" 'unbound stored body was described as usable'
+	fi
+}
+case_outer_evidence_edges
+[ "$failed" -eq 0 ] || exit 1
 
 case_refresh_evidence() {
 	local name='refresh context proves base-only coverage and original authority'

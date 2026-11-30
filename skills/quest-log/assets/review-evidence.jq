@@ -38,6 +38,11 @@ def quest_review($repo; $pr; $token):
                  whole("<!-- REVIEW:COMPLETE -->") == 1 and
                  (contains("\r") or contains("\u0000") | not)) |
   . as $comment |
+  (.body | split("\n## Forge whole-branch review\n")[1]) as $section |
+  select($section | sub("\n+$";"") | split("\n") | .[-1]=="<!-- REVIEW:COMPLETE -->") |
+  ($section | split("\n## Review exit payloads\n")[0] | split("\n") |
+    map(select(.!="" and .!="<!-- REVIEW:COMPLETE -->"))) as $forge |
+  select($forge | length>0 and all(startswith("    ")) and any(test("^    .*\\S"))) |
   (.body | split("\n## Forge whole-branch review\n") |
     select(length == 2) | .[0] | split("\n") | select(.[0]=="<!-- WORK:REVIEW -->") |
     .[1:] | join("\n") | quest_summary) as $summary |
