@@ -30,17 +30,23 @@ registration is absent, persist `worktree-removed`, delete only its recorded ref
 `ref-removed`, and prune only the owning clone. Any mismatch retains the unit and names the failed
 invariant.
 
+During startup inspection, retain the opaque run tokens from all eligible prior manifests,
+including manifests removed by reconciliation. For a fresh run, read UTC once with
+`date -u +%Y-%m-%d-%H-%M-%S`. Append a positive decimal ordinal to form
+`run-YYYY-MM-DD-HH-MM-SS-N`. Starting at 1, take the first ordinal (no leading zeros) whose
+complete reference differs from every token in that inspected set. This comparison precedes
+manifest creation and scanning.
+
 After prior reconciliation, allocate `<session-scratchpad>/restock/run.XXXXXX` with `mktemp -d`.
 Write one version-1 ownership manifest containing the canonical root, repository, run token, clone,
 reports, and per-unit paths, refs, types, lifecycle, and cleanup progress. Every update writes and
 fsyncs a sibling file, atomically renames it over the live manifest, and reads the expected state
 back before the next mutation.
 
-The run token is a non-secret correlation reference, not a credential. Allocate it once, distinct
-from the eligible prior manifests inspected at startup, and retain it in this manifest, worker
-assignments, reports and terminal handoff. Prior-run reconciliation uses that prior manifest's
-original token; newly allocated work uses the new manifest's token. Do not regenerate an identity
-to make a rejected public projection pass, or assume a UUID or shorter spelling is scanner-safe.
+Persist the chosen nonsecret reference once in the new manifest. Its assignments, reports and
+terminal handoff use that exact value. Prior-run reconciliation always reads the prior manifest's
+original token, including older spellings. A rejected public projection stops the run with its
+identity intact. Never allocate another value to make the projection pass.
 
 Clone into `$RUN_ROOT/repo`:
 
