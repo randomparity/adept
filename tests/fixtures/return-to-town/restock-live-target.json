@@ -53,9 +53,13 @@
           "target": {
             "oid": "ccccccccc0000000000000000000000000000000"
           }
-        }
+        },
+        "baseRefOid": "bbfcd5ab10000000000000000000000000000000"
       },
-      "expected": "BASE_CHANGED"
+      "expected": "BASE_CHANGED",
+      "status_snapshot": {
+        "baseRefOid": "bbfcd5ab10000000000000000000000000000000"
+      }
     },
     {
       "id": "E3-head-changed",
