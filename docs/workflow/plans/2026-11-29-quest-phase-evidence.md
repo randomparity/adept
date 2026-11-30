@@ -15,15 +15,22 @@ skills/quest/publication.md, skills/quest/publication-recovery.md, skills/quest-
 skills/deliver/SKILL.md, skills/return-to-town/SKILL.md, skills/campaign/SKILL.md and
 references/merge-gate.md. Bump .claude-plugin/plugin.json to assigned 7.14.5.
 
-Interfaces: keep current helper CLIs. New public summary fields are single exact whole lines:
+Interfaces: operator reply "DECISION: approve that CLI option" approves exactly optional
+--refresh-context PATH on publish-handoff consuming the existing refresh-merge-v1 private packet.
+Keep other helper CLIs. New public summary fields are single exact whole lines:
 reviewed-head-sha: FULL_SHA, forge-evidence: complete, delivery-evidence: complete,
 publication: publish-forge-review-v1, scope-token: TOKEN matching the caller claim. Existing
 delivered-head-sha remains. The helper checks the token and emits it once in the summary. Private ledger adds
 branch-review-complete: FULL_SHA and delivery-complete: OWNER/REPO#PR @ FULL_SHA.
 Forge evidence consumes the existing exact Final review record for the supplied mode/reason
 and forge-scope-token: TOKEN written only after a verified forge result.
-Refresh uses existing notes input with review-refresh: FROM BASE TO per context lineage link;
-the helper writes review-comment-url: EXACT_PR_COMMENT_URL. Shared validation takes bounded
+Refresh-merge passes --refresh-context PATH to handoff preflight/publication. Share its existing
+strict schema in skills/return-to-town/scripts/refresh-context.jq; validate packet privacy, bound
+identity/physical worktree/branch/head, active phase and original trusted handshake. The helper
+writes review-refresh: FROM BASE TO per packet lineage link and review-comment-url: EXACT_PR_COMMENT_URL;
+ordinary narrative cannot supply either controlled field or select derivative coverage.
+Shared summary parsing lives in skills/quest-log/assets/review-evidence.jq; common public
+validation in skills/quest-log/assets/review-evidence.sh, with caller-owned bounded read callbacks. Shared validation takes bounded
 captured public comments and git objects; callers own network bounds and write authority.
 
 Verification:

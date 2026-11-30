@@ -41,9 +41,14 @@ cannot grant themselves authority. No fallback to an older good record after an 
 complete one. A public helper-publication discriminator identifies the required producer route;
 trusted-principal fabrication is an accepted residual, never described as cryptographic proof.
 
-The helper owns a review-comment-url line in the handshake. Refresh notes supply only repeated
-review-refresh: FROM BASE TO lines from the existing private context lineage. The helper checks
-continuity, exact two-parent objects and final head before carrying those lines into its body.
+The helper owns review-comment-url and review-refresh lines in the handshake. Operator reply
+"DECISION: approve that CLI option" authorizes optional --refresh-context PATH on publish-handoff,
+consuming the existing private refresh-merge-v1 packet. Only that input selects derivative coverage.
+Validate its existing schema, private modes, canonical destination, physical worktree/branch,
+current head and active pushed/derive-pending phase. Require the original trusted handshake,
+its exact review URL and same scope token. Derive links from the packet, never narrative notes;
+check continuity, exact two-parent objects and final head before composing public lineage.
+Both consumers share the existing context schema. A context authorizes no new refresh or merge.
 The shared read/validation path is also used by refresh-merge and specified by the merge gate.
 Ordinary notes cannot exempt an authored note fix. A distinct newly authorized full quest may publish a current exact-head review that supersedes
 old refresh lineage. A changed head after publication ends the current scope at a hold for operator

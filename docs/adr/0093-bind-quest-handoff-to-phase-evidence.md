@@ -19,6 +19,9 @@ holds for fresh review. Use existing ledger, summary, notes and consumer entrypo
 by ADR0053: retain the six ordered summary fields and append reviewed-head-sha, forge-evidence,
 delivery-evidence, publication and scope-token, with the exact contract in quest/publication.md.
 
+The operator approved --refresh-context PATH on existing publish-handoff to consume the
+already-defined private refresh packet; narrative alone cannot authorize inheritance.
+
 ## Consequences
 
 Consumers fail closed on missing, stale, malformed or untrusted evidence. Old summaries
