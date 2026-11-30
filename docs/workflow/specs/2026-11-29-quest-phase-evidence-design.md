@@ -74,6 +74,8 @@ handoff and does not regenerate disposed private review inputs.
 Deployment: same-repository issue-backed quest/campaign workflows on GitHub, Bash3.2+ BSD/GNU.
 Enforce: accidental skipped phases, manual publication, stale records, arbitrary public commenters,
 partial/malformed GitHub reads and authored content after review, including cold resume and refresh.
+A full100-record page requires a further numbered read within the existing bounds; missing Link
+continuation cannot expose an older review. Body byte checks retain supported jq1.6 behavior.
 Accept: dishonest writes by the same trusted OS/GitHub principal; phase records cannot authenticate
 agent execution. Non-atomic read/write intervals remain bounded by exact-head merge and rereads.
 Outside: PR-only restock has no quest forge/review requirement and keeps its own evaluated-head gate.

@@ -163,7 +163,7 @@ for ref in "$branch" "$base"; do git check-ref-format --branch "$ref" >"$scratch
 variables=$(git rev-parse --local-env-vars) || finish 4 'cannot read git selectors'
 [ -n "$variables" ] || finish 4 'git returned no selector inventory'
 while IFS= read -r variable; do [ -z "$variable" ] || unset "$variable"; done <<<"$variables"
-review_evidence_physical_objects
+export GIT_NO_REPLACE_OBJECTS=1
 checkout=$(git rev-parse --show-toplevel) || finish 1 'current checkout unavailable'
 [ "$(CDPATH='' cd -P -- "$checkout" && pwd)" = "$(jq -r .worktree "$scratch/packet")" ] || finish 1 'current physical worktree does not match ownership'
 [ "$(git symbolic-ref --quiet --short HEAD)" = "$branch" ] || finish 1 'worktree branch does not match context'
@@ -203,6 +203,7 @@ case $phase in
 	finish 1 'interrupted action or terminal mismatch; operator reconciliation required'
 	;;
 esac
+review_evidence_physical_objects
 [ "$(jq '.state.failures|length' "$scratch/packet")" -lt 3 ] || finish 1 'third proven base failure; operator resolution required'
 verify_claim
 parity() {

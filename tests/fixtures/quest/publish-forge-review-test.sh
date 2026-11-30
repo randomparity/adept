@@ -1273,6 +1273,34 @@ case_reconcile_rejects_mismatched_evidence() {
 
 printf 'publish-forge-review\n\n'
 
+case_portable_body_bytes() {
+	local name='review body accepts ordinary text and refuses embedded NUL'
+	new_case
+	{
+		printf '<!-- WORK:REVIEW -->\n'
+		cat "$SUMMARY"
+		printf '\n## Forge whole-branch review\n    safe whole-branch review\n<!-- REVIEW:COMPLETE -->\n'
+	} >"$REPO/valid-body"
+	if ! jq -e -Rs -L "$SCRIPT_DIR/../../../skills/quest-log/assets" \
+		'include "review-evidence"; quest_body' "$REPO/valid-body" >"$REPO/parsed"; then
+		fail "$name" 'valid body refused'
+		return
+	fi
+	{
+		printf '<!-- WORK:REVIEW -->\n'
+		cat "$SUMMARY"
+		printf '\n## Forge whole-branch review\n    safe\000 whole-branch review\n<!-- REVIEW:COMPLETE -->\n'
+	} >"$REPO/nul-body"
+	if jq -e -Rs -L "$SCRIPT_DIR/../../../skills/quest-log/assets" \
+		'include "review-evidence"; quest_body' "$REPO/nul-body" >"$REPO/parsed"; then
+		fail "$name" 'embedded NUL accepted'
+		return
+	fi
+	ok "$name"
+}
+case_portable_body_bytes
+[ "$failed" -eq 0 ] || exit 1
+
 case_malformed_ledger_rows() {
 	local name='reserved phase rows and complete ledger tails fail closed' field form action
 	for field in forge-scope-token branch-review-complete delivery-complete; do

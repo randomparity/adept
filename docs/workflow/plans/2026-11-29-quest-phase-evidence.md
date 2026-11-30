@@ -2,12 +2,13 @@
 
 Spec: docs/workflow/specs/2026-11-29-quest-phase-evidence-design.md
 Base: main. Issue #513, scope q513-22c0eb6b. Cast: one tightly coupled contract unit.
-Expected implementation size: 1000–1200 changed lines (M) — scoped history, finite reads and independent merge-tree proof
+Expected implementation size: 1200–1400 changed lines (M) — finite reads, physical merge proof and portable recovery cases
 The estimate includes recovery-route alignment, package prerequisites, scoped-history freshness,
 public body structure, a scaled composite-deadline fixture, complete reserved ledger rows and
 independent clean merge-tree checks including hook-generated content. Physical object proof also
 disables replacement refs and holds grafted/shallow ancestry; reserved handshake duplicates
-are counted by both original/current authority readers. These dominate the shared implementation; the assessment's
+are counted by both original/current authority readers. Supported jq1.6 body parsing, conclusive
+full-page continuation and terminal remote-readback cases are included. These dominate the shared implementation; the assessment's
 250-line design denominator and complexity stay unchanged.
 
 ## Task 1: bind phases and final-head coverage

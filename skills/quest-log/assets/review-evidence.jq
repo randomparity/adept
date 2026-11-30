@@ -31,7 +31,7 @@ def quest_comments:
 def quest_body:
   select(whole("<!-- WORK:REVIEW -->") == 1 and
                  whole("<!-- REVIEW:COMPLETE -->") == 1 and
-                 (contains("\r") or contains("\u0000") | not)) |
+                 (contains("\r") | not) and ((explode | index(0)) == null)) |
   (. | split("\n## Forge whole-branch review\n")[1]) as $section |
   select($section | sub("\n+$";"") | split("\n") | .[-1]=="<!-- REVIEW:COMPLETE -->") |
   ($section | split("\n## Review exit payloads\n")[0] | split("\n") |

@@ -50,7 +50,7 @@ review_evidence_comments() { # repo issue-or-PR; at most five pages within one 1
 			evidence_fault 'cannot aggregate comment pages'
 		chmod 600 "$combined" || evidence_fault 'cannot secure aggregated comments'
 		cat "$combined" >"$pages" || evidence_fault 'cannot retain comment pages'
-		if [ "$next" -eq 0 ]; then
+		if [ "$next" -eq 0 ] && [ "$page_count" -lt 100 ]; then
 			evidence_capture=$pages
 			return 0
 		fi

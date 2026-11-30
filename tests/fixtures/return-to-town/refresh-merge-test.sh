@@ -58,13 +58,14 @@ set -euo pipefail
 head=$("$REAL_GIT" --git-dir="$TEST_REMOTE" rev-parse refs/heads/feat/test)
 mode=${TEST_MODE:-good}
 serve_comments() {
- local file=$1 page=1 total
+ local file=$1 page=1 total header_mode=normal
  if [ "$paginated" = yes ]; then cat "$file"; return; fi
  case $endpoint in *'&page='*) page=${endpoint##*'&page='} ;; esac
  total=$(jq length "$file")
+ if [ -f "$TEST_STATE/comment-link-mode" ]; then header_mode=$(cat "$TEST_STATE/comment-link-mode"); fi
  if [ "$include" = yes ]; then
   printf 'HTTP/2.0 200 OK\r\n'
-  if [ "$page" -lt "$total" ]; then
+  if [ "$page" -lt "$total" ] && [ "$header_mode" != missing-next ]; then
    printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))"
   fi
   printf '\r\n'
@@ -139,6 +140,7 @@ api:*)
  repos/acme/widgets/issues/42/comments*)
   if [ "$mode" = absent-review ]; then printf '[]\n' >"$TEST_STATE/empty"; serve_comments "$TEST_STATE/empty"; else serve_comments "$TEST_STATE/review-comments"; fi ;;
  repos/acme/widgets/issues/101/comments*)
+  if [ -f "$TEST_STATE/issue-page-override" ]; then serve_comments "$TEST_STATE/issue-page-override"; exit 0; fi
   author=author
   original=$TEST_APPROVED
   [ "$mode" != forged ] || author=outsider
@@ -148,7 +150,7 @@ api:*)
   case $mode in
   duplicate-token|duplicate-url)
    label=scope-token; [ "$mode" != duplicate-url ] || label=review-comment-url
-   jq --arg label "$label" '.[0][0].body += ("\n"+$label+":\n")' "$TEST_STATE/issue-comments" >"$TEST_STATE/duplicate"
+   jq --arg field_name "$label" '.[0][0].body += ("\n"+$field_name+":\n")' "$TEST_STATE/issue-comments" >"$TEST_STATE/duplicate"
    cat "$TEST_STATE/duplicate" >"$TEST_STATE/issue-comments" ;;
   esac
   serve_comments "$TEST_STATE/issue-comments" ;;
@@ -242,6 +244,41 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+for collection in review issue; do
+	new_case
+	printf 'missing-next\n' >"$TEST_STATE/comment-link-mode"
+	if [ "$collection" = review ]; then
+		jq '. as $p | [[range(1;101)|if .==71 then $p[0][0] else
+		 {id:.,user:{login:"outsider"},html_url:("https://github.com/acme/widgets/pull/42#issuecomment-"+tostring),body:"discussion"} end],
+		 [$p[0][0]|.id=101|.html_url="https://github.com/acme/widgets/pull/42#issuecomment-101"|
+		 .body|=sub("q101-12345678";"q101-deadbeef")]]' "$TEST_STATE/review-comments" >"$TEST_STATE/changed"
+		cat "$TEST_STATE/changed" >"$TEST_STATE/review-comments"
+	else
+		jq -n --arg sha "$TEST_APPROVED" '
+		 {id:1,user:{login:"author"},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")} as $h |
+		 [[range(1;101)|if .==1 then $h else {id:.,user:{login:"outsider"},body:"discussion"} end],
+		 [$h|.id=101|.body|=sub("q101-12345678";"q101-deadbeef")]]' >"$TEST_STATE/issue-page-override"
+	fi
+	run_case 1
+	no_writes
+done
+for terminal_history in info/grafts shallow; do
+	for terminal_mode in good changed-head transport; do
+		new_case
+		mutate_context '.state.phase="merge-pending"'
+		touch "$TEST_STATE/merged"
+		printf '%s\n' "$TEST_APPROVED" >"$CASE/work/.git/$terminal_history"
+		export TEST_MODE=$terminal_mode
+		expected=0
+		[ "$terminal_mode" != changed-head ] || expected=1
+		[ "$terminal_mode" != transport ] || expected=4
+		run_case "$expected"
+		no_writes
+		if [ "$expected" -eq 0 ]; then
+			jq -e '.state.phase=="merged"' "$CASE/private/context" >/dev/null
+		fi
+	done
+done
 new_case
 git -C "$CASE/work" checkout -qb substitute-base main
 printf 'local replacement content\n' >"$CASE/work/injected"

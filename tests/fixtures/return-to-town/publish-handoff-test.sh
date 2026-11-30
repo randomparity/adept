@@ -43,7 +43,7 @@ set -euo pipefail
 
 state=$FAKE_STATE
 serve_comments() {
- local file=$1 page=1 total i
+ local file=$1 page=1 total i header_mode=normal
  total=$(jq length "$file")
  if [ "$paginated" = yes ]; then
   for ((i=0;i<total;i++)); do printf 'read\n' >>"$state/comment-read-count"; done
@@ -52,10 +52,16 @@ serve_comments() {
  fi
  case $endpoint in *'&page='*) page=${endpoint##*'&page='} ;; esac
  printf 'read\n' >>"$state/comment-read-count"
+ if [ "$page" -eq 2 ] && [ -f "$state/fail-page-two" ]; then exit 1; fi
+ if [ -f "$state/comment-link-mode" ]; then header_mode=$(cat "$state/comment-link-mode"); fi
  if [ "$include" = yes ]; then
   printf 'HTTP/2.0 200 OK\r\n'
   if [ "$page" -lt "$total" ]; then
-   printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))"
+   case $header_mode in
+   missing-next) : ;;
+   malformed-next) printf 'Link: <https://api.github.com/%s&page=%s>; rel=next\r\n' "${endpoint%&page=*}" "$((page+1))" ;;
+   *) printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))" ;;
+   esac
   fi
   printf '\r\n'
  fi
@@ -1266,6 +1272,39 @@ case_invalid_claim_tokens() {
 	ok "$label"
 }
 
+case_full_page_continuation() {
+	local name='full evidence pages require conclusive continuation' mode
+	for mode in missing-next malformed-next read-fault terminal; do
+		new_case
+		jq --arg mode "$mode" '. as $p | [[range(1;101)|if .==71 then $p[0][0] else
+		 {id:.,user:{login:"outsider"},html_url:("https://github.com/acme/widgets/pull/42#issuecomment-"+tostring),body:"discussion"} end]] +
+		 (if $mode=="terminal" then [] else [[$p[0][0]|.id=101|.html_url="https://github.com/acme/widgets/pull/42#issuecomment-101"|
+		 .body|=sub("q308-12345678";"q308-deadbeef")]] end)' "$STATE/review-comments" >"$STATE/changed"
+		mv "$STATE/changed" "$STATE/review-comments"
+		printf '%s\n' "$mode" >"$STATE/comment-link-mode"
+		[ "$mode" != read-fault ] || touch "$STATE/fail-page-two"
+		run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+		if [ "$mode" = terminal ]; then
+			if [ "$RUN_STATUS" -ne 0 ]; then
+				fail_case "$name" 'terminal full page refused'
+				return
+			fi
+		else
+			if [ "$RUN_STATUS" -eq 0 ] || [ -f "$STATE/comment-body" ]; then
+				fail_case "$name" "$mode selected older evidence"
+				return
+			fi
+		fi
+		if [ "$(wc -l <"$STATE/comment-read-count")" -ne 2 ]; then
+			fail_case "$name" "$mode did not resolve page two"
+			return
+		fi
+	done
+	ok "$name"
+}
+case_full_page_continuation
+[ "$failed" -eq 0 ] || exit 1
+
 case_comment_page_cap() {
 	local name='evidence stops before requesting a sixth page'
 	new_case
@@ -1344,7 +1383,7 @@ case_refresh_evidence() {
 		if [ "$fault" = duplicate-token ] || [ "$fault" = duplicate-url ]; then
 			label=scope-token
 			[ "$fault" != duplicate-url ] || label=review-comment-url
-			jq --arg label "$label" '.[0][0].body += ("\n"+$label+":\n")' "$STATE/original-comments" >"$STATE/duplicate"
+			jq --arg field_name "$label" '.[0][0].body += ("\n"+$field_name+":\n")' "$STATE/original-comments" >"$STATE/duplicate"
 			cat "$STATE/duplicate" >"$STATE/original-comments"
 		fi
 		case $fault in
