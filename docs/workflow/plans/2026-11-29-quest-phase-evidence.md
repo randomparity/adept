@@ -5,7 +5,9 @@ Base: main. Issue #513, scope q513-22c0eb6b. Cast: one tightly coupled contract 
 Expected implementation size: 1000–1200 changed lines (M) — scoped history, finite reads and independent merge-tree proof
 The estimate includes recovery-route alignment, package prerequisites, scoped-history freshness,
 public body structure, a scaled composite-deadline fixture, complete reserved ledger rows and
-independent clean merge-tree checks including hook-generated content. These dominate the shared implementation; the assessment's
+independent clean merge-tree checks including hook-generated content. Physical object proof also
+disables replacement refs and holds grafted/shallow ancestry; reserved handshake duplicates
+are counted by both original/current authority readers. These dominate the shared implementation; the assessment's
 250-line design denominator and complexity stay unchanged.
 
 ## Task 1: bind phases and final-head coverage

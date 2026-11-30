@@ -32,6 +32,14 @@ fetch)
   next=$(printf 'independent base\n' | "$REAL_GIT" -c user.name=Fixture -c user.email=fixture@example.invalid --git-dir="$TEST_REMOTE" commit-tree "$tree" -p "$base")
   "$REAL_GIT" --git-dir="$TEST_REMOTE" update-ref refs/heads/main "$next"
   touch "$TEST_STATE/advanced"
+ fi
+ if [ -n "${TEST_REPLACEMENT_BASE:-}" ]; then
+  "$REAL_GIT" "$@"
+  if [ ! -f "$TEST_STATE/replacement-installed" ]; then
+   "$REAL_GIT" replace refs/remotes/origin/main "$TEST_REPLACEMENT_BASE"
+   touch "$TEST_STATE/replacement-installed"
+  fi
+  exit 0
  fi ;;
 merge-tree)
  [ "${TEST_MERGE_TREE_FAULT:-0}" != 1 ] || exit 129 ;;
@@ -137,6 +145,12 @@ api:*)
   [ "$mode" != stale-handshake ] || original=1111111111111111111111111111111111111111
   jq -n --arg mode "$mode" --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
    '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)] | if $mode=="nested-comments" then map([.]) else . end' >"$TEST_STATE/issue-comments"
+  case $mode in
+  duplicate-token|duplicate-url)
+   label=scope-token; [ "$mode" != duplicate-url ] || label=review-comment-url
+   jq --arg label "$label" '.[0][0].body += ("\n"+$label+":\n")' "$TEST_STATE/issue-comments" >"$TEST_STATE/duplicate"
+   cat "$TEST_STATE/duplicate" >"$TEST_STATE/issue-comments" ;;
+  esac
   serve_comments "$TEST_STATE/issue-comments" ;;
  repos/acme/widgets/issues/comments/73)
   [ "$mode" != readback-fail ] || exit 1
@@ -228,6 +242,30 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+new_case
+git -C "$CASE/work" checkout -qb substitute-base main
+printf 'local replacement content\n' >"$CASE/work/injected"
+git -C "$CASE/work" add injected
+git -C "$CASE/work" commit -qm substitute
+TEST_REPLACEMENT_BASE=$(git -C "$CASE/work" rev-parse HEAD)
+export TEST_REPLACEMENT_BASE TEST_MODE=refresh
+git -C "$CASE/work" checkout -q feat/test
+run_case 0
+unset TEST_REPLACEMENT_BASE
+git --no-replace-objects --git-dir="$TEST_REMOTE" ls-tree -r --name-only refs/heads/feat/test >"$TEST_STATE/physical-tree"
+if grep -qx injected "$TEST_STATE/physical-tree"; then fail 'local substituted base tree obtained remote review coverage'; fi
+for history_file in info/grafts shallow; do
+	new_case
+	printf '%s\n' "$TEST_APPROVED" >"$CASE/work/.git/$history_file"
+	run_case 1
+	no_writes
+done
+for duplicate_mode in duplicate-token duplicate-url; do
+	new_case
+	export TEST_MODE=$duplicate_mode
+	run_case 1
+	no_writes
+done
 new_case
 mkdir "$CASE/hooks"
 cat >"$CASE/hooks/post-merge" <<'HOOK'

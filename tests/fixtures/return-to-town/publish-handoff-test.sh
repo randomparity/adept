@@ -1298,8 +1298,8 @@ case_outer_evidence_edges
 
 case_refresh_evidence() {
 	local name='refresh context proves base-only coverage and original authority'
-	local fault original captured current physical private tree
-	for fault in good local-head base subdir lineage hook-tree authority original privacy; do
+	local fault original captured current physical private tree clean label
+	for fault in good local-head base subdir lineage hook-tree replace-tree duplicate-token duplicate-url authority original privacy; do
 		new_case
 		original=$HEAD_SHA
 		git -C "$WORK" checkout --quiet -b captured-base
@@ -1314,12 +1314,17 @@ case_refresh_evidence() {
 			git -C "$WORK" add note
 			git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit --quiet -m note
 		fi
-		if [ "$fault" = hook-tree ]; then
+		if [ "$fault" = hook-tree ] || [ "$fault" = replace-tree ]; then
+			clean=$(git -C "$WORK" rev-parse HEAD)
 			printf 'authored merge tree\n' >"$WORK/generated"
 			git -C "$WORK" add generated
 			tree=$(git -C "$WORK" write-tree)
 			current=$(printf 'hook tree\n' | git -C "$WORK" -c user.email=t@example.invalid -c user.name=Test commit-tree "$tree" -p "$original" -p "$captured")
 			git -C "$WORK" update-ref HEAD "$current"
+			if [ "$fault" = replace-tree ]; then
+				git -C "$WORK" replace "$current" "$clean"
+				git -C "$WORK" restore --source "$clean" --staged --worktree -- generated
+			fi
 		fi
 		current=$(git -C "$WORK" rev-parse HEAD)
 		git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"
@@ -1336,6 +1341,12 @@ case_refresh_evidence() {
 		 state:{phase:"pushed",head:$to,failures:[$from],observations:[{head:$from,base:$base,exit:1}],lineage:[{from:$from,base:$base,to:$to}],handshake_url:""}}' >"$private/context"
 		chmod 600 "$private/context"
 		jq -n --arg sha "$original" '[[{id:72,user:{login:"author"},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q308-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]]' >"$STATE/original-comments"
+		if [ "$fault" = duplicate-token ] || [ "$fault" = duplicate-url ]; then
+			label=scope-token
+			[ "$fault" != duplicate-url ] || label=review-comment-url
+			jq --arg label "$label" '.[0][0].body += ("\n"+$label+":\n")' "$STATE/original-comments" >"$STATE/duplicate"
+			cat "$STATE/duplicate" >"$STATE/original-comments"
+		fi
 		case $fault in
 		local-head)
 			printf 'new local work\n' >"$WORK/local-note"

@@ -80,14 +80,25 @@ review_evidence_original() { # captured issue comments, original head, PR author
 		 ($l|index("<!-- TRAJECTORY:COMPLETE -->"))!=null and
 		 ($l|index("MERGE-READY: #"+$pr+" @ "+$head))!=null)]|last|
 		 select(.body|split("\n") as $l|
-		 ([$l[]|select(startswith("review-comment-url: "))]==["review-comment-url: "+$url]) and
-		 ([$l[]|select(startswith("scope-token: "))]==["scope-token: "+$token]))|.user.login' \
+		 ([$l[]|select(startswith("review-comment-url:"))]==["review-comment-url: "+$url]) and
+		 ([$l[]|select(startswith("scope-token:"))]==["scope-token: "+$token]))|.user.login' \
 		"$comments") || evidence_fail 'original authorized review-bound handshake missing'
 	review_evidence_trust "$author" "$expected"
 }
 
+review_evidence_physical_objects() {
+	export GIT_NO_REPLACE_OBJECTS=1
+	local substitution path
+	for substitution in info/grafts shallow; do
+		path=$(git rev-parse --git-path "$substitution") || evidence_fault 'cannot inspect local history metadata'
+		[ ! -s "$path" ] ||
+			evidence_fail "local $substitution prevents physical lineage proof; use complete history without grafts"
+	done
+}
+
 review_evidence_clean_merge() { # recorded parents and candidate; proof failure holds
 	local from=$1 base=$2 candidate=$3 expected_tree actual_tree
+	review_evidence_physical_objects
 	evidence_command 30 git merge-tree --write-tree "$from" "$base"
 	expected_tree=$(cat "$evidence_capture") || evidence_fault 'cannot read clean merge proof'
 	[[ $expected_tree =~ ^[0-9a-f]{40}$ ]] ||
@@ -98,6 +109,7 @@ review_evidence_clean_merge() { # recorded parents and candidate; proof failure 
 
 review_evidence_lineage() { # checked context packet; git objects must be present
 	local packet=$1 link from base to parents
+	review_evidence_physical_objects
 	# shellcheck disable=SC2154 # Both callers provide their private scratch directory.
 	jq -c '.state.lineage[]' "$packet" >"$evidence_directory/review-links" ||
 		evidence_fault 'cannot read review lineage'

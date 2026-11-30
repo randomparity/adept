@@ -163,6 +163,7 @@ for ref in "$branch" "$base"; do git check-ref-format --branch "$ref" >"$scratch
 variables=$(git rev-parse --local-env-vars) || finish 4 'cannot read git selectors'
 [ -n "$variables" ] || finish 4 'git returned no selector inventory'
 while IFS= read -r variable; do [ -z "$variable" ] || unset "$variable"; done <<<"$variables"
+review_evidence_physical_objects
 checkout=$(git rev-parse --show-toplevel) || finish 1 'current checkout unavailable'
 [ "$(CDPATH='' cd -P -- "$checkout" && pwd)" = "$(jq -r .worktree "$scratch/packet")" ] || finish 1 'current physical worktree does not match ownership'
 [ "$(git symbolic-ref --quiet --short HEAD)" = "$branch" ] || finish 1 'worktree branch does not match context'
@@ -230,8 +231,8 @@ handshake() { # original or current; original authority must always exist.
 	review_evidence_check "$repo" "$pr" "$claim_token" "$approved" "$(jq -r .author.login "$scratch/pr")"
 	jq -e --arg url "$review_evidence_url" --arg token "$claim_token" '
 	 .body|split("\n") as $l|
-	 ([$l[]|select(startswith("review-comment-url: "))]==["review-comment-url: "+$url]) and
-	 ([$l[]|select(startswith("scope-token: "))]==["scope-token: "+$token])' "$scratch/handshake" >/dev/null ||
+	 ([$l[]|select(startswith("review-comment-url:"))]==["review-comment-url: "+$url]) and
+	 ([$l[]|select(startswith("scope-token:"))]==["scope-token: "+$token])' "$scratch/handshake" >/dev/null ||
 		finish 1 'handshake phase evidence binding differs'
 	if [ "$sha" != "$approved" ]; then
 		review_evidence_lineage "$scratch/packet"
@@ -422,6 +423,7 @@ refresh() {
 	[ "$(git symbolic-ref --short HEAD)" = "$branch" ] || finish 1 'verification changed the approved branch'
 	git status --porcelain --untracked-files=all >"$scratch/status" || finish 4 'cannot inspect verified worktree'
 	[ ! -s "$scratch/status" ] || finish 1 'verification left authored changes'
+	review_evidence_clean_merge "$from" "$base_tip" "$head"
 	verify_hook
 	# shellcheck disable=SC2016 # Variables are jq arguments, not shell expansions.
 	save_state '.state.head=$to | .state.lineage += [{from:$from,base:$base,to:$to}] | .state.phase="push-pending" | .state.handshake_url=""' --arg from "$from" --arg base "$base_tip" --arg to "$head"

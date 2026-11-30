@@ -22,7 +22,8 @@ coverage for the new candidate; intermediate commits need no separate review. Th
 a continuous chain of at most two actual two-parent merge commits, first parent the preceding
 covered head and second parent the recorded captured base. Git merge-tree --write-tree must
 independently prove the candidate tree is the clean merge of those parents; unavailable or
-conflicted proof holds. Required hooks stay enabled. No authored regeneration commit or
+conflicted proof holds. Replacement objects are disabled for merging and proof; grafted or
+shallow local history holds inheritance. Required hooks stay enabled. No authored regeneration commit or
 ambiguous/conflicted completion inherits review. Existing trusted refresh ownership remains
 required; git parent shape alone never grants permission to refresh or publish.
 

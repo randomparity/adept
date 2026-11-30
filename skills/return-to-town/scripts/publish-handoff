@@ -572,6 +572,7 @@ prepare_review_evidence() {
 		cp "$refresh_context" "$packet" || fault 'cannot capture refresh context'
 		jq -e -L "$SCRIPT_DIR" 'include "refresh-context"; refresh_context' "$packet" >/dev/null ||
 			fail 'invalid refresh context'
+		review_evidence_physical_objects
 		checkout=$(git rev-parse --show-toplevel) || fault 'cannot read refresh worktree root'
 		physical=$(CDPATH='' cd -P -- "$checkout" && pwd) || fault 'cannot resolve refresh worktree root'
 		local_head=$(git rev-parse HEAD) || fault 'cannot read refresh local head'

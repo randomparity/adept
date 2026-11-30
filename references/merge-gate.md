@@ -137,7 +137,8 @@ fault**.
    review-refresh line with its continuous recorded lineage (at most two links) and verify each
    TO object has exactly parents FROM then captured BASE. The final TO equals HEAD_SHA. Require
    shared `review-evidence.sh` checks, not ancestry alone. Each link must match the clean tree
-   independently computed by `git merge-tree --write-tree`; a conflict or unavailable proof holds. Regenerated authored commits, extra
+   independently computed by `git merge-tree --write-tree`; a conflict or unavailable proof holds.
+   Use physical objects with replacement refs disabled; grafted or shallow local history holds inheritance. Regenerated authored commits, extra
    parents, missing objects, absent original authority or ambiguous lineage hold. Public notes
    alone cannot grant derivative coverage. Refresh-merge enforces this before its derivative
    handshake and merge; its caller's authority and ownership gates still apply.

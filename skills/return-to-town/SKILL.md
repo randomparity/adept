@@ -153,7 +153,8 @@ Only the established bounded refresh caller may additionally pass `--refresh-con
 between `--preflight` (when present) and `--claim-token`. This consumes its existing private
 `refresh-merge-v1` packet: current bound destination/worktree/head, active pushed or derive-pending
 phase, continuous at-most-two exact two-parent base merges with independently proved clean trees
-using `git merge-tree --write-tree` (unavailable or conflicted proof holds), and original authorized review-bound
+using `git merge-tree --write-tree` with replacement refs disabled (unavailable, conflicted,
+grafted or shallow proof holds), and original authorized review-bound
 handshake. The helper derives public `review-refresh: FROM BASE TO` lines from that packet.
 Narrative cannot supply those lines, `scope-token`, or `review-comment-url`; the helper owns them.
 Authored regeneration or ambiguous lineage requires a hold and operator reconciliation, with
