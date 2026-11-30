@@ -34,10 +34,13 @@ repository, pull request, observed head, and transition. One retry is permitted 
 shows the intended write is absent.
 
 At entry, resolve the pull request and take one status snapshot before choosing the default
-hand-off or operator-authorized merge path:
+hand-off or operator-authorized merge path. Use the validated target repository explicitly; in
+restock PR-only mode, `<owner/name>` is `$REPO`. Pass that same repository to subsequent PR
+commands, including the guarded merge, rather than gh's implicit default (which may be a fork
+parent):
 
 ```sh
-gh pr view <N> \
+gh pr view <N> --repo <owner/name> \
   --json state,mergedAt,mergeable,mergeStateStatus,statusCheckRollup,headRefOid,baseRefName \
   --jq '{state, mergedAt, head: .headRefOid, target: .baseRefName,
          mergeable, mergeState: .mergeStateStatus,

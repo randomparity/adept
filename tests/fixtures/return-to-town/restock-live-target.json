@@ -10,13 +10,14 @@
       "expected_head": "1b3d9141e0000000000000000000000000000000",
       "evaluated_base": "bbfcd5ab10000000000000000000000000000000",
       "local_integration": "dddddddddddddddddddddddddddddddddddddddd",
-      "verdict": "PASS",
       "checks": "green",
       "mergeable": true,
       "caller_merge_authorized": true,
       "prior_base_changes": 0,
       "shared": "retain",
-      "unit_ownership": "verified"
+      "unit_ownership": "verified",
+      "domain_outcome": "PASS",
+      "canonical_verdict": "approve"
     },
     "status_snapshot": {
       "state": "OPEN",
