@@ -1,4 +1,4 @@
-# ADR 0093: Bind quest handoff to phase evidence
+# 0093 Bind quest handoff to phase evidence
 
 ## Status
 
