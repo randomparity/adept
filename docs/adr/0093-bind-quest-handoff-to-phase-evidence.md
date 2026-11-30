@@ -2,11 +2,11 @@
 
 ## Status
 
-Proposed — issue #513, campaign-assigned 0093.
+Proposed
 
 ## Context
 
-A quest can otherwise hand off a head that was never reviewed and omit mandated phases.
+Issue #513; campaign-assigned 0093. A quest can otherwise hand off a head that was never reviewed and omit mandated phases.
 The existing bounded refresh path creates new heads after the author's original handshake.
 
 ## Decision
