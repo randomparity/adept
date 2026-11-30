@@ -2,9 +2,10 @@
 
 Spec: docs/workflow/specs/2026-11-29-quest-phase-evidence-design.md
 Base: main. Issue #513, scope q513-22c0eb6b. Cast: one tightly coupled contract unit.
-Expected implementation size: 350–650 changed lines (M) — shared validation, four consumers and boundary fixtures
-The estimate exceeds the assessment's 250-line design denominator because negative fixtures and
-existing entrypoint updates dominate; it does not resize complexity or the fixed denominator.
+Expected implementation size: 500–750 changed lines (M) — shared validation, complete packaging and boundary fixtures
+The estimate includes existing recovery-route alignment, explicit package prerequisites and
+trust/lineage negative fixtures. These dominate the shared implementation; the assessment's
+250-line design denominator and complexity stay unchanged.
 
 ## Task 1: bind phases and final-head coverage
 
