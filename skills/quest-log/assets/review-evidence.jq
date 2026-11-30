@@ -28,24 +28,26 @@ def quest_comments:
   elif (all(all(quest_comment)) | not) then error("malformed review collection")
   else add end |
   if length >= 500 then error("incomplete review collection") else . end;
+def quest_body:
+  select(whole("<!-- WORK:REVIEW -->") == 1 and
+                 whole("<!-- REVIEW:COMPLETE -->") == 1 and
+                 (contains("\r") or contains("\u0000") | not)) |
+  (. | split("\n## Forge whole-branch review\n")[1]) as $section |
+  select($section | sub("\n+$";"") | split("\n") | .[-1]=="<!-- REVIEW:COMPLETE -->") |
+  ($section | split("\n## Review exit payloads\n")[0] | split("\n") |
+    map(select(.!="" and .!="<!-- REVIEW:COMPLETE -->"))) as $forge |
+  select($forge | length>0 and all(startswith("    ")) and any(test("^    .*\\S"))) |
+  (. | split("\n## Forge whole-branch review\n") |
+    select(length == 2) | .[0] | split("\n") | select(.[0]=="<!-- WORK:REVIEW -->") |
+    .[1:] | join("\n") | quest_summary);
 def quest_review($repo; $pr; $token):
   quest_comments |
   if all(.[]; (.html_url|type)=="string") then . else error("missing comment URL") end |
   map(select(.body | (whole("<!-- WORK:REVIEW -->") > 0) and
                             (whole("<!-- REVIEW:COMPLETE -->") > 0))) | last |
   if . == null then error("missing review") else . end |
-  select(.body | whole("<!-- WORK:REVIEW -->") == 1 and
-                 whole("<!-- REVIEW:COMPLETE -->") == 1 and
-                 (contains("\r") or contains("\u0000") | not)) |
   . as $comment |
-  (.body | split("\n## Forge whole-branch review\n")[1]) as $section |
-  select($section | sub("\n+$";"") | split("\n") | .[-1]=="<!-- REVIEW:COMPLETE -->") |
-  ($section | split("\n## Review exit payloads\n")[0] | split("\n") |
-    map(select(.!="" and .!="<!-- REVIEW:COMPLETE -->"))) as $forge |
-  select($forge | length>0 and all(startswith("    ")) and any(test("^    .*\\S"))) |
-  (.body | split("\n## Forge whole-branch review\n") |
-    select(length == 2) | .[0] | split("\n") | select(.[0]=="<!-- WORK:REVIEW -->") |
-    .[1:] | join("\n") | quest_summary) as $summary |
+  (.body | quest_body) as $summary |
   select($summary["scope-token"] == $token) |
   select((.html_url|ascii_downcase) ==
     ("https://github.com/"+($repo|ascii_downcase)+"/pull/"+$pr+"#issuecomment-"+(.id|tostring))) |

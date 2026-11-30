@@ -312,21 +312,25 @@ validate_content() {
 validate_phase_evidence() {
 	local fields head line range scope='' scope_count=0 pending=no record=no review='' delivered=''
 	fields=$(jq -er -Rs -L "$ROOT/skills/quest-log/assets" \
-		'include "review-evidence"; quest_summary' "$summary") || fail 'invalid phase evidence summary'
+		'include "review-evidence"; quest_body' "$body") || fail 'invalid publication body or phase evidence summary'
 	head=$(jq -r '.["reviewed-head-sha"]' <<<"$fields") || fail 'cannot read reviewed head'
 	[ "$(jq -r '.["scope-token"]' <<<"$fields")" = "$claim_token" ] || fail 'summary scope does not match claim'
 	while IFS= read -r line; do
-		if [ "$mode" = not-required ]; then
-			[ "$line" != "Final review: not-required (reason $review_or_reason, ledger $ledger)" ] || pending=yes
-		else
-			case $line in
-			"Final review "*": retained for PR publication (review $review_or_reason, ledger $ledger)")
+		case $line in
+		'Final review '* | 'Final review: '*)
+			pending=no
+			if [ "$mode" = not-required ]; then
+				[ "$line" != "Final review: not-required (reason $review_or_reason, ledger $ledger)" ] || pending=yes
+			else
 				range=${line#Final review }
 				range=${range%%:*}
-				if [[ $range =~ ^[0-9a-f]{40}\.\.[0-9a-f]{40}$ ]]; then pending=yes; fi
-				;;
-			esac
-		fi
+				if [[ $range =~ ^[0-9a-f]{40}\.\.[0-9a-f]{40}$ ]] &&
+					[ "$line" = "Final review $range: retained for PR publication (review $review_or_reason, ledger $ledger)" ]; then
+					pending=yes
+				fi
+			fi
+			;;
+		esac
 		case $line in
 		'forge-scope-token: '*)
 			scope=$line

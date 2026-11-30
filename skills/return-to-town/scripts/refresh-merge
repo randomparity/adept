@@ -214,9 +214,9 @@ parity() {
 }
 comments() {
 	# One120s bound covers the entire paginated invocation, not each page.
-	read_call 120 gh api --hostname github.com "repos/$repo/issues/$issue/comments?per_page=100" --paginate --slurp
+	review_evidence_comments "$repo" "$issue"
 	jq -e -L "$ROOT/skills/quest-log/assets" 'include "review-evidence"; quest_comments' \
-		"$scratch/out" >"$scratch/comments" || finish 4 'comments are incomplete or malformed'
+		"$evidence_capture" >"$scratch/comments" || finish 4 'comments are incomplete or malformed'
 }
 handshake() { # original or current; original authority must always exist.
 	local sha=$1 author author_path expected permission
@@ -385,13 +385,14 @@ verify_hook() {
 	[ "$(git hash-object -- "$effective")" = "$(jq -r .verification.hook_blob "$scratch/packet")" ] || finish 1 'managed hook content changed'
 }
 refresh() {
-	local from=$head count index=0 path rc=0
+	local from=$head count index=0 path rc=0 merge_head
 	comments
 	handshake "$approved"
 	verify_claim
 	verify_hook
 	save_state '.state.phase="refresh-pending"'
 	run "$deadline" git merge --no-edit "$base_tip" || finish 1 'base refresh failed; retain worktree and reconcile'
+	merge_head=$(git rev-parse HEAD) || finish 4 'cannot capture clean merge identity'
 	count=$(jq '.regenerate|length' "$scratch/packet")
 	while [ "$index" -lt "$count" ]; do
 		execute_argv ".regenerate[$index]"
@@ -407,9 +408,14 @@ refresh() {
 	case $rc in 0) ;; 1) run "$deadline" git commit -m 'chore: regenerate after base refresh' || finish 1 'generated artifact commit failed' ;; *) finish 4 'cannot inspect staged changes' ;; esac
 	head=$(git rev-parse HEAD) || finish 4 'cannot read refreshed head'
 	[ "$head" != "$from" ] || finish 1 'refresh did not produce a new head'
+	[ "$head" = "$merge_head" ] || finish 1 'authored regeneration needs fresh review'
 	[ "$(git rev-list --parents -n 1 "$head")" = "$head $from $base_tip" ] ||
 		finish 1 'authored regeneration needs fresh review'
 	if [ "$(jq -r .verification.mode "$scratch/packet")" = command ]; then execute_argv .verification.argv; fi
+	[ "$(git rev-parse HEAD)" = "$merge_head" ] || finish 1 'verification changed the reviewed merge identity'
+	[ "$(git symbolic-ref --short HEAD)" = "$branch" ] || finish 1 'verification changed the approved branch'
+	git status --porcelain --untracked-files=all >"$scratch/status" || finish 4 'cannot inspect verified worktree'
+	[ ! -s "$scratch/status" ] || finish 1 'verification left authored changes'
 	verify_hook
 	# shellcheck disable=SC2016 # Variables are jq arguments, not shell expansions.
 	save_state '.state.head=$to | .state.lineage += [{from:$from,base:$base,to:$to}] | .state.phase="push-pending" | .state.handshake_url=""' --arg from "$from" --arg base "$base_tip" --arg to "$head"

@@ -121,7 +121,7 @@ require_commands() {
 	# rg is here because check-public-safety.sh needs it and exits 2 without it.
 	# Refusing at this preflight names the missing binary; letting it through
 	# reaches that gate's fault status instead, which says nothing useful.
-	for required in bash gh jq git grep rg iconv od awk wc tail cat tr mktemp rm sleep stat cmp cp; do
+	for required in bash gh jq git grep rg iconv od awk wc tail cat tr mktemp rm sleep stat cmp cp chmod; do
 		command -v "$required" >/dev/null 2>&1 ||
 			fault "required command is unavailable: $required"
 	done
@@ -583,7 +583,7 @@ prepare_review_evidence() {
 	fi
 	review_evidence_check "$repo" "$pr" "$claim_token" "$covered" "$pr_author"
 	if [ -n "$refresh_context" ]; then
-		evidence_read 120 api --hostname github.com "repos/$repo/issues/$issue/comments?per_page=100" --paginate --slurp
+		review_evidence_comments "$repo" "$issue"
 		jq -e -L "$ROOT/skills/quest-log/assets" 'include "review-evidence"; quest_comments' \
 			"$evidence_capture" >"$workspace/original-comments" || fault 'incomplete original handshake collection'
 		review_evidence_original "$workspace/original-comments" "$covered" "$pr_author"

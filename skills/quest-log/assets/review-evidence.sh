@@ -15,9 +15,53 @@ review_evidence_trust() { # author expected-PR-author
 		evidence_fail 'review evidence author lacks authority'
 }
 
+review_evidence_comments() { # repo issue-or-PR; at most five pages within one 120s budget
+	local repo=$1 number=$2 page=1 read_budget=120 collection_started=$SECONDS
+	local collection_count=0 collection_remaining request_bound raw next page_count
+	# shellcheck disable=SC2154 # Each caller provides its unique private scratch directory.
+	local pages="$evidence_directory/review-pages" page_body="$evidence_directory/review-page"
+	local combined="$evidence_directory/review-pages-next"
+	printf '[]\n' >"$pages" || evidence_fault 'cannot initialize bounded comment capture'
+	chmod 600 "$pages" || evidence_fault 'cannot secure comment capture'
+	while [ "$page" -le 5 ]; do
+		collection_remaining=$((read_budget - SECONDS + collection_started))
+		[ "$collection_remaining" -gt 0 ] || evidence_fault 'comment collection deadline exhausted'
+		request_bound=$collection_remaining
+		[ "$request_bound" -le 30 ] || request_bound=30
+		evidence_read "$request_bound" api --hostname github.com --include \
+			"repos/$repo/issues/$number/comments?per_page=100&page=$page"
+		# shellcheck disable=SC2154 # evidence_read owns and sets its completed response capture.
+		raw=$evidence_capture
+		awk 'NR==1 {sub(/\r$/,""); ok=($0~/^HTTP\/[0-9.]+ 200( |$)/)}
+		 !body {sub(/\r$/,""); if($0=="") body=1; next} {print}
+		 END {if(!ok || !body) exit 1}' <"$raw" >"$page_body" ||
+			evidence_fault 'comment HTTP response is incomplete or malformed'
+		chmod 600 "$page_body" || evidence_fault 'cannot secure comment page'
+		jq -e -L "$EVIDENCE_ASSETS_DIR" 'include "review-evidence";
+		 if type=="array" then length<=100 and all(quest_comment) else false end' \
+			"$page_body" >/dev/null || evidence_fault 'comment page is malformed'
+		next=$(awk '{sub(/\r$/,""); if($0=="") exit
+		 if(tolower($0)~/^link:/ && tolower($0)~/;[[:space:]]*rel="next"/) more=1}
+		 END {print more+0}' <"$raw") || evidence_fault 'cannot read comment pagination'
+		page_count=$(jq length "$page_body") || evidence_fault 'cannot count comment page'
+		collection_count=$((collection_count + page_count))
+		[ "$collection_count" -lt 500 ] || evidence_fail 'comment evidence reaches its 500-record cap'
+		jq -s '.[0] + [.[1]]' "$pages" "$page_body" >"$combined" ||
+			evidence_fault 'cannot aggregate comment pages'
+		chmod 600 "$combined" || evidence_fault 'cannot secure aggregated comments'
+		cat "$combined" >"$pages" || evidence_fault 'cannot retain comment pages'
+		if [ "$next" -eq 0 ]; then
+			evidence_capture=$pages
+			return 0
+		fi
+		[ "$page" -lt 5 ] || evidence_fail 'comment evidence exceeds its five-page cap'
+		page=$((page + 1))
+	done
+}
+
 review_evidence_check() { # repo PR token covered-head expected-author
 	local repo=$1 pr=$2 token=$3 covered=$4 expected=$5 parsed
-	evidence_read 120 api --hostname github.com "repos/$repo/issues/$pr/comments?per_page=100" --paginate --slurp
+	review_evidence_comments "$repo" "$pr"
 	parsed=$(jq -er -L "$EVIDENCE_ASSETS_DIR" --arg repo "$repo" --arg pr "$pr" --arg token "$token" \
 		'include "review-evidence"; quest_review($repo;$pr;$token)' "$evidence_capture") ||
 		evidence_fail 'required public review evidence is missing, malformed or stale'

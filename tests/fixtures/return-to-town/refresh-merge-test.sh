@@ -47,6 +47,20 @@ cat >"$SCRATCH/bin/gh" <<'FAKE'
 set -euo pipefail
 head=$("$REAL_GIT" --git-dir="$TEST_REMOTE" rev-parse refs/heads/feat/test)
 mode=${TEST_MODE:-good}
+serve_comments() {
+ local file=$1 page=1 total
+ if [ "$paginated" = yes ]; then cat "$file"; return; fi
+ case $endpoint in *'&page='*) page=${endpoint##*'&page='} ;; esac
+ total=$(jq length "$file")
+ if [ "$include" = yes ]; then
+  printf 'HTTP/2.0 200 OK\r\n'
+  if [ "$page" -lt "$total" ]; then
+   printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))"
+  fi
+  printf '\r\n'
+ fi
+ jq --argjson page "$page" '.[$page-1] // []' "$file"
+}
 case $1:$2 in
 pr:view)
  [ "$mode" != transport ] || exit 1
@@ -90,13 +104,14 @@ issue:comment)
 api:*)
  shift
  endpoint=''
+ include=no paginated=no
  while [ "$#" -gt 0 ]; do
-  case $1 in --hostname|--jq) shift 2 ;; --paginate|--slurp) shift ;; *) endpoint=$1; shift ;; esac
+  case $1 in --hostname|--jq) shift 2 ;; --include) include=yes; shift ;; --paginate) paginated=yes; shift ;; --slurp) shift ;; *) endpoint=$1; shift ;; esac
  done
  endpoint=${endpoint#/}
  if [ "${TEST_COMPOSITE_WINDOW:-0}" = 1 ]; then
   case $endpoint in
-  */comments\?per_page=100)
+  */comments\?per_page=100*)
    case $(ps -p "$PPID" -o args=) in *publish-handoff*) /bin/sleep 2.2 ;; esac ;;
   esac
  fi
@@ -112,14 +127,15 @@ api:*)
    *) printf 'q101-12345678;producer;1\n' ;;
   esac ;;
  repos/acme/widgets/issues/42/comments*)
-  if [ "$mode" = absent-review ]; then printf '[]\n'; else cat "$TEST_STATE/review-comments"; fi ;;
+  if [ "$mode" = absent-review ]; then printf '[]\n' >"$TEST_STATE/empty"; serve_comments "$TEST_STATE/empty"; else serve_comments "$TEST_STATE/review-comments"; fi ;;
  repos/acme/widgets/issues/101/comments*)
   author=author
   original=$TEST_APPROVED
   [ "$mode" != forged ] || author=outsider
   [ "$mode" != stale-handshake ] || original=1111111111111111111111111111111111111111
   jq -n --arg mode "$mode" --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
-   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)] | if $mode=="nested-comments" then map([.]) else . end' ;;
+   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)] | if $mode=="nested-comments" then map([.]) else . end' >"$TEST_STATE/issue-comments"
+  serve_comments "$TEST_STATE/issue-comments" ;;
  repos/acme/widgets/issues/comments/73)
   [ "$mode" != readback-fail ] || exit 1
   jq -n --rawfile body "$TEST_STATE/posted" '{body:$body,user:{login:"maintainer"}}' ;;
@@ -210,6 +226,33 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+for generator_phase in regeneration verification branch; do
+	new_case
+	cat >"$CASE/rewrite-merge" <<'GENERATOR'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "${REWRITE_PHASE:-}" = branch ]; then git checkout -b other; exit 0; fi
+printf 'authored output\n' >generated
+git add generated
+tree=$(git write-tree)
+IFS=' ' read -r old first second <<<"$(git rev-list --parents -n 1 HEAD)"
+[ -n "$old" ] && [ -n "$first" ] && [ -n "$second" ]
+next=$(printf 'generated authored tree\n' | git commit-tree "$tree" -p "$first" -p "$second")
+git update-ref HEAD "$next"
+GENERATOR
+	chmod +x "$CASE/rewrite-merge"
+	if [ "$generator_phase" = regeneration ]; then
+		jq --arg gen "$CASE/rewrite-merge" '.regenerate=[[$gen]]|.generated_paths=["generated"]' "$CASE/private/context" >"$CASE/private/changed"
+	else
+		jq --arg gen "$CASE/rewrite-merge" '.verification.argv=[$gen]' "$CASE/private/context" >"$CASE/private/changed"
+	fi
+	cat "$CASE/private/changed" >"$CASE/private/context"
+	export TEST_MODE=refresh
+	export REWRITE_PHASE=$generator_phase
+	run_case 1
+	unset REWRITE_PHASE
+	if grep -q '^push$' "$TEST_STATE/events"; then fail 'authored merge rewrite was pushed'; fi
+done
 new_case
 composite_original=$SCRIPT
 mkdir -p "$CASE/plugin/skills" "$CASE/plugin/scripts"
@@ -224,7 +267,7 @@ sed -e 's/run 120 bash "$PUBLISH"/run 4 bash "$PUBLISH"/g' \
 cat "$CASE/scaled" >"$SCRIPT"
 for composite_file in "$CASE/plugin/skills/quest-log/assets/review-evidence.sh" \
 	"$CASE/plugin/skills/return-to-town/scripts/publish-handoff"; do
-	sed 's/evidence_read 120/evidence_read 4/g' "$composite_file" >"$CASE/scaled"
+	sed -e 's/evidence_read 120/evidence_read 4/g' -e 's/read_budget=120/read_budget=4/g' "$composite_file" >"$CASE/scaled"
 	cat "$CASE/scaled" >"$composite_file"
 done
 export TEST_MODE=refresh TEST_COMPOSITE_WINDOW=1

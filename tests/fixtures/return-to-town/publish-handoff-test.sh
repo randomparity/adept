@@ -42,6 +42,25 @@ write_fake_gh() {
 set -euo pipefail
 
 state=$FAKE_STATE
+serve_comments() {
+ local file=$1 page=1 total i
+ total=$(jq length "$file")
+ if [ "$paginated" = yes ]; then
+  for ((i=0;i<total;i++)); do printf 'read\n' >>"$state/comment-read-count"; done
+  cat "$file"
+  return
+ fi
+ case $endpoint in *'&page='*) page=${endpoint##*'&page='} ;; esac
+ printf 'read\n' >>"$state/comment-read-count"
+ if [ "$include" = yes ]; then
+  printf 'HTTP/2.0 200 OK\r\n'
+  if [ "$page" -lt "$total" ]; then
+   printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))"
+  fi
+  printf '\r\n'
+ fi
+ jq --argjson page "$page" '.[$page-1] // []' "$file"
+}
 case $1 in
 pr)
 	shift
@@ -136,11 +155,14 @@ issue)
 api)
 	shift
 	endpoint=''
+	include=no paginated=no
 	while [ "$#" -gt 0 ]; do
 		case $1 in
 		--jq) shift 2 ;;
 		--hostname) shift 2 ;;
-		--paginate | --slurp) shift ;;
+		--include) include=yes; shift ;;
+		--paginate) paginated=yes; shift ;;
+		--slurp) shift ;;
 		*)
 			endpoint=$1
 			shift
@@ -166,11 +188,11 @@ api)
 	# readback with an issue object.
 	case $endpoint in
 	*/issues/308/comments*)
-		cat "$state/original-comments"
+		serve_comments "$state/original-comments"
 		exit 0 ;;
 	*/issues/42/comments*)
 		[ ! -f "$state/review-read-fail" ] || exit 1
-		cat "$state/review-comments"
+		serve_comments "$state/review-comments"
 		exit 0 ;;
 	*/collaborators/*/permission)
 		printf '{"permission":"read"}\n'
@@ -1244,6 +1266,18 @@ case_invalid_claim_tokens() {
 	ok "$label"
 }
 
+case_comment_page_cap() {
+	local name='evidence stops before requesting a sixth page'
+	new_case
+	jq -n '[range(6) as $p|[range(100) as $i|{id:($p*100+$i+1),user:{login:"outsider"},html_url:("https://github.com/acme/widgets/pull/42#issuecomment-"+($p*100+$i+1|tostring)),body:"discussion"}]]' >"$STATE/review-comments"
+	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	if [ "$RUN_STATUS" -eq 0 ] || [ "$(wc -l <"$STATE/comment-read-count")" -ne 5 ]; then
+		fail_case "$name" 'reader exceeded the five-page evidence budget'
+	fi
+}
+case_comment_page_cap
+[ "$failed" -eq 0 ] || exit 1
+
 case_outer_evidence_edges() {
 	local name='forge payload and readback binding are required'
 	new_case
@@ -1352,7 +1386,7 @@ case_review_evidence() {
 		fi
 	done
 	new_case
-	jq '[[{id:1,user:{login:"outsider"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-1",body:"discussion"}]] + .' \
+	jq '. as $pages | [[range(1;101)|{id:.,user:{login:"outsider"},html_url:("https://github.com/acme/widgets/pull/42#issuecomment-"+tostring),body:"discussion"}],[$pages[0][0]|.id=171|.html_url="https://github.com/acme/widgets/pull/42#issuecomment-171"]]' \
 		"$STATE/review-comments" >"$STATE/changed"
 	mv "$STATE/changed" "$STATE/review-comments"
 	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"

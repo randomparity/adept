@@ -222,7 +222,8 @@ EOF
 }
 
 new_case() {
-	local repo
+	local repo mode=${1-required} reason=${2-}
+	[ -n "$reason" ] || reason='review was not required after verified scope'
 	repo=$(cd "$(mktemp -d "$SCRATCH/repo.XXXXXX")" && pwd -P)
 	git -C "$repo" init -q
 	git -C "$repo" config user.email test@example.com
@@ -236,9 +237,11 @@ new_case() {
 	printf 'verdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: %s\nreviewed-head-sha: %s\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: q101-12345678\n' \
 		1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >"$repo/.agent/sdd/summary.md"
 	{
-		printf 'Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: retained for PR publication (review %s, ledger %s)\n' "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/ledger"
-		printf 'Final review: not-required (reason %s, ledger %s)\n' 'review was not required after verified scope' "$repo/.agent/sdd/ledger"
-		printf 'Final review: not-required (reason %s, ledger %s)\n' 'cast required no whole-branch review' "$repo/.agent/sdd/ledger"
+		if [ "$mode" = required ]; then
+			printf 'Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: retained for PR publication (review %s, ledger %s)\n' "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/ledger"
+		else
+			printf 'Final review: not-required (reason %s, ledger %s)\n' "$reason" "$repo/.agent/sdd/ledger"
+		fi
 		printf 'forge-scope-token: q101-12345678\nbranch-review-complete: 1111111111111111111111111111111111111111\ndelivery-complete: acme/widgets#42 @ 1111111111111111111111111111111111111111\n'
 	} >"$repo/.agent/sdd/ledger"
 	chmod 600 "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/summary.md" "$repo/.agent/sdd/ledger"
@@ -463,7 +466,7 @@ case_compose_source_failure_stops_publication() {
 
 case_publication_modes() {
 	local name='PFR-3 both modes and required-review validation'
-	new_case
+	new_case not-required
 	run_helper not-required 'review was not required after verified scope' env GH_MODE=success
 	if [ "$STATUS" -ne 0 ] || [ -e "$SUMMARY" ] ||
 		grep -qF 'safe whole-branch review' "$STATE/comment-body" ||
@@ -921,7 +924,7 @@ case_payload_slot_composes_and_disposes() {
 		fail "$name" 'disposal did not trash four inputs'
 		return
 	}
-	new_case
+	new_case not-required
 	PAYLOAD="$REPO/.agent/sdd/payload.md"
 	printf 'note: claim list confirmed\n' >"$PAYLOAD"
 	chmod 600 "$PAYLOAD"
@@ -1187,7 +1190,7 @@ case_reconcile_verified_publication() {
 	local fault mode source body line count
 	for fault in absent present; do
 		for mode in required not-required; do
-			new_case
+			new_case "$mode" 'cast required no whole-branch review'
 			source=$REVIEW
 			[ "$mode" = required ] || source='cast required no whole-branch review'
 			PAYLOAD="$REPO/.agent/sdd/payload.md"
@@ -1269,6 +1272,27 @@ case_reconcile_rejects_mismatched_evidence() {
 }
 
 printf 'publish-forge-review\n\n'
+
+case_terminal_and_body_evidence() {
+	local name='terminal forge outcome and composed body are checked' kind
+	for kind in failed malformed; do
+		new_case
+		if [ "$kind" = failed ]; then
+			awk '/^forge-scope-token:/ {print "Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: required-failed (reason stopped)"} {print}' <"$LEDGER" >"$REPO/changed"
+		else
+			sed 's/: retained for PR publication/: injected: retained for PR publication/' "$LEDGER" >"$REPO/changed"
+		fi
+		cat "$REPO/changed" >"$LEDGER"
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then fail "$name" "$kind terminal evidence accepted"; fi
+	done
+	new_case
+	printf '   \n\n' >"$REVIEW"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then fail "$name" 'whitespace-only forge payload accepted'; fi
+}
+case_terminal_and_body_evidence
+[ "$failed" -eq 0 ] || exit 1
 
 case_scope_boundaries() {
 	local name='private attestations belong to one scope segment' kind first
