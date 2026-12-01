@@ -7,8 +7,8 @@ Haste's existing inline search and handoff owner under scope q530-2168514a (#530
 proposals5/6/8). No caller migration or ownership transition. Preserve landed #528 measurement
 and #529 integrity/generalization contracts. Exclusions/owners match the approved scope:
 #526 comparative effectiveness/external selection; maintainers separate approval for shipped
-runners/statistics libraries/hooks/daemons/evolutionary frameworks;target operator project
- tooling/access/workload/budgets; #528 measurement validity; #529 evaluator integrity/generalization.
+runners/statistics libraries/hooks/daemons/evolutionary frameworks; target operator project
+tooling/access/workload/budgets; #528 measurement validity; #529 evaluator integrity/generalization.
 
 ## Design
 
@@ -29,11 +29,13 @@ or correctness failures cannot supply reusable invalid behavior. Debit before ed
 compare every candidate against current verified best under unchanged #528/#529 gates, and recover
 best on rejection. Explicitly budgeting exploration never increases total allowance.
 
-Report evaluated attempts (all outcomes, including unfinished/invalid), skipped duplicates, and
-verified correct-and-faster gains separately. A speed gain counts as correct-and-faster only with original-workload timing evidence; resource\ngains retain their own units and cannot imply faster. An unmeasured speed result is not evaluated.\nA gain needs independent correctness and the frozen
-worthwhile rule in screening/confirmation, then original-workload final confirmation for the final
-claim. Include attempts per verified gain; zero gains reports the counts without division by zero.
-Recover best and withdraw unsupported gains on final failure. See [ADR0097](../../adr/0097-bounded-haste-search.md).
+Report evaluated attempts (all outcomes, including unfinished/invalid), skipped duplicates and
+verified gains separately. A speed gain counts as correct-and-faster only with original-workload
+timing evidence; resource gains retain their own units and cannot imply faster. An unmeasured
+speed result is not evaluated. A gain needs independent correctness and the frozen worthwhile
+rule in screening/confirmation, then original-workload final confirmation for the final claim.
+Include attempts per verified gain; zero gains reports counts without division by zero. Recover
+best and withdraw unsupported gains on final failure. See [ADR0097](../../adr/0097-bounded-haste-search.md).
 
 ## Success
 
