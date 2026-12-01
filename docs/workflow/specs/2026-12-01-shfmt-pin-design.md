@@ -49,7 +49,7 @@ The formatter remains external; flags, source sets, hooks and script behavior st
    CI runner invokes the approved package. No remote application actor is introduced.
 3. **Controls**: exact package pin and post-install executable probe; argv-form quoted
    commands; preserve existing package-manager privilege handling and read-only CI
-   permissions. Guard failures report the selected path/version, never credentials.
+   permissions. Guard failures report the selected path and expected version.
 4. **Out of scope**: compromised publisher, malicious developer PATH and replacement
    races require binary attestation/sandboxing beyond the requested formatter policy.
 
