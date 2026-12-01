@@ -49,9 +49,11 @@ just verify
 
 `just setup` runs `scripts/setup.sh` and then `just hooks`. The script's tool list is the
 one `.github/workflows/verify.yml` installs, so a workstation can run every gate CI
-hard-gates; it takes each tool from the host's package manager (Homebrew on macOS;
-`apt-get`, `dnf` or `pacman` on Linux) and falls back to a tool's own upstream channel only
-where no supported manager carries it. `just` itself is a prerequisite rather than
+hard-gates; it uses the host's package manager (Homebrew on macOS; `apt-get`, `dnf` or
+`pacman` on Linux) by default, with upstream channels where the manager has no package.
+`shfmt` and `zizmor` are pinned exceptions: setup installs or repairs missing or mismatched
+copies through `uv` even when the manager carries them, and retains copies satisfying their
+version checks. `just` itself is a prerequisite rather than
 something it installs — the recipe cannot install what is running it. `./scripts/setup.sh
 --dry-run` prints the plan without touching the host.
 

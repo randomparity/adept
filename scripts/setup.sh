@@ -12,8 +12,10 @@ set -euo pipefail
 # just, so a missing just is a prerequisite the README names, not something this
 # script could repair from inside a just recipe.
 #
-# Distro packages first, upstream channels only where no supported manager
-# carries the tool. These fall outside the managers:
+# Use the host package manager by default, with upstream channels where the
+# manager has no package. shfmt and zizmor are pinned exceptions: install or
+# repair them through uv even when the manager carries them. A copy already
+# satisfying its version check is retained. The upstream routes are:
 #
 #   zizmor   scripts/run-zizmor.sh admits exactly one version, so it is pinned
 #            here and no package manager's floating version would satisfy it.
@@ -58,8 +60,11 @@ usage() {
 usage: setup.sh [--dry-run]
 
 Installs the tools `just verify` needs, using this host's package manager
-(Homebrew on macOS; apt-get, dnf or pacman on Linux) and the upstream channel
-for the tools no supported manager carries.
+(Homebrew on macOS; apt-get, dnf or pacman on Linux) by default, with upstream
+channels where the manager has no package. shfmt and zizmor are pinned
+exceptions: missing or mismatched copies are installed or repaired through uv,
+even when the manager carries them. Copies satisfying their version checks
+are retained.
 
   --dry-run, -n   print every command that would run, change nothing
   --help, -h      print this message
