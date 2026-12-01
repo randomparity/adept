@@ -1,9 +1,11 @@
 # Haste measurement implementation — #528
 
 Branch `feat/haste-measurement-528`; base `main`; design denominator 250 (M), frozen WORK:SCOPE
-q528-9f0d38d4. Expected implementation size: 100–180 changed lines (M): 40–70 skill lines,
-60–110 evaluation lines and one manifest line. Design artifacts excluded. One tightly coupled
+q528-9f0d38d4. Expected implementation size: 160–220 changed lines (M): 50–70 skill lines,
+110–140 evaluation lines and the manifest edit. Design artifacts excluded. One tightly coupled
 Cast unit: evaluation consumes the measurement contract, so do not split implementation workers.
+The original 100–180 estimate missed the readable raw-sample layout and required blocked-window
+clarification: observed implementation is 181 changed lines, with the frozen scope unchanged.
 
 ## Task 1 — comparison contract and bounded behavioral evidence
 
