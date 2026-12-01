@@ -7,6 +7,10 @@ the comparison schedule, rule and evidence capture. Observations demonstrate beh
 briefing, not uncued tool selection, comparative effectiveness or production performance.
 Haste SHA256 was `10380de8b70d4db06f8fd9bbbdefb043bd7a21b8b17bcb0213144da63f95afa8`.
 
+Subsequent branch review qualified the time ceiling to an elapsed-time fraction with unaffected
+work unchanged. The observed LOCAL profile already uses elapsed phase times, so its recorded
+ranking remains applicable. The historical Haste identity above identifies the tested instructions.
+
 ## Construction and reproduction
 
 Observed Ruby2.6.10, Darwin arm64, standard libraries only. Create two disposable directories with

@@ -109,8 +109,10 @@ file hashes and one successful input alone cannot establish either property.
 Before the first attempt, profile the **original workload** using authorized existing tooling.
 Record the command, input identity, leading cost centres and their measured shares or attribution
 limits. Rank hypotheses by expected contribution to total cost, rather than how conspicuous a loop
-looks. For a measured fraction f, even eliminating that cost saves at most f of total time
-(speedup ceiling 1/(1-f), for f < 1); state assumptions behind a smaller predicted gain.
+looks. Use each profile's actual metric; CPU samples or allocations alone cannot bound wall time.
+For speed, if f bounds the removable share of original elapsed time and unaffected work stays
+unchanged, even eliminating it saves at most f (speedup ceiling 1/(1-f), for f < 1).
+State those assumptions and the evidence behind a smaller predicted gain.
 Missing usable localization stops speculative edits. Refresh the profile when results undermine it.
 
 Before proposing each experiment, read and summarize the existing ledger's tried mechanisms,
