@@ -148,6 +148,8 @@ preflight() {
 		[ "${#bound}" -le 7 ] ||
 			fail 'network bound override is implausibly large; give a whole number of seconds'
 	done
+	[ -r "$ROOT/skills/quest-log/assets/review-evidence.jq" ] ||
+		fail 'bundled review evidence asset missing; repair installed plugin'
 	[ -x "$ROOT/skills/quest-log/assets/tracker.sh" ] ||
 		fail 'bundled tracker is unavailable; repair the installed plugin'
 	[ -x "$SCRIPT_DIR/check-public-safety" ] ||
@@ -305,6 +307,61 @@ validate_content() {
 		check_string_size 'not-required reason' "$review_or_reason" "$MAX_SOURCE_BYTES"
 		;;
 	esac
+}
+
+validate_phase_evidence() {
+	local fields head line range scope='' scope_count=0 pending=no record=no review='' delivered=''
+	fields=$(jq -er -Rs -L "$ROOT/skills/quest-log/assets" \
+		'include "review-evidence"; quest_body' "$body") || fail 'invalid publication body or phase evidence summary'
+	head=$(jq -r '.["reviewed-head-sha"]' <<<"$fields") || fail 'cannot read reviewed head'
+	[ "$(jq -r '.["scope-token"]' <<<"$fields")" = "$claim_token" ] || fail 'summary scope does not match claim'
+	if contains_byte 00 "$ledger"; then fail 'publication ledger contains NUL'; fi
+	while IFS= read -r line; do
+		case $line in
+		'Final review'*)
+			pending=no
+			record=no
+			if [ "$mode" = not-required ]; then
+				[ "$line" != "Final review: not-required (reason $review_or_reason, ledger $ledger)" ] || pending=yes
+			else
+				range=${line#Final review }
+				range=${range%%:*}
+				if [[ $range =~ ^[0-9a-f]{40}\.\.[0-9a-f]{40}$ ]] &&
+					[ "$line" = "Final review $range: retained for PR publication (review $review_or_reason, ledger $ledger)" ]; then
+					pending=yes
+				fi
+			fi
+			;;
+		esac
+		case $line in
+		'forge-scope-token'*)
+			[[ $line =~ ^forge-scope-token:\ q[1-9][0-9]*-[0-9a-f]{8}$ ]] ||
+				fail 'malformed forge scope boundary'
+			scope=$line
+			[ "$line" != "forge-scope-token: $claim_token" ] || scope_count=$((scope_count + 1))
+			record=$pending
+			pending=no
+			review=''
+			delivered=''
+			;;
+		'branch-review-complete'*)
+			[[ $line =~ ^branch-review-complete:\ [0-9a-f]{40}$ ]] || fail 'malformed branch review evidence'
+			review=$line
+			;;
+		'delivery-complete'*)
+			[[ $line =~ ^delivery-complete:\ [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*\ @\ [0-9a-f]{40}$ ]] ||
+				fail 'malformed delivery evidence'
+			delivered=$line
+			;;
+		esac
+	done <"$ledger"
+	[ -z "$line" ] || fail 'publication ledger ends with an incomplete record'
+	[ "$scope" = "forge-scope-token: $claim_token" ] && [ "$scope_count" -eq 1 ] ||
+		fail 'current forge scope boundary missing, stale or duplicated'
+	[ "$record" = yes ] || fail 'verified forge result missing from current scope segment'
+	[ "$review" = "branch-review-complete: $head" ] &&
+		[ "$delivered" = "delivery-complete: $repo#$pr @ $head" ] ||
+		fail 'fresh current-scope review or delivery evidence missing or stale'
 }
 
 compose_body() {
@@ -479,6 +536,7 @@ validate_arguments "$@"
 preflight
 validate_content
 compose_body
+validate_phase_evidence
 if [ "$operation" = preflight ]; then
 	rm -- "$body" || fail 'cannot remove preflight publication body'
 	body=''
@@ -489,10 +547,15 @@ if [ "$operation" = reconcile ]; then
 	reuse_retained_body
 fi
 run_gh "$BOUND_SINGLE" pr view "$pr" --repo "github.com/$repo" \
-	--json number,closingIssuesReferences || fail 'cannot read publication destination'
+	--json number,headRefOid,closingIssuesReferences || fail 'cannot read publication destination'
 jq -e --argjson pr "$pr" --argjson issue "$claim_issue" --arg repo "$repo" \
 	'.number==$pr and any(.closingIssuesReferences[]; .number==$issue and (((.repository.owner.login // "")+"/"+(.repository.name // ""))|ascii_downcase)==($repo|ascii_downcase))' \
 	"$gh_capture" >/dev/null || fail 'claim issue does not match PR closing reference'
+expected_head=$(jq -r -Rs -L "$ROOT/skills/quest-log/assets" \
+	'include "review-evidence"; quest_summary | .["delivered-head-sha"]' "$summary") ||
+	fail 'cannot read delivered head'
+jq -e --arg head "$expected_head" '.headRefOid==$head' "$gh_capture" >/dev/null ||
+	fail 'publication head differs from reviewed and delivered head'
 rm -- "$gh_capture" || fail 'cannot remove destination capture'
 gh_capture=''
 claim_rc=0

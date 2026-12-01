@@ -32,7 +32,17 @@ fetch)
   next=$(printf 'independent base\n' | "$REAL_GIT" -c user.name=Fixture -c user.email=fixture@example.invalid --git-dir="$TEST_REMOTE" commit-tree "$tree" -p "$base")
   "$REAL_GIT" --git-dir="$TEST_REMOTE" update-ref refs/heads/main "$next"
   touch "$TEST_STATE/advanced"
+ fi
+ if [ -n "${TEST_REPLACEMENT_BASE:-}" ]; then
+  "$REAL_GIT" "$@"
+  if [ ! -f "$TEST_STATE/replacement-installed" ]; then
+   "$REAL_GIT" replace refs/remotes/origin/main "$TEST_REPLACEMENT_BASE"
+   touch "$TEST_STATE/replacement-installed"
+  fi
+  exit 0
  fi ;;
+merge-tree)
+ [ "${TEST_MERGE_TREE_FAULT:-0}" != 1 ] || exit 129 ;;
 merge)
  printf 'refresh\n' >>"$TEST_STATE/events" ;;
 push)
@@ -47,6 +57,21 @@ cat >"$SCRATCH/bin/gh" <<'FAKE'
 set -euo pipefail
 head=$("$REAL_GIT" --git-dir="$TEST_REMOTE" rev-parse refs/heads/feat/test)
 mode=${TEST_MODE:-good}
+serve_comments() {
+ local file=$1 page=1 total header_mode=normal
+ if [ "$paginated" = yes ]; then cat "$file"; return; fi
+ case $endpoint in *'&page='*) page=${endpoint##*'&page='} ;; esac
+ total=$(jq length "$file")
+ if [ -f "$TEST_STATE/comment-link-mode" ]; then header_mode=$(cat "$TEST_STATE/comment-link-mode"); fi
+ if [ "$include" = yes ]; then
+  printf 'HTTP/2.0 200 OK\r\n'
+  if [ "$page" -lt "$total" ] && [ "$header_mode" != missing-next ]; then
+   printf 'Link: <https://api.github.com/%s&page=%s>; rel="next"\r\n' "${endpoint%&page=*}" "$((page+1))"
+  fi
+  printf '\r\n'
+ fi
+ jq --argjson page "$page" '.[$page-1] // []' "$file"
+}
 case $1:$2 in
 pr:view)
  [ "$mode" != transport ] || exit 1
@@ -90,10 +115,17 @@ issue:comment)
 api:*)
  shift
  endpoint=''
+ include=no paginated=no
  while [ "$#" -gt 0 ]; do
-  case $1 in --hostname|--jq) shift 2 ;; --paginate|--slurp) shift ;; *) endpoint=$1; shift ;; esac
+  case $1 in --hostname|--jq) shift 2 ;; --include) include=yes; shift ;; --paginate) paginated=yes; shift ;; --slurp) shift ;; *) endpoint=$1; shift ;; esac
  done
  endpoint=${endpoint#/}
+ if [ "${TEST_COMPOSITE_WINDOW:-0}" = 1 ]; then
+  case $endpoint in
+  */comments\?per_page=100*)
+   case $(ps -p "$PPID" -o args=) in *publish-handoff*) /bin/sleep 2.2 ;; esac ;;
+  esac
+ fi
  case $endpoint in
  repos/acme/widgets/labels/quest-claim%2F101)
   [ "${GH_HOST:-}" = github.com ] || exit 98
@@ -105,13 +137,23 @@ api:*)
    absent) printf 'gh: Not Found (HTTP 404)\n' >&2; exit 1 ;;
    *) printf 'q101-12345678;producer;1\n' ;;
   esac ;;
+ repos/acme/widgets/issues/42/comments*)
+  if [ "$mode" = absent-review ]; then printf '[]\n' >"$TEST_STATE/empty"; serve_comments "$TEST_STATE/empty"; else serve_comments "$TEST_STATE/review-comments"; fi ;;
  repos/acme/widgets/issues/101/comments*)
+  if [ -f "$TEST_STATE/issue-page-override" ]; then serve_comments "$TEST_STATE/issue-page-override"; exit 0; fi
   author=author
   original=$TEST_APPROVED
   [ "$mode" != forged ] || author=outsider
   [ "$mode" != stale-handshake ] || original=1111111111111111111111111111111111111111
-  jq -n --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
-   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)]' ;;
+  jq -n --arg mode "$mode" --arg sha "$original" --arg author "$author" --rawfile posted "$TEST_STATE/posted" \
+   '[[{id:1,user:{login:$author},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")}]+(if $posted=="" then [] else [{id:73,user:{login:"maintainer"},body:$posted}] end)] | if $mode=="nested-comments" then map([.]) else . end' >"$TEST_STATE/issue-comments"
+  case $mode in
+  duplicate-token|duplicate-url)
+   label=scope-token; [ "$mode" != duplicate-url ] || label=review-comment-url
+   jq --arg field_name "$label" '.[0][0].body += ("\n"+$field_name+":\n")' "$TEST_STATE/issue-comments" >"$TEST_STATE/duplicate"
+   cat "$TEST_STATE/duplicate" >"$TEST_STATE/issue-comments" ;;
+  esac
+  serve_comments "$TEST_STATE/issue-comments" ;;
  repos/acme/widgets/issues/comments/73)
   [ "$mode" != readback-fail ] || exit 1
   jq -n --rawfile body "$TEST_STATE/posted" '{body:$body,user:{login:"maintainer"}}' ;;
@@ -165,6 +207,9 @@ new_case() {
 	git -C "$CASE/work" push -q origin feat/test
 	TEST_APPROVED=$(git -C "$CASE/work" rev-parse HEAD)
 	export TEST_APPROVED
+	jq -n --arg sha "$TEST_APPROVED" '
+	 [[{id:71,user:{login:"author"},html_url:"https://github.com/acme/widgets/pull/42#issuecomment-71",
+	 body:("<!-- WORK:REVIEW -->\nverdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: "+$sha+"\nreviewed-head-sha: "+$sha+"\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: q101-12345678\n\n## Forge whole-branch review\n    forge review: not required (Cast)\n<!-- REVIEW:COMPLETE -->\n")}]]' >"$TEST_STATE/review-comments"
 	cat >"$CASE/verify" <<'VERIFY'
 #!/usr/bin/env bash
 printf 'verified\n' >>"$TEST_STATE/events"
@@ -199,6 +244,145 @@ run_case() {
 	jq -e 'type=="object" and (.reason|type)=="string"' "$TEST_STATE/out" >/dev/null
 }
 no_writes() { [ ! -s "$TEST_STATE/events" ] || fail 'unexpected mutation'; }
+for collection in review issue; do
+	new_case
+	printf 'missing-next\n' >"$TEST_STATE/comment-link-mode"
+	if [ "$collection" = review ]; then
+		jq '. as $p | [[range(1;101)|if .==71 then $p[0][0] else
+		 {id:.,user:{login:"outsider"},html_url:("https://github.com/acme/widgets/pull/42#issuecomment-"+tostring),body:"discussion"} end],
+		 [$p[0][0]|.id=101|.html_url="https://github.com/acme/widgets/pull/42#issuecomment-101"|
+		 .body|=sub("q101-12345678";"q101-deadbeef")]]' "$TEST_STATE/review-comments" >"$TEST_STATE/changed"
+		cat "$TEST_STATE/changed" >"$TEST_STATE/review-comments"
+	else
+		jq -n --arg sha "$TEST_APPROVED" '
+		 {id:1,user:{login:"author"},body:("<!-- WORK:TRAJECTORY -->\nscope-token: q101-12345678\nreview-comment-url: https://github.com/acme/widgets/pull/42#issuecomment-71\nMERGE-READY: #42 @ "+$sha+"\n<!-- TRAJECTORY:COMPLETE -->")} as $h |
+		 [[range(1;101)|if .==1 then $h else {id:.,user:{login:"outsider"},body:"discussion"} end],
+		 [$h|.id=101|.body|=sub("q101-12345678";"q101-deadbeef")]]' >"$TEST_STATE/issue-page-override"
+	fi
+	run_case 1
+	no_writes
+done
+for terminal_history in info/grafts shallow; do
+	for terminal_mode in good changed-head transport; do
+		new_case
+		mutate_context '.state.phase="merge-pending"'
+		touch "$TEST_STATE/merged"
+		printf '%s\n' "$TEST_APPROVED" >"$CASE/work/.git/$terminal_history"
+		export TEST_MODE=$terminal_mode
+		expected=0
+		[ "$terminal_mode" != changed-head ] || expected=1
+		[ "$terminal_mode" != transport ] || expected=4
+		run_case "$expected"
+		no_writes
+		if [ "$expected" -eq 0 ]; then
+			jq -e '.state.phase=="merged"' "$CASE/private/context" >/dev/null
+		fi
+	done
+done
+new_case
+git -C "$CASE/work" checkout -qb substitute-base main
+printf 'local replacement content\n' >"$CASE/work/injected"
+git -C "$CASE/work" add injected
+git -C "$CASE/work" commit -qm substitute
+TEST_REPLACEMENT_BASE=$(git -C "$CASE/work" rev-parse HEAD)
+export TEST_REPLACEMENT_BASE TEST_MODE=refresh
+git -C "$CASE/work" checkout -q feat/test
+run_case 0
+unset TEST_REPLACEMENT_BASE
+git --no-replace-objects --git-dir="$TEST_REMOTE" ls-tree -r --name-only refs/heads/feat/test >"$TEST_STATE/physical-tree"
+if grep -qx injected "$TEST_STATE/physical-tree"; then fail 'local substituted base tree obtained remote review coverage'; fi
+for history_file in info/grafts shallow; do
+	new_case
+	printf '%s\n' "$TEST_APPROVED" >"$CASE/work/.git/$history_file"
+	run_case 1
+	no_writes
+done
+for duplicate_mode in duplicate-token duplicate-url; do
+	new_case
+	export TEST_MODE=$duplicate_mode
+	run_case 1
+	no_writes
+done
+new_case
+mkdir "$CASE/hooks"
+cat >"$CASE/hooks/post-merge" <<'HOOK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'ran\n' >"$TEST_STATE/post-merge-ran"
+printf 'generated by required hook\n' >generated
+git add generated
+tree=$(git write-tree)
+IFS=' ' read -r old first second <<<"$(git rev-list --parents -n 1 HEAD)"
+next=$(printf 'hook generated tree\n' | git commit-tree "$tree" -p "$first" -p "$second")
+git update-ref HEAD "$next"
+HOOK
+chmod +x "$CASE/hooks/post-merge"
+git -C "$CASE/work" config core.hooksPath "$CASE/hooks"
+export TEST_MODE=refresh
+run_case 1
+[ -s "$TEST_STATE/post-merge-ran" ] || fail 'required post-merge hook did not execute'
+if grep -q '^push$' "$TEST_STATE/events"; then fail 'hook-authored merge tree was pushed'; fi
+new_case
+export TEST_MODE=refresh TEST_MERGE_TREE_FAULT=1
+run_case 4
+unset TEST_MERGE_TREE_FAULT
+if grep -q '^push$' "$TEST_STATE/events"; then fail 'unavailable merge proof reached push'; fi
+for generator_phase in regeneration verification branch; do
+	new_case
+	cat >"$CASE/rewrite-merge" <<'GENERATOR'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "${REWRITE_PHASE:-}" = branch ]; then git checkout -b other; exit 0; fi
+printf 'authored output\n' >generated
+git add generated
+tree=$(git write-tree)
+IFS=' ' read -r old first second <<<"$(git rev-list --parents -n 1 HEAD)"
+[ -n "$old" ] && [ -n "$first" ] && [ -n "$second" ]
+next=$(printf 'generated authored tree\n' | git commit-tree "$tree" -p "$first" -p "$second")
+git update-ref HEAD "$next"
+GENERATOR
+	chmod +x "$CASE/rewrite-merge"
+	if [ "$generator_phase" = regeneration ]; then
+		jq --arg gen "$CASE/rewrite-merge" '.regenerate=[[$gen]]|.generated_paths=["generated"]' "$CASE/private/context" >"$CASE/private/changed"
+	else
+		jq --arg gen "$CASE/rewrite-merge" '.verification.argv=[$gen]' "$CASE/private/context" >"$CASE/private/changed"
+	fi
+	cat "$CASE/private/changed" >"$CASE/private/context"
+	export TEST_MODE=refresh
+	export REWRITE_PHASE=$generator_phase
+	run_case 1
+	unset REWRITE_PHASE
+	if grep -q '^push$' "$TEST_STATE/events"; then fail 'authored merge rewrite was pushed'; fi
+done
+new_case
+composite_original=$SCRIPT
+mkdir -p "$CASE/plugin/skills" "$CASE/plugin/scripts"
+for composite_skill in quest quest-log return-to-town deliver; do
+	cp -R "$SCRIPT_DIR/../../../skills/$composite_skill" "$CASE/plugin/skills/$composite_skill"
+done
+cp "$SCRIPT_DIR/../../../scripts/check-public-safety.sh" "$CASE/plugin/scripts/check-public-safety.sh"
+SCRIPT="$CASE/plugin/skills/return-to-town/scripts/refresh-merge"
+# shellcheck disable=SC2016 # Scale the copied code's literal request/composite bounds.
+sed -e 's/run 120 bash "$PUBLISH"/run 4 bash "$PUBLISH"/g' \
+	-e 's/run "$deadline" bash "$PUBLISH"/run 16 bash "$PUBLISH"/g' "$SCRIPT" >"$CASE/scaled"
+cat "$CASE/scaled" >"$SCRIPT"
+for composite_file in "$CASE/plugin/skills/quest-log/assets/review-evidence.sh" \
+	"$CASE/plugin/skills/return-to-town/scripts/publish-handoff"; do
+	sed -e 's/evidence_read 120/evidence_read 4/g' -e 's/read_budget=120/read_budget=4/g' "$composite_file" >"$CASE/scaled"
+	cat "$CASE/scaled" >"$composite_file"
+done
+export TEST_MODE=refresh TEST_COMPOSITE_WINDOW=1
+run_case 0
+unset TEST_COMPOSITE_WINDOW
+SCRIPT=$composite_original
+new_case
+export TEST_MODE=nested-comments
+run_case 4
+no_writes
+new_case
+export TEST_MODE=absent-review
+run_case 1
+no_writes
 # A successful generic fetch may leave a base tracking ref stale in a consumer
 # checkout. The actual gate must fetch its selected base despite this config.
 new_case

@@ -73,6 +73,12 @@ for that repair and head. The standing repair policy never authorizes a
 separate issue-close action or replaces the four-part merge gate; GitHub's
 auto-close from an authorized `Closes #N` merge is part of that merge. This authority
 stays with the orchestrator — never propagate merge rights to workers. Each
+The issue-backed merge gate requires trusted helper-published phase evidence and review
+coverage for the bound head, including on resume and refresh. A worker report, hand-written
+WORK:REVIEW, or green CI cannot replace the evidence rule in
+[merge-gate](../../references/merge-gate.md). Authored note fixes require exact-head review;
+only the validated existing bounded base-refresh lineage inherits coverage.
+
 `$quest` stops only after review and publishes its matching `MERGE-READY` handshake; the
 orchestrator verifies the gate and handles the merge.
 

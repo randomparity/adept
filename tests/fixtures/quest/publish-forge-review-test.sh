@@ -45,7 +45,7 @@ case $1 in
 pr)
 	shift
 	if [ "$1" = view ]; then
-		jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}'
+		jq -n --arg head "${PUBLICATION_HEAD:-1111111111111111111111111111111111111111}" --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,headRefOid:$head,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}'
 		exit 0
 	fi
 	[ "$1" = comment ] || exit 97
@@ -222,7 +222,8 @@ EOF
 }
 
 new_case() {
-	local repo
+	local repo mode=${1-required} reason=${2-}
+	[ -n "$reason" ] || reason='review was not required after verified scope'
 	repo=$(cd "$(mktemp -d "$SCRATCH/repo.XXXXXX")" && pwd -P)
 	git -C "$repo" init -q
 	git -C "$repo" config user.email test@example.com
@@ -233,8 +234,16 @@ new_case() {
 	git -C "$repo" check-ignore -q .agent/sdd/
 	write_fakes "$repo/fakes"
 	printf 'safe whole-branch review\n' >"$repo/.agent/sdd/review.md"
-	printf 'verdict: approve\nfindings: 0\n' >"$repo/.agent/sdd/summary.md"
-	printf 'forge review closed\n' >"$repo/.agent/sdd/ledger"
+	printf 'verdict: approve\nexit: none\nfindings: 0\niterations: 1\nsecurity: not triggered\ndelivered-head-sha: %s\nreviewed-head-sha: %s\nforge-evidence: complete\ndelivery-evidence: complete\npublication: publish-forge-review-v1\nscope-token: q101-12345678\n' \
+		1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >"$repo/.agent/sdd/summary.md"
+	{
+		if [ "$mode" = required ]; then
+			printf 'Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: retained for PR publication (review %s, ledger %s)\n' "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/ledger"
+		else
+			printf 'Final review: not-required (reason %s, ledger %s)\n' "$reason" "$repo/.agent/sdd/ledger"
+		fi
+		printf 'forge-scope-token: q101-12345678\nbranch-review-complete: 1111111111111111111111111111111111111111\ndelivery-complete: acme/widgets#42 @ 1111111111111111111111111111111111111111\n'
+	} >"$repo/.agent/sdd/ledger"
 	chmod 600 "$repo/.agent/sdd/review.md" "$repo/.agent/sdd/summary.md" "$repo/.agent/sdd/ledger"
 	REPO=$repo
 	REVIEW="$repo/.agent/sdd/review.md"
@@ -457,7 +466,7 @@ case_compose_source_failure_stops_publication() {
 
 case_publication_modes() {
 	local name='PFR-3 both modes and required-review validation'
-	new_case
+	new_case not-required
 	run_helper not-required 'review was not required after verified scope' env GH_MODE=success
 	if [ "$STATUS" -ne 0 ] || [ -e "$SUMMARY" ] ||
 		grep -qF 'safe whole-branch review' "$STATE/comment-body" ||
@@ -814,7 +823,8 @@ case_private_artifacts_and_size_limit() {
 		return
 	fi
 	new_case
-	awk 'BEGIN { for (i = 0; i < 4096; i += 1) printf "a" }' >"$SUMMARY"
+	summary_bytes=$(wc -c <"$SUMMARY")
+	awk -v start="$summary_bytes" 'BEGIN { for (i = start; i < 4096; i += 1) printf "\n" }' >>"$SUMMARY"
 	chmod 600 "$SUMMARY"
 	run_helper required "$REVIEW" env GH_MODE=success FAKE_UNAME=Darwin
 	if [ "$STATUS" -ne 0 ]; then
@@ -914,7 +924,7 @@ case_payload_slot_composes_and_disposes() {
 		fail "$name" 'disposal did not trash four inputs'
 		return
 	}
-	new_case
+	new_case not-required
 	PAYLOAD="$REPO/.agent/sdd/payload.md"
 	printf 'note: claim list confirmed\n' >"$PAYLOAD"
 	chmod 600 "$PAYLOAD"
@@ -1180,7 +1190,7 @@ case_reconcile_verified_publication() {
 	local fault mode source body line count
 	for fault in absent present; do
 		for mode in required not-required; do
-			new_case
+			new_case "$mode" 'cast required no whole-branch review'
 			source=$REVIEW
 			[ "$mode" = required ] || source='cast required no whole-branch review'
 			PAYLOAD="$REPO/.agent/sdd/payload.md"
@@ -1262,6 +1272,184 @@ case_reconcile_rejects_mismatched_evidence() {
 }
 
 printf 'publish-forge-review\n\n'
+
+case_portable_body_bytes() {
+	local name='review body accepts ordinary text and refuses embedded NUL'
+	new_case
+	{
+		printf '<!-- WORK:REVIEW -->\n'
+		cat "$SUMMARY"
+		printf '\n## Forge whole-branch review\n    safe whole-branch review\n<!-- REVIEW:COMPLETE -->\n'
+	} >"$REPO/valid-body"
+	if ! jq -e -Rs -L "$SCRIPT_DIR/../../../skills/quest-log/assets" \
+		'include "review-evidence"; quest_body' "$REPO/valid-body" >"$REPO/parsed"; then
+		fail "$name" 'valid body refused'
+		return
+	fi
+	{
+		printf '<!-- WORK:REVIEW -->\n'
+		cat "$SUMMARY"
+		printf '\n## Forge whole-branch review\n    safe\000 whole-branch review\n<!-- REVIEW:COMPLETE -->\n'
+	} >"$REPO/nul-body"
+	if jq -e -Rs -L "$SCRIPT_DIR/../../../skills/quest-log/assets" \
+		'include "review-evidence"; quest_body' "$REPO/nul-body" >"$REPO/parsed"; then
+		fail "$name" 'embedded NUL accepted'
+		return
+	fi
+	ok "$name"
+}
+case_portable_body_bytes
+[ "$failed" -eq 0 ] || exit 1
+
+case_malformed_ledger_rows() {
+	local name='reserved phase rows and complete ledger tails fail closed' field form action
+	for field in forge-scope-token branch-review-complete delivery-complete; do
+		for form in empty truncated malformed; do
+			for action in preflight publish; do
+				new_case
+				case $form in
+				empty) printf '%s:\n' "$field" >>"$LEDGER" ;;
+				truncated) printf '%s: incomplete' "$field" >>"$LEDGER" ;;
+				malformed) printf '%s:bad\n' "$field" >>"$LEDGER" ;;
+				esac
+				if [ "$action" = preflight ]; then
+					run_preflight required "$REVIEW" env
+				else run_helper required "$REVIEW" env; fi
+				if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+					fail "$name" "$field $form $action accepted"
+					return
+				fi
+			done
+		done
+	done
+	for action in preflight publish; do
+		new_case
+		printf 'delivery-complete: acme/widgets#42 @ 1111111111111111111111111111111111111111\000\n' >>"$LEDGER"
+		if [ "$action" = preflight ]; then
+			run_preflight required "$REVIEW" env
+		else run_helper required "$REVIEW" env; fi
+		if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+			fail "$name" "NUL $action accepted"
+			return
+		fi
+	done
+	new_case
+	printf 'Final review: required-failed (reason later interrupted forge)\n' >>"$LEDGER"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'later forge result left old scope usable'
+		return
+	fi
+	ok "$name"
+}
+case_malformed_ledger_rows
+[ "$failed" -eq 0 ] || exit 1
+
+case_terminal_and_body_evidence() {
+	local name='terminal forge outcome and composed body are checked' kind
+	for kind in failed malformed; do
+		new_case
+		if [ "$kind" = failed ]; then
+			awk '/^forge-scope-token:/ {print "Final review 0000000000000000000000000000000000000000..1111111111111111111111111111111111111111: required-failed (reason stopped)"} {print}' <"$LEDGER" >"$REPO/changed"
+		else
+			sed 's/: retained for PR publication/: injected: retained for PR publication/' "$LEDGER" >"$REPO/changed"
+		fi
+		cat "$REPO/changed" >"$LEDGER"
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then fail "$name" "$kind terminal evidence accepted"; fi
+	done
+	new_case
+	printf '   \n\n' >"$REVIEW"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then fail "$name" 'whitespace-only forge payload accepted'; fi
+}
+case_terminal_and_body_evidence
+[ "$failed" -eq 0 ] || exit 1
+
+case_scope_boundaries() {
+	local name='private attestations belong to one scope segment' kind first
+	for kind in phases forge; do
+		new_case
+		sed 's/^forge-scope-token:.*/forge-scope-token: q101-deadbeef/' "$LEDGER" >"$REPO/old"
+		cat "$REPO/old" >"$LEDGER"
+		first=$(sed -n '1p' "$LEDGER")
+		[ "$kind" != phases ] || printf '%s\n' "$first" >>"$LEDGER"
+		printf 'forge-scope-token: q101-12345678\n' >>"$LEDGER"
+		if [ "$kind" = forge ]; then
+			printf 'branch-review-complete: %s\ndelivery-complete: acme/widgets#42 @ %s\n' \
+				1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >>"$LEDGER"
+		fi
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then fail "$name" "inherited previous-scope $kind"; fi
+		if [ "$kind" = phases ]; then
+			printf 'branch-review-complete: %s\ndelivery-complete: acme/widgets#42 @ %s\n' \
+				1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 >>"$LEDGER"
+			run_preflight required "$REVIEW" env
+			if [ "$STATUS" -ne 0 ]; then fail "$name" 'fresh scope evidence refused'; fi
+			cp "$LEDGER" "$REPO/unchanged"
+			run_preflight required "$REVIEW" env
+			if [ "$STATUS" -ne 0 ] || ! cmp -s "$LEDGER" "$REPO/unchanged"; then
+				fail "$name" 'resume changed or refused scope boundary'
+			fi
+		fi
+	done
+}
+case_scope_boundaries
+[ "$failed" -eq 0 ] || exit 1
+
+case_phase_evidence() {
+	local name='phase evidence binds scope, review, forge and delivery' field
+	new_case
+	printf 'scope-token:\n' >>"$SUMMARY"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'malformed duplicate summary line accepted'
+		return
+	fi
+	for field in 'Final review' forge-scope-token branch-review-complete delivery-complete; do
+		new_case
+		sed "/^$field/d" "$LEDGER" >"$REPO/changed"
+		cat "$REPO/changed" >"$LEDGER"
+		run_helper required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+			fail "$name" "missing $field accepted"
+			return
+		fi
+	done
+	for field in scope-token reviewed-head-sha delivered-head-sha; do
+		new_case
+		sed "s/^$field:.*/$field: stale/" "$SUMMARY" >"$REPO/changed"
+		cat "$REPO/changed" >"$SUMMARY"
+		run_preflight required "$REVIEW" env
+		if [ "$STATUS" -eq 0 ]; then
+			fail "$name" "stale $field accepted"
+			return
+		fi
+	done
+	new_case
+	printf 'reviewed-head-sha: 1111111111111111111111111111111111111111\n' >>"$SUMMARY"
+	run_preflight required "$REVIEW" env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'duplicate summary field accepted'
+		return
+	fi
+	new_case
+	run_helper required "$REVIEW" env PUBLICATION_HEAD=2222222222222222222222222222222222222222
+	if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name"; then
+		fail "$name" 'changed live head accepted'
+		return
+	fi
+	new_case
+	run_preflight not-required 'unverified reason' env
+	if [ "$STATUS" -eq 0 ]; then
+		fail "$name" 'unverified not-required reason accepted'
+		return
+	fi
+	ok "$name"
+}
+case_phase_evidence
+[ "$failed" -eq 0 ] || exit 1
+
 case_reconcile_verified_publication
 case_reconcile_rejects_mismatched_evidence
 case_foreign_claim_stops_publication

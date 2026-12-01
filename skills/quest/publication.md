@@ -33,7 +33,24 @@ findings: <count>
 iterations: <count>
 security: <$detect-evil verdict or not triggered>
 delivered-head-sha: <full exact delivered PR head SHA>
+reviewed-head-sha: <full actual completed branch-review head SHA>
+forge-evidence: complete
+delivery-evidence: complete
+publication: publish-forge-review-v1
+scope-token: <exact claim/scope token>
 ```
+
+ADR 0093 extends the original six ordered fields with these five. Both SHAs must match;
+`reviewed-head-sha` comes from the completed review, never from a later `git rev-parse HEAD`.
+Require the actual mode-specific forge result, latest `forge-scope-token`, latest
+`branch-review-complete: <reviewed-head-sha>`, and latest
+`delivery-complete: <repo>#<pr> @ <delivered-head-sha>` in the private ledger. Missing, stale or
+malformed evidence parks before publication. The current scope boundary occurs exactly once;
+its forge result belongs between the previous boundary and that boundary, and current review
+and delivery rows occur after it. Resume reuses the existing boundary without appending one. A delivery repair that changes the head returns to
+review; it cannot backfill review evidence. The helper checks these records in both modes and
+checks the live PR head before its sole comment write. These are trusted-principal attestations,
+not cryptographic proof of agent execution; hand-written WORK:REVIEW is never a substitute.
 
 `verdict:` and `exit:` are two facts about the same run — the last `$trial-loop`
 run on the branch, the one `findings:` and `iterations:` already count.
@@ -55,7 +72,8 @@ all, a cycle ended for rescoping without new authority included, so there is no
 run that reaches this field with nothing to write.
 
 ADR 0053 is the authority for this field's values, amending ADR 0021, which
-remains the authority for the field set. A run's payload — the lists step 6 carries:
+remains the authority for the original field set; ADR 0093 appends the five evidence fields.
+A run's payload — the lists step 6 carries:
 deferrals with their owning paths or tracker issues, follow-up candidates, rejected findings,
 outstanding notes, and a budget stop's remaining-findings summary — stays out of
 the summary and out of every field: ADR 0028 sends it through the helper's payload

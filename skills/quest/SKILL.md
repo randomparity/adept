@@ -618,9 +618,25 @@ publication helper, or post a second `WORK:REVIEW` comment.
 Before step 9, re-resolve that PR and require its repository, number, head
 branch, base branch, and full `headRefOid` to equal the record's `repo`, `pr:`,
 branch, `BASE_BRANCH`, and `delivered-head-sha:`. A changed or missing PR parks.
+On verified resume, also select and validate the latest complete public WORK:REVIEW under the
+shared evidence rule. Its exact comment URL must equal `review-comment-url:` in this handoff,
+not merely identify the same scope/head. A different, invalid or unreadable latest record parks;
+an older private verification line never substitutes for the current public record.
 `publication-in-progress` remains parked for human reconciliation unless step 8 receives explicit
 authority for one recovery attempt and every recovery predicate passes. Only `build-complete`
 continues through review and shipping automatically.
+
+After validating the actual forge result, append and read back `forge-scope-token: <scope-token>`
+in its ledger only when installing the new handoff. This boundary occurs once per scope and
+follows that run's exact forge result, after any preceding scope boundary. On resume verify the
+existing boundary; never append it again. Current review/delivery attestations must follow it.
+The helper rejects inherited rows even when an older scope used the same PR and SHA; an existing
+or empty ledger alone proves no phase.
+
+A changed authored head after `publication-verified` parks the current scope, including when a
+required forge review was disposed. Never reconstruct that review or replay publication. The
+operator may authorize a distinct full quest with a fresh scope/claim and explicit existing-branch
+reuse; that run obtains fresh forge, branch-review and delivery evidence.
 
 There are three forge modes:
 
@@ -850,17 +866,24 @@ which arms ran. `$detect-evil` is a weaker instrument than the built-in
 `/security-review`, which only a human can invoke; `$return-to-town`'s hand-off
 is where a human is reliably present to run it.
 
+Before leaving review, record the actual full reviewed HEAD and append/read back
+`branch-review-complete: <full-reviewed-head-sha>` in the forge ledger only after this run's
+review and dispositions finish. Every authored candidate proposed for handoff needs exact-head
+coverage. Any later authored commit, including a documentation note fix, invalidates coverage
+for the new candidate: return to review before publication. Never update the record merely
+because delivery or guardrails passed. The existing bounded base-refresh path alone may inherit
+coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
+
 ## 7. Simplify
 
 Run `$dispel` on the branch diff. If it makes an edit, use the checks `$dispel`
 ran for that edit and commit it; if it makes no edit, add no check run or empty
 commit. The assembled-branch integration and final-candidate checks remain
 obligations, not reasons to repeat them solely for this step.
-Quality only -- do not reopen settled design decisions. Step 6 reviewed the
-pre-simplify code, so if simplification changed behavior (anything beyond a
-pure rename or format), re-run `$trial-loop` -- or at minimum `$gauntlet` --
-on the simplified diff before shipping; guardrails only catch what the tests
-already assert.
+Quality only -- do not reopen settled design decisions. If simplification creates any authored
+commit, return to step 6 for exact-head review before shipping, including a pure rename or format.
+The completed review must cover the candidate being published; guardrails alone do not advance
+its recorded reviewed SHA.
 
 ## 8. Ship It
 

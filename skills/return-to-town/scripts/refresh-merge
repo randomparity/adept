@@ -110,41 +110,8 @@ private_context() {
 	[ "$(wc -c <"$context")" -le 262144 ] || finish 1 'context exceeds size bound'
 }
 validate_packet() {
-	jq -e '
-	def keys_are($ks): type=="object" and (keys==($ks|sort));
-	def sha: type=="string" and test("^[0-9a-f]{40}$");
-	def text: type=="string" and length>0;
-	def path: text and (startswith("/")|not) and (split("/")|all(.!="" and .!="." and .!="..")) and (startswith("-")|not);
-	def argv: type=="array" and length>0 and all(text);
-	def semver: type=="string" and test("^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$");
-	keys_are(["format","repo","issue","pr","branch","base","worktree","approved_head","authority","assignments","merge_method","regenerate","generated_paths","verification","deadline_seconds","state"])
-	and .format=="refresh-merge-v1"
-	and (.repo|type=="string" and test("^[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$"))
-	and ([.issue,.pr]|all(type=="number" and .==floor and .>0 and .<=2147483647))
-	and ([.branch,.base,.worktree]|all(text)) and (.approved_head|sha)
-	and (.authority|keys_are(["role","merge_grant","ownership","scope_check","assignment_check"]) and (.role=="campaign-root" or .role=="direct-human") and all(.[];text))
-	and (.merge_method=="merge" or .merge_method=="rebase")
-	and (.regenerate|type=="array" and length<=20 and all(argv))
-	and (.generated_paths|type=="array" and length<=500 and all(path) and length==(unique|length))
-	and (.verification|keys_are(["mode","argv","hook_path","hook_blob"]) and
-	 (if .mode=="command" then (.argv|argv) and .hook_path=="" and .hook_blob==""
-	 elif .mode=="push-hook" then .argv==[] and (.hook_path|text) and (.hook_blob|sha) else false end))
-	and (.deadline_seconds|type=="number" and .==floor and .>0 and .<=86400)
-	and (.assignments|keys_are(["numbered","versions"]) and
-	 (.numbered|type=="array" and length<=100 and all(keys_are(["path","value","directory","separator","suffix"]) and (.path|path) and (.directory|path) and (.value|type=="string" and test("^[0-9]{1,18}$")) and (.separator=="-" or .separator=="_") and (.suffix|type=="string" and test("^\\.[A-Za-z0-9]+$")))) and
-	 (.versions|type=="array" and length<=100 and all(keys_are(["path","value"]) and (.path|path) and (.value|semver))))
-	and (.state|keys_are(["phase","head","failures","observations","lineage","handshake_url"]) and
-	 (.phase|IN("ready","refresh-pending","push-pending","pushed","derive-pending","approved","merge-pending","merged")) and (.head|sha) and
-	 (.failures|type=="array" and length<=3 and all(sha) and length==(unique|length)) and
-	 (.observations|type=="array" and length<=500 and all(keys_are(["head","base","exit"]) and (.head|sha) and (.base|sha) and (.exit|type=="number" and .==floor and .>=0 and .<=255))) and
-	 (.lineage|type=="array" and length<=2 and all(keys_are(["from","base","to"]) and ([.from,.base,.to]|all(sha)))) and
-	 (.handshake_url|type=="string"))
-	and ([..|strings]|all(test("[\\x00-\\x1f\\x7f]")|not))
-	and (.state as $s|($s.failures|sort)==([$s.observations[]|select(.exit==1)|.head]|unique))
-	and ((reduce .state.lineage[] as $link ({head:.approved_head,ok:true}; .ok=(.ok and .head==$link.from) | .head=$link.to)) as $chain|$chain.ok and $chain.head==.state.head)
-	and (.state as $s|all($s.lineage[];.from as $h|$s.failures|index($h)!=null))
-	and (.state as $s|all($s.lineage[];. as $l|any($s.observations[];.head==$l.from and .base==$l.base and .exit==1)))
-	' "$scratch/packet" >/dev/null || finish 1 'invalid or inconsistent recovery context'
+	jq -e -L "$SCRIPT_DIR" 'include "refresh-context"; refresh_context' "$scratch/packet" >/dev/null ||
+		finish 1 'invalid or inconsistent recovery context'
 }
 save_state() { # jq filter followed by jq arguments
 	local filter=$1
@@ -165,6 +132,23 @@ save_state() { # jq filter followed by jq arguments
 	cmp -s "$context" "$scratch/next" || finish 4 'state readback differs'
 	cp "$scratch/next" "$scratch/packet" || finish 4 'cannot retain checked state'
 }
+evidence_fail() { finish 1 "$1"; }
+evidence_fault() { finish 4 "$1"; }
+evidence_command() {
+	local bound=$1
+	shift
+	read_call "$bound" "$@"
+	evidence_capture="$scratch/out"
+}
+evidence_read() {
+	local bound=$1
+	shift
+	evidence_command "$bound" gh "$@"
+}
+# shellcheck source=SCRIPTDIR/../../quest-log/assets/review-evidence.sh
+. "$ROOT/skills/quest-log/assets/review-evidence.sh"
+evidence_directory=$scratch
+
 private_context
 cp "$context" "$scratch/packet"
 validate_packet
@@ -179,6 +163,7 @@ for ref in "$branch" "$base"; do git check-ref-format --branch "$ref" >"$scratch
 variables=$(git rev-parse --local-env-vars) || finish 4 'cannot read git selectors'
 [ -n "$variables" ] || finish 4 'git returned no selector inventory'
 while IFS= read -r variable; do [ -z "$variable" ] || unset "$variable"; done <<<"$variables"
+export GIT_NO_REPLACE_OBJECTS=1
 checkout=$(git rev-parse --show-toplevel) || finish 1 'current checkout unavailable'
 [ "$(CDPATH='' cd -P -- "$checkout" && pwd)" = "$(jq -r .worktree "$scratch/packet")" ] || finish 1 'current physical worktree does not match ownership'
 [ "$(git symbolic-ref --quiet --short HEAD)" = "$branch" ] || finish 1 'worktree branch does not match context'
@@ -218,6 +203,7 @@ case $phase in
 	finish 1 'interrupted action or terminal mismatch; operator reconciliation required'
 	;;
 esac
+review_evidence_physical_objects
 [ "$(jq '.state.failures|length' "$scratch/packet")" -lt 3 ] || finish 1 'third proven base failure; operator resolution required'
 verify_claim
 parity() {
@@ -235,14 +221,26 @@ parity() {
 }
 comments() {
 	# One120s bound covers the entire paginated invocation, not each page.
-	read_call 120 gh api --hostname github.com "repos/$repo/issues/$issue/comments?per_page=100" --paginate --slurp
-	jq -e 'type=="array" and all(type=="array") and (flatten|length)<500 and (flatten|all((.id|type)=="number" and (.body|type)=="string" and (.user.login|type)=="string"))' "$scratch/out" >/dev/null || finish 4 'comments are incomplete or malformed'
-	jq 'flatten' "$scratch/out" >"$scratch/comments" || finish 4 'cannot retain comments'
+	review_evidence_comments "$repo" "$issue"
+	jq -e -L "$ROOT/skills/quest-log/assets" 'include "review-evidence"; quest_comments' \
+		"$evidence_capture" >"$scratch/comments" || finish 4 'comments are incomplete or malformed'
 }
 handshake() { # original or current; original authority must always exist.
 	local sha=$1 author author_path expected permission
 	jq --arg sha "$sha" --arg pr "$pr" \
 		'[.[]|select(.body|test("(?m)^<!-- WORK:TRAJECTORY -->$") and test("(?m)^<!-- TRAJECTORY:COMPLETE -->$") and test("(?m)^MERGE-READY: #"+$pr+" @ "+$sha+"$"))]|last' "$scratch/comments" >"$scratch/handshake"
+	review_evidence_check "$repo" "$pr" "$claim_token" "$approved" "$(jq -r .author.login "$scratch/pr")"
+	jq -e --arg url "$review_evidence_url" --arg token "$claim_token" '
+	 .body|split("\n") as $l|
+	 ([$l[]|select(startswith("review-comment-url:"))]==["review-comment-url: "+$url]) and
+	 ([$l[]|select(startswith("scope-token:"))]==["scope-token: "+$token])' "$scratch/handshake" >/dev/null ||
+		finish 1 'handshake phase evidence binding differs'
+	if [ "$sha" != "$approved" ]; then
+		review_evidence_lineage "$scratch/packet"
+		jq -r '.state.lineage[]|"review-refresh: \(.from) \(.base) \(.to)"' "$scratch/packet" >"$scratch/expected-links"
+		jq -r '.body|split("\n")[]|select(startswith("review-refresh:"))' "$scratch/handshake" >"$scratch/actual-links"
+		cmp -s "$scratch/expected-links" "$scratch/actual-links" || finish 1 'derivative review lineage differs'
+	fi
 	author=$(jq -r '.user.login // empty' "$scratch/handshake")
 	[[ $author =~ ^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$ ]] || finish 1 'matching complete authorized handshake missing'
 	expected=$(jq -r .author.login "$scratch/pr")
@@ -394,13 +392,15 @@ verify_hook() {
 	[ "$(git hash-object -- "$effective")" = "$(jq -r .verification.hook_blob "$scratch/packet")" ] || finish 1 'managed hook content changed'
 }
 refresh() {
-	local from=$head count index=0 path rc=0
+	local from=$head count index=0 path rc=0 merge_head
 	comments
 	handshake "$approved"
 	verify_claim
 	verify_hook
 	save_state '.state.phase="refresh-pending"'
 	run "$deadline" git merge --no-edit "$base_tip" || finish 1 'base refresh failed; retain worktree and reconcile'
+	merge_head=$(git rev-parse HEAD) || finish 4 'cannot capture clean merge identity'
+	review_evidence_clean_merge "$from" "$base_tip" "$merge_head"
 	count=$(jq '.regenerate|length' "$scratch/packet")
 	while [ "$index" -lt "$count" ]; do
 		execute_argv ".regenerate[$index]"
@@ -416,7 +416,15 @@ refresh() {
 	case $rc in 0) ;; 1) run "$deadline" git commit -m 'chore: regenerate after base refresh' || finish 1 'generated artifact commit failed' ;; *) finish 4 'cannot inspect staged changes' ;; esac
 	head=$(git rev-parse HEAD) || finish 4 'cannot read refreshed head'
 	[ "$head" != "$from" ] || finish 1 'refresh did not produce a new head'
+	[ "$head" = "$merge_head" ] || finish 1 'authored regeneration needs fresh review'
+	[ "$(git rev-list --parents -n 1 "$head")" = "$head $from $base_tip" ] ||
+		finish 1 'authored regeneration needs fresh review'
 	if [ "$(jq -r .verification.mode "$scratch/packet")" = command ]; then execute_argv .verification.argv; fi
+	[ "$(git rev-parse HEAD)" = "$merge_head" ] || finish 1 'verification changed the reviewed merge identity'
+	[ "$(git symbolic-ref --short HEAD)" = "$branch" ] || finish 1 'verification changed the approved branch'
+	git status --porcelain --untracked-files=all >"$scratch/status" || finish 4 'cannot inspect verified worktree'
+	[ ! -s "$scratch/status" ] || finish 1 'verification left authored changes'
+	review_evidence_clean_merge "$from" "$base_tip" "$head"
 	verify_hook
 	# shellcheck disable=SC2016 # Variables are jq arguments, not shell expansions.
 	save_state '.state.head=$to | .state.lineage += [{from:$from,base:$base,to:$to}] | .state.phase="push-pending" | .state.handshake_url=""' --arg from "$from" --arg base "$base_tip" --arg to "$head"
@@ -433,11 +441,14 @@ derive() {
 	[ "$head" != "$approved" ] || return 0
 	[ "$(jq -r .state.phase "$scratch/packet")" != approved ] || return 0
 	printf 'Derivative handoff for PR #%s after a bounded base refresh.\nOriginal author-approved head: %s\nCurrent refreshed head: %s\nExact-head checks and the captured base passed.\n' "$pr" "$approved" "$head" >"$scratch/notes"
-	run 120 bash "$PUBLISH" --preflight --claim-token "$claim_token" "$repo" "$issue" "$pr" "$scratch/notes" || finish 1 'derivative preflight refused'
+	run "$deadline" bash "$PUBLISH" --preflight --refresh-context "$context" --claim-token "$claim_token" \
+		"$repo" "$issue" "$pr" "$scratch/notes" || finish 1 'derivative preflight refused'
 	verify_claim
 	save_state '.state.phase="derive-pending"'
 	mutation_readback=yes
-	run 120 bash "$PUBLISH" --claim-token "$claim_token" "$repo" "$issue" "$pr" "$scratch/notes" || finish 5 'derivative publication unverified; reconcile pending action'
+	run "$deadline" bash "$PUBLISH" --refresh-context "$context" --claim-token "$claim_token" \
+		"$repo" "$issue" "$pr" "$scratch/notes" ||
+		finish 5 'derivative publication unverified; reconcile pending action'
 	url=$(cat "$scratch/out")
 	[[ $url =~ ^https://github.com/[^/]+/[^/]+/issues/[0-9]+#issuecomment-[0-9]+$ ]] || finish 5 'derivative publication URL unverified'
 	case $url in "https://github.com/$repo/issues/$issue#issuecomment-"*) ;; *) finish 5 'derivative publication destination differs' ;; esac

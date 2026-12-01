@@ -124,6 +124,12 @@ this file. And a bare `/tmp` is world-writable on a shared host: the narrative i
 after two network round trips, so a file another local user can replace is a file whose
 published bytes are not the bytes that were checked. `mktemp -d` is 0700 and costs one word.
 
+Before either handshake publication or a verified-publication resume, require the latest
+complete helper-published WORK:REVIEW for this exact scope and authored head. The helper validates
+its summary, PR comment identity and PR-author/write authority; missing, stale, malformed,
+untrusted or unreadable evidence holds. A green PR alone cannot replace forge/delivery evidence
+or review coverage. Any authored note fix after review requires a new pass before handoff.
+
 **The helper owns the annotation, and you own only the narrative.** `publish-handoff` writes
 the opening marker, the closing sentinel, and the `MERGE-READY` handshake line itself; your
 notes file must contain none of the three, and it is refused if it does. It reads the head SHA
@@ -143,6 +149,18 @@ absolute directory before invoking a helper; it is never the target repository.
 "<plugin root>/skills/return-to-town/scripts/publish-handoff" --claim-token <scope-token> <owner/name> <issue> <PR> <notes-file>
 ```
 
+Only the established bounded refresh caller may additionally pass `--refresh-context PATH`
+between `--preflight` (when present) and `--claim-token`. This consumes its existing private
+`refresh-merge-v1` packet: current bound destination/worktree/head, active pushed or derive-pending
+phase, continuous at-most-two exact two-parent base merges with independently proved clean trees
+using `git merge-tree --write-tree` with replacement refs disabled (unavailable, conflicted,
+grafted or shallow proof holds), and original authorized review-bound
+handshake. The helper derives public `review-refresh: FROM BASE TO` lines from that packet.
+Narrative cannot supply those lines, `scope-token`, or `review-comment-url`; the helper owns them.
+Authored regeneration or ambiguous lineage requires a hold and operator reconciliation, with
+fresh full-quest evidence under a newly authorized scope rather than replaying disposed inputs.
+This input grants no refresh or merge authority. Ordinary exact-head publication needs no packet.
+
 Both modes require the caller's exact claim/scope token for this issue; never acquire
 or recover a claim here. Preflight retains bounded read-only discovery/full composition
 and performs no claim verification or write. Normal publication verifies through the
@@ -160,8 +178,8 @@ repository-relative path would resolve at neither.
 Exit 0 succeeds, 1 means a condition failed, 2 means the helper could not run. A nonzero exit
 holds both paths and never authorizes a merge. Re-run it once — unless the exit names an exceeded network bound, which has its own rule below —
 rather than diagnosing the block by hand. **If the identical condition fails a second time the failure is deterministic** — stop
-re-running and inspect the issue. If a complete block is there, the hand-off is published: proceed
-from it. If there is none, nothing was posted: report the failure and stop. A nonzero exit does not
+re-running and inspect the issue. A complete block proceeds only after the current phase-evidence
+and exact review-binding checks below pass. If there is none, nothing was posted: report the failure and stop. A nonzero exit does not
 by itself mean nothing was posted; some conditions are checked after the comment is created, so an
 unbounded retry appends one more public comment per pass while the merge stays held. The named
 instance is a stored comment differing byte-for-byte from the composed body while every gate
@@ -169,15 +187,22 @@ condition still holds on it: a usable block is already on the issue. It is the e
 whole set — and the exits checked *before* the write are why the instruction above is to inspect
 first rather than to proceed.
 
+Every retry or existing-block recovery below retains the current phase-evidence gate. Proceed
+from an existing issue handshake only after revalidating the latest complete trusted PR review,
+its exact scope/head and review-comment-url binding to that handshake (and quest's stored URL on
+verified resume). A complete older trajectory alone never overrides a failed evidence check.
+Missing, malformed, stale, untrusted or unreadable current evidence holds both paths; do not
+report MERGE-READY merely because an earlier comment contains its line.
+
 Every network call it makes is bounded per
 [network bounds](../../references/network-bounds.md), and a call that exceeds its bound exits 2
 naming itself. **A timeout on its own is never the reason to re-run.** The instruction above covers
 conditions the helper checked and found false; a timeout checked nothing, so what you do next comes
-from which call the diagnostic names, not from the exit status. The three calls before the write
+from which call the diagnostic names, not from the exit status. Calls before the write
 say nothing was posted — re-run once. The write says it may or may not have landed, and the
 readback names a comment it created but could not verify: for those two, inspect the issue first.
-If a complete block is there the hand-off is published, so proceed from it; if there is none,
-re-run once.
+If a complete block exists, verify the current phase evidence and its exact review binding before
+proceeding. If there is none, re-run once.
 
 ## Default: hand off, do not self-merge
 

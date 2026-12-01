@@ -29,9 +29,8 @@ set -euo pipefail
 MARKER='<!-- WORK:TRAJECTORY -->'
 SENTINEL='<!-- TRAJECTORY:COMPLETE -->'
 MAX_NOTES_BYTES=8192
-# Each of the five network calls below issues exactly one request, so each takes
-# the 30-second bound in references/network-bounds.md. Not a deadline: the poll
-# loop's own overhead accumulates and a 30-second bound fires at roughly 32.
+# Single-request calls use 30 seconds; paginated evidence reads use 120 seconds
+# under references/network-bounds.md. Poll-loop overhead adds a short grace interval.
 NETWORK_BOUND_SECONDS=30
 
 SCRIPT_DIR=${BASH_SOURCE[0]%/*}
@@ -47,6 +46,11 @@ SCRIPT_DIR=${BASH_SOURCE[0]%/*}
 SCRIPT_DIR=$(CDPATH='' cd -P -- "$SCRIPT_DIR" && pwd)
 ROOT=$(CDPATH='' cd -P -- "$SCRIPT_DIR/../../.." && pwd)
 
+refresh_context=''
+pr_author=''
+pr_branch=''
+pr_base=''
+review_evidence_url=''
 claim_token=''
 claim_issue=''
 operation=publish
@@ -113,13 +117,17 @@ cleanup() {
 trap cleanup EXIT
 
 require_commands() {
-	local required
+	local required asset
 	# rg is here because check-public-safety.sh needs it and exits 2 without it.
 	# Refusing at this preflight names the missing binary; letting it through
 	# reaches that gate's fault status instead, which says nothing useful.
-	for required in bash gh jq git grep rg iconv od awk wc tail cat tr mktemp rm sleep; do
+	for required in bash gh jq git grep rg iconv od awk wc tail cat tr mktemp rm sleep stat cmp cp chmod; do
 		command -v "$required" >/dev/null 2>&1 ||
 			fault "required command is unavailable: $required"
+	done
+	for asset in "$ROOT/skills/quest-log/assets/review-evidence.sh" \
+		"$ROOT/skills/quest-log/assets/review-evidence.jq" "$SCRIPT_DIR/refresh-context.jq"; do
+		[ -r "$asset" ] || fault 'bundled review evidence asset missing; repair installed plugin'
 	done
 	[ -x "$ROOT/skills/quest-log/assets/tracker.sh" ] ||
 		fault 'bundled tracker is unavailable; repair the installed plugin'
@@ -132,6 +140,12 @@ validate_arguments() {
 		operation=preflight
 		shift
 	fi
+	if [ "${1-}" = --refresh-context ]; then
+		[ "$#" -ge 2 ] || fault 'refresh context path missing'
+		[ -n "$2" ] || fail 'refresh context path missing'
+		refresh_context=$2
+		shift 2
+	fi
 	[ "${1-}" = --claim-token ] && [ "$#" -ge 2 ] ||
 		fault 'usage: required --claim-token TOKEN'
 	claim_token=$2
@@ -140,7 +154,7 @@ validate_arguments() {
 		fail 'invalid issue claim token'
 	claim_issue=${BASH_REMATCH[1]}
 	[ "$#" -eq 4 ] ||
-		fault 'usage: publish-handoff [--preflight] --claim-token TOKEN REPO ISSUE PR NOTES'
+		fault 'usage: publish-handoff [--preflight] [--refresh-context PATH] --claim-token TOKEN REPO ISSUE PR NOTES'
 	repo=$1
 	issue=$2
 	pr=$3
@@ -333,6 +347,13 @@ validate_notes() {
 			fail "hand-off notes already carry the whole line $marker; this script writes both markers"
 		fi
 	done
+	scan_status=0
+	grep -qE '^(review-comment-url|review-refresh|scope-token):' "$notes" || scan_status=$?
+	case $scan_status in
+	0) fail 'hand-off notes contain helper-owned evidence fields' ;;
+	1) ;;
+	*) fault 'cannot scan helper-owned evidence fields' ;;
+	esac
 	# Substring, not an anchored line. The defect this closes wrote the
 	# handshake inside backticks, which no line-anchored pattern sees, and the
 	# narrative has no legitimate reason to contain the token at all.
@@ -439,13 +460,15 @@ resolve_destination() {
 resolve_head() {
 	local number state head_branch head_ref_oid cross pr_out ls_output line_count rc=0
 	bounded_network_call pr-view gh pr view "$pr" --repo "github.com/$repo" \
-		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences ||
+		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,author,baseRefName ||
 		rc=$?
 	[ "$rc" -ne 124 ] ||
 		timed_out "reading pull request $repo#$pr" 'nothing was posted'
 	[ "$rc" -eq 0 ] ||
 		fault "the pull request could not be read: $repo#$pr"
 	pr_out=$call_out
+	pr_author=$(jq -er .author.login "$pr_out") || fault 'PR author unavailable'
+	pr_base=$(jq -er .baseRefName "$pr_out") || fault 'PR base unavailable'
 	# Read here because this is the call that already exists; consumed by
 	# resolve_destination, which runs next. One number per line, empty when the
 	# pull request body carries no Closes trailer.
@@ -508,7 +531,70 @@ resolve_head() {
 		fail "origin reported a head that is not a 40-character lowercase SHA: $head_sha"
 	[ "$head_sha" = "$head_ref_oid" ] ||
 		fail "the branch moved: origin has $head_sha for refs/heads/$head_branch but the pull request reports $head_ref_oid; re-run once the branch settles"
+	pr_branch=$head_branch
 	handshake="MERGE-READY: #$pr @ $head_sha"
+}
+
+evidence_fail() { fail "$1"; }
+evidence_fault() { fault "$1"; }
+evidence_command() {
+	local bound=$1 rc=0
+	local NETWORK_BOUND_SECONDS=$bound
+	shift
+	bounded_network_call review-evidence "$@" || rc=$?
+	[ "$rc" -ne 124 ] || timed_out 'reading review evidence' 'nothing was posted'
+	[ "$rc" -eq 0 ] || fault "review evidence read failed within ${bound}s bound"
+	evidence_capture=$call_out
+}
+evidence_read() {
+	local bound=$1
+	shift
+	evidence_command "$bound" gh "$@"
+}
+
+prepare_review_evidence() {
+	local covered=$head_sha parent physical mode path checkout local_head local_branch
+	local packet="$workspace/refresh-packet"
+	evidence_directory=$workspace
+	if [ -n "$refresh_context" ]; then
+		case $refresh_context in /*) ;; *) fail 'refresh context must be an absolute private path' ;; esac
+		[ -f "$refresh_context" ] && [ ! -L "$refresh_context" ] || fail 'refresh context is not a regular file'
+		parent=${refresh_context%/*}
+		physical=$(CDPATH='' cd -P -- "$parent" && pwd) || fault 'cannot resolve refresh context parent'
+		[ "$parent" = "$physical" ] && [ ! -L "$parent" ] || fail 'refresh context parent must be physical'
+		for path in "$parent" "$refresh_context"; do
+			mode=$(stat -f %Lp "$path" 2>/dev/null) || mode=$(stat -c %a "$path") || fault 'cannot read context privacy'
+			if [ "$path" = "$parent" ]; then
+				[ "$mode" = 700 ] || fail 'context parent is not private'
+			else [ "$mode" = 600 ] || fail 'refresh context is not private'; fi
+		done
+		[ "$(wc -c <"$refresh_context")" -le 262144 ] || fail 'refresh context exceeds size bound'
+		cp "$refresh_context" "$packet" || fault 'cannot capture refresh context'
+		jq -e -L "$SCRIPT_DIR" 'include "refresh-context"; refresh_context' "$packet" >/dev/null ||
+			fail 'invalid refresh context'
+		review_evidence_physical_objects
+		checkout=$(git rev-parse --show-toplevel) || fault 'cannot read refresh worktree root'
+		physical=$(CDPATH='' cd -P -- "$checkout" && pwd) || fault 'cannot resolve refresh worktree root'
+		local_head=$(git rev-parse HEAD) || fault 'cannot read refresh local head'
+		local_branch=$(git symbolic-ref --quiet --short HEAD) || fault 'cannot read refresh local branch'
+		jq -e --arg repo "$repo" --argjson issue "$issue" --argjson pr "$pr" --arg head "$head_sha" \
+			--arg work "$physical" --arg branch "$local_branch" --arg pr_branch "$pr_branch" \
+			--arg local_head "$local_head" --arg base "$pr_base" \
+			'.repo==$repo and .issue==$issue and .pr==$pr and .worktree==$work and
+			 .branch==$branch and .branch==$pr_branch and .base==$base and $local_head==$head and
+			 .state.head==$head and (.state.phase|IN("pushed","derive-pending")) and (.state.lineage|length)>0' \
+			"$packet" >/dev/null || fail 'refresh context destination, ownership or phase differs'
+		covered=$(jq -r .approved_head "$packet") || fault 'cannot read original head'
+		review_evidence_lineage "$packet"
+	fi
+	review_evidence_check "$repo" "$pr" "$claim_token" "$covered" "$pr_author"
+	if [ -n "$refresh_context" ]; then
+		review_evidence_comments "$repo" "$issue"
+		jq -e -L "$ROOT/skills/quest-log/assets" 'include "review-evidence"; quest_comments' \
+			"$evidence_capture" >"$workspace/original-comments" || fault 'incomplete original handshake collection'
+		review_evidence_original "$workspace/original-comments" "$covered" "$pr_author"
+		cmp -s "$refresh_context" "$packet" || fail 'refresh context changed during verification'
+	fi
 }
 
 compose_body() {
@@ -523,6 +609,12 @@ compose_body() {
 		fault "the hand-off notes could not be read: $notes"
 	if [ -n "$last_byte" ]; then
 		printf '\n' >>"$body" || fault 'the hand-off body could not be composed'
+	fi
+	printf 'scope-token: %s\nreview-comment-url: %s\n' "$claim_token" "$review_evidence_url" >>"$body" ||
+		fault 'cannot compose evidence binding'
+	if [ -n "$refresh_context" ]; then
+		jq -r '.state.lineage[]|"review-refresh: \(.from) \(.base) \(.to)"' \
+			"$workspace/refresh-packet" >>"$body" || fault 'cannot compose review lineage'
 	fi
 	# The blank line is for the reader, not the gate: without it the handshake
 	# is absorbed into the narrative's last rendered paragraph, while still
@@ -636,13 +728,9 @@ assert_gate_conditions() { # path label
 
 assert_stored_body() {
 	assert_gate_conditions "$stored" 'the stored hand-off comment'
-	# Reaching here means all four gate conditions hold on GitHub's copy, so a
-	# gate-valid block IS on the issue. A difference now is a storage or
-	# transport normalization, not a broken hand-off -- and re-running would
-	# reproduce it forever while appending another complete block, so the
-	# message says to verify rather than retry.
+	# Markers and SHA alone do not prove the phase bindings survived storage.
 	jq -e --rawfile expected "$body" '.body == $expected' "$response_file" >/dev/null ||
-		fail 'the stored hand-off comment differs byte-for-byte from the body this script composed, though every gate condition holds on it; a usable block is on the issue -- inspect it and proceed rather than re-running'
+		fail 'stored hand-off differs from checked body; inspect it and revalidate all phase-evidence bindings before proceeding'
 }
 
 validate_arguments "$@"
@@ -651,6 +739,9 @@ make_workspace
 validate_notes
 resolve_head
 resolve_destination
+# shellcheck source=SCRIPTDIR/../../quest-log/assets/review-evidence.sh
+. "$ROOT/skills/quest-log/assets/review-evidence.sh"
+prepare_review_evidence
 compose_body
 if [ "$operation" = preflight ]; then
 	printf 'preflight-ok\n'
