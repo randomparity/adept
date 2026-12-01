@@ -3,9 +3,10 @@ set -euo pipefail
 
 # Behaviour suite for scripts/setup.sh.
 #
-# Every case runs the script in --dry-run against a hermetic PATH holding only
-# stub executables, so the suite decides what this host appears to be and what
-# is already installed, and installs nothing. A dry run leaves the shell's
+# Every case runs against a hermetic PATH holding only stub executables, so the
+# suite decides what this host appears to be and what is already installed.
+# Non-dry runs use a fake uv that writes only inside the fixture HOME.
+# A dry run leaves the shell's
 # builtins for everything except `uname` and the `cat` in usage(), which is why
 # a stub directory alone is a complete PATH.
 #
@@ -19,10 +20,11 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$script_dir/test-fixture-helpers.sh"
 
 fixture_init setup-test
+unset -f shfmt # fixture PATH stubs must not inherit a caller's shell function
 
 setup=$script_dir/setup.sh
-home=$SCRATCH/home
-mkdir -p "$home"
+setup_home=$SCRATCH/home
+mkdir -p "$setup_home"
 
 write_stub() { # dir name body
 	local path=$1/$2
@@ -58,6 +60,7 @@ stub_all_required() { # dir [zizmor-version-line]
 	for tool in git rg shellcheck shfmt jq zsh actionlint prek claude; do
 		stub_tool "$dir" "$tool"
 	done
+	stub_tool "$dir" shfmt '3.14.1'
 	stub_tool "$dir" zizmor "${2:-zizmor 1.29.0}"
 }
 
@@ -67,7 +70,7 @@ run_setup() { # stub-dir argument...
 	local dir=$1
 	shift
 	RUN_STATUS=0
-	RUN_OUTPUT=$(PATH="$dir" HOME="$home" "$setup" "$@" 2>&1) || RUN_STATUS=$?
+	RUN_OUTPUT=$(PATH="$dir" HOME="$setup_home" "$setup" "$@" 2>&1) || RUN_STATUS=$?
 }
 
 assert_status() { # name expected
@@ -119,18 +122,18 @@ assert_contains 'Linux without a manager' 'no supported package manager found'
 
 # --- macOS routing ----------------------------------------------------------
 
-# Homebrew carries every tool but the three with no bottle here, so the macOS
-# plan is one `brew install` plus the pinned zizmor and the npm-only CLI.
+# The pinned tools use uv even when Homebrew carries a floating package.
 brew_stubs=$(new_stubs brew Darwin)
 stub_tool "$brew_stubs" brew
 run_setup "$brew_stubs" --dry-run
 assert_status 'macOS plan' 0
 assert_contains 'macOS plan' 'platform macos; package manager brew'
 assert_contains 'macOS plan' 'would run: brew install'
-for package in git ripgrep shellcheck shfmt jq zsh actionlint prek; do
+for package in git ripgrep shellcheck jq zsh actionlint prek; do
 	assert_contains 'macOS plan' " $package"
 done
 assert_contains 'macOS plan' 'would run: uv tool install --force zizmor==1.29.0'
+assert_contains 'macOS plan' 'would run: uv tool install --force shfmt-py==4.2.0'
 assert_contains 'macOS plan' 'would run: npm install -g @anthropic-ai/claude-code'
 # Homebrew has an actionlint bottle and a prek bottle, so neither takes an
 # upstream channel here.
@@ -158,6 +161,7 @@ assert_lacks 'apt plan' 'ShellCheck'
 assert_contains 'apt plan' 'https://astral.sh/uv/install.sh'
 assert_contains 'apt plan' 'would run: uv tool install prek'
 assert_contains 'apt plan' 'would run: uv tool install --force zizmor==1.29.0'
+assert_contains 'apt plan' 'would run: uv tool install --force shfmt-py==4.2.0'
 assert_contains 'apt plan' 'download-actionlint.bash'
 assert_contains 'apt plan' 'would run: npm install -g --prefix'
 
@@ -182,6 +186,7 @@ assert_contains 'dnf plan' 'would run: sudo dnf install -y'
 # Fedora's package is capitalised, and installing 'shellcheck' there fails.
 assert_contains 'dnf plan' ' ShellCheck'
 assert_contains 'dnf plan' 'download-actionlint.bash'
+assert_contains 'dnf plan' 'would run: uv tool install --force shfmt-py==4.2.0'
 
 pacman_stubs=$(new_stubs pacman Linux)
 stub_tool "$pacman_stubs" pacman
@@ -193,6 +198,7 @@ assert_contains 'pacman plan' 'would run: sudo pacman -S --needed --noconfirm'
 # the download script.
 assert_contains 'pacman plan' ' actionlint'
 assert_lacks 'pacman plan' 'download-actionlint.bash'
+assert_contains 'pacman plan' 'would run: uv tool install --force shfmt-py==4.2.0'
 
 # A manager needing root with no way to get it stops before the first install
 # rather than failing partway through one. Meaningless when the suite is already
@@ -217,7 +223,13 @@ assert_contains 'nothing to do' 'dry run: nothing was installed'
 assert_contains 'nothing to do' 'present  jq'
 assert_lacks 'nothing to do' 'would run:'
 
-# zizmor is the one tool whose mere presence is not enough: scripts/run-zizmor.sh
+RUN_STATUS=0
+RUN_OUTPUT=$(cd "$script_dir" && PATH="$present_stubs" HOME="$setup_home" \
+	"$BASH" setup.sh --dry-run 2>&1) || RUN_STATUS=$?
+assert_status 'basename invocation' 0
+assert_lacks 'basename invocation' 'would run:'
+
+# zizmor's mere presence is not enough: scripts/run-zizmor.sh
 # admits exactly one version and exits 1 on every other, so a wrong one is
 # reinstalled rather than left alone.
 stale_stubs=$(new_stubs stale Darwin)
@@ -232,6 +244,71 @@ assert_contains 'stale zizmor' 'would run: uv tool install --force zizmor==1.29.
 assert_contains 'stale zizmor' 'would run: brew install uv'
 assert_lacks 'stale zizmor' ' ripgrep'
 assert_lacks 'stale zizmor' 'npm install'
+
+for version in '3.14.1' 'v3.14.1' '3.15.0' '3.13.0'; do
+	version_stubs=$(new_stubs "shfmt-$version" Darwin)
+	stub_tool "$version_stubs" brew
+	stub_all_required "$version_stubs"
+	stub_tool "$version_stubs" shfmt "$version"
+	run_setup "$version_stubs" --dry-run
+	assert_status "shfmt $version" 0
+	case $version in
+	3.14.1 | v3.14.1) assert_lacks "$version" 'would run:' ;;
+	*) assert_contains "$version" 'uv tool install --force shfmt-py==4.2.0' ;;
+	esac
+done
+write_stub "$version_stubs" shfmt 'exit 42'
+run_setup "$version_stubs" --dry-run
+assert_status 'failed shfmt probe' 0
+assert_contains 'failed shfmt probe' 'uv tool install --force shfmt-py==4.2.0'
+
+# An exact caller install wins over stale tools outside its PATH.
+mkdir -p "$setup_home/.local/bin"
+stub_tool "$setup_home/.local/bin" shfmt '3.15.0'
+run_setup "$present_stubs" --dry-run
+assert_status 'stale off-PATH local' 0
+assert_lacks 'stale off-PATH local' 'would run:'
+run_setup "$present_stubs"
+assert_status 'exact caller survives final check' 0
+assert_lacks 'exact caller survives final check' 'running:'
+
+setup_home=$SCRATCH/repair-home
+repair_stubs=$(new_stubs repair Darwin)
+stub_tool "$repair_stubs" brew
+stub_all_required "$repair_stubs"
+stub_tool "$repair_stubs" shfmt '3.15.0'
+cat >"$repair_stubs/uv" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+case $* in
+'tool install --force shfmt-py==4.2.0') ;;
+*) exit 92 ;;
+esac
+case ${SETUP_UV_MODE:-install} in
+fail) exit 41 ;;
+noop) exit 0 ;;
+esac
+/bin/mkdir -p "$HOME/.local/bin"
+printf '#!/usr/bin/env bash\nprintf "v3.14.1\\n"\n' >"$HOME/.local/bin/shfmt"
+/bin/chmod +x "$HOME/.local/bin/shfmt"
+STUB
+chmod +x "$repair_stubs/uv"
+SETUP_UV_MODE=fail run_setup "$repair_stubs"
+assert_status 'uv failure' 41
+SETUP_UV_MODE=noop run_setup "$repair_stubs"
+assert_status 'no-op installer' 1
+assert_contains 'no-op installer' 'put the uv tool bin directory before'
+run_setup "$repair_stubs:$setup_home/.local/bin"
+assert_status 'shadowed successful install' 1
+assert_contains 'shadowed successful install' 'put the uv tool bin directory before'
+run_setup "$setup_home/.local/bin:$repair_stubs"
+assert_status 'repaired PATH' 0
+
+# Fresh HOME forces a missing-tool repair in the fake installer.
+setup_home=$SCRATCH/missing-home
+mv "$repair_stubs/shfmt" "$repair_stubs/disabled-shfmt"
+run_setup "$setup_home/.local/bin:$repair_stubs"
+assert_status 'missing formatter installed' 0
 
 # --- the pin agrees with the gate that enforces it --------------------------
 

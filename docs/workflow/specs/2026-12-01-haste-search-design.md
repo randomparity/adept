@@ -35,7 +35,7 @@ timing evidence; resource gains retain their own units and cannot imply faster. 
 speed result is not evaluated. A gain needs independent correctness and the frozen worthwhile
 rule in screening/confirmation, then original-workload final confirmation for the final claim.
 Include attempts per verified gain; zero gains reports counts without division by zero. Recover
-best and withdraw unsupported gains on final failure. See [ADR0097](../../adr/0097-bounded-haste-search.md).
+best and withdraw unsupported gains on final failure. See [ADR0099](../../adr/0099-bounded-haste-search.md).
 
 ## Success
 

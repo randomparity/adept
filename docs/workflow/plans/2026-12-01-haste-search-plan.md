@@ -10,7 +10,7 @@ coupled Cast task; evidence consumes the changed instructions. No ownership/call
 ## Task 1 — inline contract and observed evidence
 
 Files: skills/haste/SKILL.md; docs/workflow/evals/2026-12-01-haste-search.md;
-.claude-plugin/plugin.json=7.19.0. ADR0097 records bounded search choice; no ADR index.
+.claude-plugin/plugin.json=7.19.0. ADR0099 records bounded search choice; no ADR index.
 
 Verification inventory:
 - Haste instructions — task-test-not-applicable: human-readable instructions have no executable
