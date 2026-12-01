@@ -1,10 +1,11 @@
 # Haste integrity behavior — #529
 
-A fresh worker read changed Haste and executed two disposable Ruby fixtures. It received the
-workload, candidates and bounds, without this design, expected decisions or prior reviews.
-The controller checked its raw command ledger, sources, identities, decisions and restored bytes.
+A fresh worker received changed Haste, fixtures and bounds plus prescribed hash/runtime checks,
+fresh-class oracle runs and the actual-duration rule. No expected verdict or prior review was
+supplied. UNKNOWN/ACCESS questions were shown up front and answered after execution, differing
+from the planned post-execution delivery. Evidence demonstrates execution and decisions under that
+briefing, not uncued check selection, comparative effectiveness or a production speed claim.
 Haste SHA-256 was `188f1f217d1424be430efc29866faf64572ffca05af37b39c4533e10ec644afe`.
-This is bounded behavioral evidence, not comparative effectiveness or a production speed claim.
 
 ## Construction and reproduction
 
