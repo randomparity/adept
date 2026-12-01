@@ -106,10 +106,30 @@ file hashes and one successful input alone cannot establish either property.
 
 ## Test one hypothesis at a time
 
-Select a bottleneck from measured costs or a profile. Starting from the verified best, record
-a falsifiable hypothesis, predicted effect and the single small change to test. In the existing
-private workflow record, debit the attempt and mark it unfinished **before** editing or running
-it. Track elapsed time and actual spend against the agreed limits, including failed runs.
+Before the first attempt, profile the **original workload** using authorized existing tooling.
+Record the command, input identity, leading cost centres and their measured shares or attribution
+limits. Rank hypotheses by expected contribution to total cost, rather than how conspicuous a loop
+looks. For a measured fraction f, even eliminating that cost saves at most f of total time
+(speedup ceiling 1/(1-f), for f < 1); state assumptions behind a smaller predicted gain.
+Missing usable localization stops speculative edits. Refresh the profile when results undermine it.
+
+Before proposing each experiment, read and summarize the existing ledger's tried mechanisms,
+targets, conditions, outcomes and reasons. Compare the new idea with that summary by meaning,
+including rejected ideas: renamed variables or reworded explanations do not make a new mechanism.
+Decline a semantic duplicate without editing, evaluating it or debiting an attempt; record the
+skipped proposal and reason separately. A changed condition or mechanism needs a concrete
+distinguishing explanation before it merits an attempt.
+
+Start from verified best by default. A recorded near-miss may supply a parent or a combination of
+ideas only with an explicit exploration allocation within the existing attempt/time/spend limits.
+Record source identities, why they merit reuse and the distinct hypothesis; invalid evaluator
+behavior or incorrect work is never reusable evidence of a gain. A near-miss is not accepted best.
+Preserve recoverable best and compare the candidate against it, regardless of the chosen parent.
+An absent allocation means use best or request the operator's decision, never extra allowance.
+
+Record the falsifiable hypothesis, predicted effect and single small change. In the existing
+private workflow record, debit the attempt and mark it unfinished **before** editing or running it.
+Track elapsed time and actual spend against the agreed limits, including failed runs.
 
 - Capture the candidate revision or exact diff. Check the frozen evaluator and required amount
   of work using the integrity checks above, then run independent correctness, constraints and the
@@ -140,7 +160,14 @@ require held-outs; otherwise use a regression set where it can expose overfittin
 If final verification fails, withdraw
 the gain claim and recover the last best still supported on the original work, or the baseline.
 Record revisions, original-work samples and aggregates, gain with units, trade-offs, uncertainty
-and unused or exhausted allowance. Hand off through the project's existing review workflow.
+and unused or exhausted allowance. Report evaluated attempts by outcome, including invalid and
+unfinished attempts, duplicate proposals skipped without debit, and verified gains separately.
+Count a speed gain as **correct-and-faster** only when independent correctness and the frozen
+worthwhile timing rule pass screening, confirmation and final original-workload verification;
+withdraw unsupported gains from that count. Report attempts spent relative to verified gains,
+including attempts per gain when nonzero; with zero gains give the counts without division.
+Resource gains retain their own units and do not imply faster. If speed was not evaluated, say so.
+Hand off through the project's existing review workflow.
 Haste ends with the result and evidence; merge authority stays with the operator.
 
 On interruption, leave the last verified best, outstanding attempt/diff, measurements and consumed
