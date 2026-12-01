@@ -14,8 +14,10 @@ floating Homebrew package. The operator chose 3.14.1 via uv, already used by set
 
 Provision `shfmt-py==4.2.0` through `uv tool install`. Its executable reports
 `v3.14.1`; accept the native distribution's `3.14.1` too. A shared guard checks the
-actual PATH-selected command before formatting and after setup. No formatter flags
-or shell source classification change. CI provisions this pin before running gates.
+selected executable before formatting and after setup. The recipe resolves one
+external PATH file, passes that exact absolute path to the guard and invokes it
+in both formatting passes. No formatter flags or shell source classification
+change. CI provisions this pin before running gates.
 
 ## Consequences
 

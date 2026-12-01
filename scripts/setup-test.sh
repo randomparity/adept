@@ -20,6 +20,7 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$script_dir/test-fixture-helpers.sh"
 
 fixture_init setup-test
+unset -f shfmt # fixture PATH stubs must not inherit a caller's shell function
 
 setup=$script_dir/setup.sh
 setup_home=$SCRATCH/home

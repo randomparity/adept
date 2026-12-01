@@ -10,7 +10,14 @@ The operator selected shfmt 3.14.1 through `uv tool install shfmt-py==4.2.0`.
 
 ## Scope
 
-A shared executable guard checks the `shfmt` selected by PATH. Setup detects
+A shared guard validates an explicitly supplied absolute executable file, or checks
+`shfmt` selected by PATH when called without an argument. The formatting recipe
+resolves the external file once with Bash `type -P`, normalizes relative PATH
+results to absolute paths, validates that file and invokes that same path in both
+passes. Shfmt convenience functions and stale shfmt hashes cannot select a
+different formatter.
+This internal binding correction was approved by the operator after the original
+separate-process probe missed an unexported recipe function. Setup detects
 missing/wrong versions using its caller's inherited PATH and installs the approved
 package through its existing uv channel. Its temporary installer PATH cannot
 invalidate an exact caller installation. The final inherited-PATH check fails with
@@ -26,6 +33,7 @@ The formatter remains external; flags, source sets, hooks and script behavior st
    - Ubuntu/macOS GitHub Actions jobs using the existing two-host matrix.
 2. **Invariants and assets at stake**
    - Exact PATH-selected shfmt 3.14.1 before canonical formatting.
+   - The checked file performs both passes, including with recipe-local functions.
    - After shell trailing-newline normalization, accept only `3.14.1` or `v3.14.1`.
    - Missing, failed, wrong or additional nonempty output fails before formatting.
    - Preserve exact existing caller installations and both source sets/flags.
@@ -44,7 +52,8 @@ The formatter remains external; flags, source sets, hooks and script behavior st
 ## Threat model
 
 1. **Boundary inventory**: add a pinned PyPI package through existing uv provisioning;
-   read a PATH-selected executable's version report. No privilege or CI token grant widens.
+   read a selected executable's version report; an optional absolute-file argument
+   binds the recipe's check to its two calls. No privilege or CI token grant widens.
 2. **Actor model**: developer controls PATH; package publisher controls wheel contents;
    CI runner invokes the approved package. No remote application actor is introduced.
 3. **Controls**: exact package pin and post-install executable probe; argv-form quoted
@@ -69,3 +78,6 @@ The tightly coupled plan inventories each contract and red/green observation.
 Run focused setup/guard tests, `just commit-check`, workflow checks and the actual
 formatter fixture. The mandatory isolated push hook owns final full local verification;
 CI independently runs `just ci` on both hosts. Read prose for accuracy without prose tests.
+Actual-recipe fixtures use a logging shim forwarding to the real approved formatter.
+They prove both calls use the checked file and reject malformed indentation, including
+with an unexported startup convenience function, relative PATH entries and stale hashes.
