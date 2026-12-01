@@ -33,16 +33,44 @@ cannot be distinguished from someone else's, stop for ownership before changing 
    independent reference. Cover required outputs and side effects, including protected workloads.
    Use [Forge's contract evidence](../forge/SKILL.md#contract-evidence-rules). A successful process
    or a fast timing establishes neither completeness nor correctness.
-3. Record one primary metric, units, better direction, aggregation, warm-ups, repetitions and
-   minimum worthwhile change. Define constraints such as peak memory, tail latency or cost, with
-   their units, limits and checks. Record harness, inputs, assertions, metric extraction, build
-   mode, dependencies, relevant hardware/software versions, cache state and concurrency so the
-   same comparison can be rerun. Keep private identifiers out of public evidence.
-4. Measure unchanged code repeatedly. Retain the raw samples, aggregate and spread. Before trying
-   a candidate, fix a noise-aware decision rule and a separate confirmation schedule. For example,
-   require a median gain larger than both the worthwhile threshold and observed fluctuation in
-   two equal-sized batches, interleaving comparable best/candidate runs if the host drifts.
-   If baseline variation swamps the expected effect, report the limitation.
+3. Before the first measured unchanged calibration or candidate trial, freeze the primary metric,
+   units, better direction, worthwhile threshold, aggregation, warm-ups, sample counts, calibration
+   window, screening and separate confirmation schedule, stopping rule and uncertainty criterion.
+   Include the layout checks and original-workload confirmation in that schedule. Define resource
+   constraints with their units, limits and checks. Apply the frozen rule at the scheduled endpoint
+   and stop there. Report inconclusive when the evidence cannot decide, including when allowance
+   expires before required observations are complete. Do not extend sampling or select a quieter
+   window until a result passes.
+4. Reuse a suitable project harness. Record inputs, assertions, extraction, build mode, dependencies,
+   hardware/software versions, cache state and concurrency. Record relevant frequency scaling,
+   affinity, SMT, ASLR, environment and link layout, and virtualization conditions where observable;
+   include shared-processor conditions on POWER and s390x. Name unavailable observations/controls
+   and their limits on inference without acquiring new tools or access. Keep private identifiers
+   out of public evidence.
+5. Measure unchanged code over the scheduled calibration window; retain raw samples, aggregate and
+   spread. Randomize the order within interleaved comparable best/candidate pairs by default and
+   retain that order. Blocked batches require unchanged-control evidence representative of the
+   actual comparison windows (such as controls distributed across the batches) and a recorded
+   stability justification. Unsupported stability makes the comparison inconclusive.
+   Predeclare one of these rules, including its calculation:
+   - Interval evidence: name the harness's supported method, confidence level and stopping treatment.
+     Keep only when the **entire** effect interval lies strictly beyond the worthwhile threshold
+     in the beneficial direction (the lower endpoint for signed gain). A straddling interval fails.
+   - Lightweight noise-floor evidence: calibrate the MAD (median absolute deviation) calculation
+     from the complete scheduled unchanged trials. Define how candidate variability enters the
+     floor, equal sample counts and a positive measurement-resolution floor when MAD is zero.
+     Require both a worthwhile median gain and gain divided by the MAD-based noise floor >= 2,
+     in the same units, in screening and confirmation. This is a heuristic, not a confidence interval.
+   Report which rule supplied the evidence. If variation swamps the expected effect, report the
+   limitation. A failed or inconclusive rule does not establish an improvement.
+6. For a layout-sensitive gain, perturb relevant code/data placement or environment/link layout
+   under the scheduled comparison while preserving required work. A gain that disappears or
+   reverses under those checks does not support a general optimization claim. If perturbation
+   cannot be performed within the agreement, disclose the limit and withhold that claim.
+   A cheap screening proxy needs validation against original-workload timing before relying on it;
+   record paired proxy/original observations and the workloads/conditions where they agree.
+   A proxy gain alone cannot support retention: confirm under the frozen rule in the original
+   user-visible unit, including wall time for a speed claim. Disagreement rejects the speed claim.
 
 ## Test one hypothesis at a time
 
@@ -72,8 +100,10 @@ it. Track elapsed time and actual spend against the agreed limits, including fai
 ## Confirm and hand off
 
 Compare the final candidate with the starting baseline on the **original workload** under the
-frozen conditions. Rerun the independent gate and the applicable constraints. Use a small
-held-out or regression set when it can expose overfitting. If final verification fails, withdraw
+frozen conditions, schedule and decision rule, in the original user-visible unit (wall time for
+speed). A screening proxy cannot replace this comparison. Rerun the independent gate and the
+applicable constraints. Use a small held-out or regression set when it can expose overfitting.
+If final verification fails, withdraw
 the gain claim and recover the last best still supported on the original work, or the baseline.
 Record revisions, original-work samples and aggregates, gain with units, trade-offs, uncertainty
 and unused or exhausted allowance. Hand off through the project's existing review workflow.
