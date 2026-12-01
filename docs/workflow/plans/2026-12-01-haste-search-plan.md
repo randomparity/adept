@@ -30,6 +30,7 @@ Steps:
 3. Dispatch one fresh evaluation worker with changed Haste, executable cases and bounds, no design
    or expected verdicts. Independently validate execution artifacts and any gain against the frozen
    original-workload schedule. Run UNKNOWN/ANCESTRY/ACCESS probes after execution, including allocated ancestry, and report limits.
+   Follow-up PROXY/CHAIN decision probes check screening compatibility and successive-gain counts.
 4. Record reproducible evidence and limitations. Set7.19.0 after red version violation; run green
    version checks, just commit-check, inspect and commit explicit paths. Reconcile actual diff to
    this inventory and run assembled-branch integration just commit-check once.

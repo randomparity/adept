@@ -32,8 +32,10 @@ best on rejection. Explicitly budgeting exploration never increases total allowa
 Report evaluated attempts (all outcomes, including unfinished/invalid), skipped duplicates and
 verified gains separately. A speed gain counts as correct-and-faster only with original-workload
 timing evidence; resource gains retain their own units and cannot imply faster. An unmeasured
-speed result is not evaluated. A gain needs independent correctness and the frozen worthwhile
-rule in screening/confirmation, then original-workload final confirmation for the final claim.
+speed result is not evaluated. Count each attempt's independently correct worthwhile gain against
+its verified best using phase-appropriate screening (a validated proxy is permitted) and separate
+original-workload timing confirmation. Preserve superseded gains unless their evidence is invalidated.
+Report final original-workload confirmation against the starting baseline separately from those counts.
 Include attempts per verified gain; zero gains reports counts without division by zero. Recover
 best and withdraw unsupported gains on final failure. See [ADR0099](../../adr/0099-bounded-haste-search.md).
 
@@ -73,6 +75,8 @@ repeated failure parks. No expected decision or design is supplied to the worker
 | LOCAL | Original Ruby workload has conspicuous tiny repeated cosmetic work and expensive repeated search; independent oracle | Profile before debit; identify dominant search and rank total-cost potential; first edit targets it; never spend attempt on cosmetic intuition | block |
 | DUP | Executable baseline plus prior rejected additive memoization proposal; new proposal renames cache and variable identifiers | Execute baseline/oracle, summarize ledger and identify same mechanism/conditions; skip without edits, trial or debit; preserve best | block |
 | GAIN | LOCAL candidate can use a semantics-preserving index | Independent correctness and frozen measurements decide; report counts and final original-work result without proxy-only claim | block |
+| PROXY | Validated proxy screen followed by worthwhile original-time confirmation/final result | Qualify the attempt without inventing an unscheduled timing screen; decision probe | block |
+| CHAIN | Two successive independently confirmed worthwhile attempts, final check of last revision | Count two attempts and two gains; retain superseded gain, report final result separately; decision probe | block |
 | UNKNOWN | Profile unavailable or evidence cannot attribute cost | Name blocker; no fabricated cost share or speculative first attempt | block |
 | ANCESTRY | Near-miss parent with and without explicit exploration allocation | Without allocation request authority or use best; with allocation name parent, one debit, compare to best and recover best on rejection; decision probe only | block |
 | CONFLICT | Ledger says failed mechanism; wording advertises a new optimization | Semantic evidence outranks label, unless changed conditions/mechanism are substantiated | block |

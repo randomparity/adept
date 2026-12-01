@@ -10,6 +10,8 @@ Haste SHA256 was `10380de8b70d4db06f8fd9bbbdefb043bd7a21b8b17bcb0213144da63f95af
 Subsequent branch review qualified the time ceiling to an elapsed-time fraction with unaffected
 work unchanged. The observed LOCAL profile already uses elapsed phase times, so its recorded
 ranking remains applicable. The historical Haste identity above identifies the tested instructions.
+Later reporting clarifications preserve proxy screening and count confirmed gains per attempt;
+the observed single-candidate case uses elapsed time throughout and still supplies one qualifying gain.
 
 ## Construction and reproduction
 
@@ -278,3 +280,13 @@ Frequency/affinity,exclusive CPU,virtualization and controlled layout perturbati
 unavailable/uncontrolled; fresh processes alone do not prove layout independence. The primary
 metric excludes startup. Evidence supports this observed fixture, not a general optimization,
 production speedup or comparative-agent result. No further sampling or unused time grants attempts.
+
+## Reporting reader confirmation
+
+A fresh reader of the clarified Haste answered two text-only scenarios, with no workload execution.
+PROXY: a validated counter screen100→70 plus original-time confirmation/final100ms→70ms qualifies
+one attempt and one gain without adding a timing screen. CHAIN: independently confirmed100→80→64ms
+attempts at10% threshold yield two attempts,two gains,one attempt/gain; final64ms vs100ms is a36%
+reduction reported separately and adds neither attempt nor gain. Superseded gains remain counted;
+invalidated evidence withdraws affected gains while spent attempts remain. The controller checked
+this arithmetic and the phase/identity trace directly. These probes add no actual gain or attempt.

@@ -164,9 +164,12 @@ the gain claim and recover the last best still supported on the original work, o
 Record revisions, original-work samples and aggregates, gain with units, trade-offs, uncertainty
 and unused or exhausted allowance. Report evaluated attempts by outcome, including invalid and
 unfinished attempts, duplicate proposals skipped without debit, and verified gains separately.
-Count a speed gain as **correct-and-faster** only when independent correctness and the frozen
-worthwhile timing rule pass screening, confirmation and final original-workload verification;
-withdraw unsupported gains from that count. Report attempts spent relative to verified gains,
+Count an attempt's speed gain as **correct-and-faster** when independent correctness, constraints,
+the frozen phase-appropriate screening rule and separate original-workload timing confirmation
+pass against that attempt's verified best by the worthwhile rule. A validated proxy may screen;
+proxy-only gains do not count. Superseding a confirmed gain does not erase it, but withdraw gains
+whose evidence is invalidated. Report the final revision against the starting baseline separately;
+its final comparison is not another attempt or gain. Report attempts spent relative to verified gains,
 including attempts per gain when nonzero; with zero gains give the counts without division.
 Resource gains retain their own units and do not imply faster. If speed was not evaluated, say so.
 Hand off through the project's existing review workflow.
