@@ -1,8 +1,10 @@
 # Haste search implementation — #530
 
 Branch feat/haste-search-530; base main; scope q530-2168514a. Full-spec M fixed250 changed-line
-denominator from live #530 assessment. Expected implementation size: 170–300 changed lines:
-35–55 Haste lines,130–240 evidence lines,manifest edit. Design artifacts excluded. One tightly
+denominator from live #530 assessment. Expected implementation size: 170–340 changed lines:
+35–55 Haste lines,130–280 evidence lines,manifest edit. Design artifacts excluded. The observed
+315-line build contains37 skill lines,276 reconstruction/evidence lines and2 manifest lines. The estimate
+undercounted required source and raw observations; no scope was added. One tightly
 coupled Cast task; evidence consumes the changed instructions. No ownership/caller transition.
 
 ## Task 1 — inline contract and observed evidence

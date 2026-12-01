@@ -40,7 +40,8 @@ best and withdraw unsupported gains on final failure. See [ADR0097](../../adr/00
 ## Success
 
 One fresh worker executes the two required fixtures and leaves command/output, source identities,
-profile, ledger summaries, debit ordering, skip decision, best restoration and final report evidence.
+profile, ledger summaries, debit ordering, skip decision, recoverable-best identity and final report.
+Restoration on rejection is decision-probe evidence unless an actual rejection occurs.
 The controller verifies observations directly; no LLM score or comparative effectiveness claim.
 Only instructions, reconstruction/evidence prose and release metadata ship.
 
