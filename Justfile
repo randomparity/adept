@@ -118,7 +118,7 @@ format-check:
   #!/usr/bin/env bash
   set -euo pipefail
   # Bash 3.2's type -P honors explicit hash entries; admit a fresh PATH result.
-  hash -r
+  if [[ $- == *h* ]]; then hash -r; fi
   if ! formatter=$(type -P shfmt); then
     printf 'format-check: shfmt is missing; run just setup\n' >&2
     exit 1

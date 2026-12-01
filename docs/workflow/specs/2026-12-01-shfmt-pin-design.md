@@ -12,10 +12,13 @@ The operator selected shfmt 3.14.1 through `uv tool install shfmt-py==4.2.0`.
 
 A shared guard validates an explicitly supplied absolute executable file, or checks
 `shfmt` selected by PATH when called without an argument. The formatting recipe
-resolves the external file once with Bash `type -P`, normalizes relative PATH
+refreshes an enabled hash table and resolves the external file once with Bash
+`type -P`, normalizes relative PATH
 results to absolute paths, validates that file and invokes that same path in both
 passes. Shfmt convenience functions and stale shfmt hashes cannot select a
 different formatter.
+The zero-argument guard also clears enabled startup hashes before its PATH check;
+when hashing is disabled, these checks omit the reset and use ordinary lookup.
 This internal binding correction was approved by the operator after the original
 separate-process probe missed an unexported recipe function. Setup detects
 missing/wrong versions using its caller's inherited PATH and installs the approved

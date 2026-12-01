@@ -392,7 +392,7 @@ fi
 # success. A package manager that exits 0 having put a binary somewhere this
 # shell cannot see is the failure this script exists to make visible, and
 # ~/.local/bin not being on the operator's own PATH is the common form of it.
-hash -r
+if [[ $- == *h* ]]; then hash -r; fi
 still_missing=()
 for tool in $REQUIRED_TOOLS; do
 	if have "$tool"; then

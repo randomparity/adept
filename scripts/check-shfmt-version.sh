@@ -7,6 +7,7 @@ if (($# > 1)) || { (($# == 1)) && [[ $formatter != /* ]]; }; then
 	exit 2
 fi
 if (($# == 0)); then
+	if [[ $- == *h* ]]; then hash -r; fi
 	if ! formatter=$(command -v shfmt); then
 		printf 'check-shfmt-version: shfmt is missing; run just setup\n' >&2
 		exit 1

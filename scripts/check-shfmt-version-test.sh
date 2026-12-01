@@ -5,7 +5,7 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$script_dir/test-fixture-helpers.sh"
 fixture_init check-shfmt-version-test
 gate=$script_dir/check-shfmt-version.sh
-hash -r
+if [[ $- == *h* ]]; then hash -r; fi
 real_formatter=$(type -P shfmt)
 just_real=$(type -P just)
 case $real_formatter in /*) ;; *) real_formatter=$PWD/$real_formatter ;; esac
@@ -28,9 +28,10 @@ STUB
 chmod +x "$stub_dir/shfmt"
 export SHFMT_LOG=$SCRATCH/calls SHFMT_EXEC_LOG=$SCRATCH/executables
 export SHFMT_OUTPUT='' SHFMT_STATUS=0 SHFMT_REAL=''
+guard_path=$stub_dir
 run_guard() {
 	RUN_STATUS=0
-	RUN_OUTPUT=$(PATH="$stub_dir" "$BASH" "$gate" "$@" 2>&1) || RUN_STATUS=$?
+	RUN_OUTPUT=$(PATH="$guard_path" "$BASH" "$gate" "$@" 2>&1) || RUN_STATUS=$?
 }
 expect_status() {
 	[[ $RUN_STATUS -eq $1 ]] || fail "expected $1, got $RUN_STATUS: $RUN_OUTPUT"
@@ -57,6 +58,29 @@ expect_status 1
 mv "$stub_dir/disabled" "$stub_dir/shfmt"
 run_guard --help
 expect_status 2
+
+missing_bin=$SCRATCH/missing-bin
+mkdir -p "$missing_bin"
+ln -s "$BASH" "$missing_bin/bash"
+approved_cache=$SCRATCH/cached-approved
+cp "$stub_dir/shfmt" "$approved_cache"
+export SHFMT_HASHED=$SCRATCH/hashed-shfmt SHFMT_CACHED=''
+printf '#!/usr/bin/env bash\nprintf "3.15.0\\n"\n' >"$SHFMT_HASHED"
+chmod +x "$SHFMT_HASHED"
+lookup_startup=$SCRATCH/lookup-startup
+for hashing in enabled disabled; do
+	cat >"$lookup_startup" <<'STUB'
+hash -p "$SHFMT_CACHED" shfmt
+STUB
+	if [[ $hashing == disabled ]]; then printf 'set +h\n' >>"$lookup_startup"; fi
+	guard_path=$missing_bin
+	SHFMT_CACHED=$approved_cache BASH_ENV="$lookup_startup" run_guard
+	[[ $RUN_STATUS -eq 1 && $RUN_OUTPUT == *'shfmt is missing'* ]] ||
+		fail "off-PATH startup hash was admitted ($hashing): $RUN_STATUS $RUN_OUTPUT"
+	guard_path=$stub_dir
+	SHFMT_CACHED=$SHFMT_HASHED BASH_ENV="$lookup_startup" run_guard
+	expect_status 0
+done
 
 recipe_root=$SCRATCH/recipe
 mkdir -p "$recipe_root/scripts" "$recipe_root/.github/scripts"
@@ -141,14 +165,14 @@ expect_status 1
 run_guard "$stub_dir/shfmt"
 expect_status 0
 fixture_status=0
-fixture_output=$("$script_dir/setup-test.sh" 2>&1) || fixture_status=$?
-[[ $fixture_status -eq 0 ]] || fail "setup fixture inherited the override: $fixture_output"
+printf 'set +h\n' >"$SCRATCH/hashing-disabled"
+fixture_output=$(BASH_ENV="$SCRATCH/hashing-disabled" "$script_dir/setup-test.sh" 2>&1) ||
+	fixture_status=$?
+[[ $fixture_status -eq 0 ]] ||
+	fail "setup fixture failed with an override and hashing disabled: $fixture_output"
 run_format_check
 expect_status 0
 assert_bound_passes
-missing_bin=$SCRATCH/missing-bin
-mkdir -p "$missing_bin"
-ln -s "$BASH" "$missing_bin/bash"
 recipe_path=$missing_bin
 run_format_check
 expect_status 1
@@ -162,15 +186,16 @@ run_format_check
 expect_status 0
 assert_bound_passes
 recipe_path=$stub_dir:$PATH
-export SHFMT_HASHED=$SCRATCH/hashed-shfmt
-printf '#!/usr/bin/env bash\nprintf "3.15.0\\n"\n' >"$SHFMT_HASHED"
-chmod +x "$SHFMT_HASHED"
 cat >"$startup" <<'STUB'
 unset BASH_ENV
 hash -p "$SHFMT_HASHED" shfmt
 STUB
 BASH_ENV="$startup" run_format_check
 expect_status 0
+assert_bound_passes
+printf 'unset BASH_ENV\nset +h\n' >"$startup"
+BASH_ENV="$startup" run_format_check
+[[ $RUN_STATUS -eq 0 ]] || fail "hash-disabled recipe failed: $RUN_OUTPUT"
 assert_bound_passes
 
 SHFMT_REAL=''
