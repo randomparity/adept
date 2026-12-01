@@ -169,7 +169,8 @@ the frozen phase-appropriate screening rule and separate original-workload timin
 pass against that attempt's verified best by the worthwhile rule. A validated proxy may screen;
 proxy-only gains do not count. Superseding a confirmed gain does not erase it, but withdraw gains
 whose evidence is invalidated. Report the final revision against the starting baseline separately;
-its final comparison is not another attempt or gain. Report attempts spent relative to verified gains,
+its final comparison is not another attempt or gain. Report attempts spent relative to verified
+gains,
 including attempts per gain when nonzero; with zero gains give the counts without division.
 Resource gains retain their own units and do not imply faster. If speed was not evaluated, say so.
 Hand off through the project's existing review workflow.
