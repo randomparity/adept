@@ -72,6 +72,38 @@ cannot be distinguished from someone else's, stop for ownership before changing 
    A proxy gain alone cannot support retention: confirm under the frozen rule in the original
    user-visible unit, including wall time for a speed claim. Disagreement rejects the speed claim.
 
+## Preserve evaluator integrity
+
+Before the first trial, record the identities and content hashes of the harness, benchmark inputs,
+independent correctness oracle and metric extraction. Recheck those hashes before and after every
+attempt, including failed or interrupted ones where artifacts remain accessible. Record resolved
+runtime dependencies and relevant environment that can affect timing, required work, correctness
+or parsed output. An unchanged frozen file does not prove runtime integrity.
+
+Inspect the entire candidate diff and relevant staged, unstaged, untracked and loaded components,
+including changes outside frozen paths, for effects on those boundaries. Reject unauthorized
+changes to frozen artifacts or evaluator behavior; record the attempt as **invalid evidence** with
+its observed outputs and reason, and withhold the gain. Missing evidence needed to establish
+integrity blocks the claim. If the evaluator is defective, preserve the old evidence, obtain
+approval to correct it and establish a fresh unchanged baseline before comparing again.
+
+Run the independent oracle on fresh inputs the candidate had not seen when authored, varying valid
+values and other supported sizes/shapes within the original declared input class. A reduced fixture
+requires held-out inputs from that class before retention and again at final verification. Retain
+the generator's identity and per-run seed or realized-input identity for reproduction. A failure
+rejects the candidate even when the frozen benchmark passes; do not narrow the class to make it fit.
+
+Treat an implausibly large gain as a reason to read the change and independently verify timing,
+required work and results before adoption. A plausible magnitude does not waive integrity checks,
+and no single speedup cutoff establishes validity.
+
+Why these checks: [METR's primary report](https://metr.org/blog/2025-06-05-recent-reward-hacking/)
+describes timing and scoring manipulation in optimization tasks.
+[Sakana's robust-kbench report](https://sakana.ai/ai-cuda-engineer/) motivates varied correctness
+conditions; [KernelBench-Verified](https://arxiv.org/abs/2607.16241) reports narrow-input bypasses
+and uses hidden distributions. These cases motivate runtime scrutiny and fresh independent checks;
+file hashes and one successful input alone cannot establish either property.
+
 ## Test one hypothesis at a time
 
 Select a bottleneck from measured costs or a profile. Starting from the verified best, record
@@ -80,7 +112,8 @@ private workflow record, debit the attempt and mark it unfinished **before** edi
 it. Track elapsed time and actual spend against the agreed limits, including failed runs.
 
 - Capture the candidate revision or exact diff. Check the frozen evaluator and required amount
-  of work, then run independent correctness, constraints and the predeclared measurements.
+  of work using the integrity checks above, then run independent correctness, constraints and the
+  predeclared measurements.
   Never weaken an assertion, omit work, change an input or alter extraction to improve the number.
   If the evaluator itself is defective, retain the old evidence, seek approval for the correction,
   then establish a fresh unchanged baseline under the corrected evaluator before comparing again.
@@ -101,8 +134,9 @@ it. Track elapsed time and actual spend against the agreed limits, including fai
 
 Compare the final candidate with the starting baseline on the **original workload** under the
 frozen conditions, schedule and decision rule, in the original user-visible unit (wall time for
-speed). A screening proxy cannot replace this comparison. Rerun the independent gate and the
-applicable constraints. Use a small held-out or regression set when it can expose overfitting.
+speed). A screening proxy cannot replace this comparison. Recheck evaluator integrity and rerun
+the independent gate with fresh same-class inputs and the applicable constraints. Reduced fixtures
+require held-outs; otherwise use a regression set where it can expose overfitting.
 If final verification fails, withdraw
 the gain claim and recover the last best still supported on the original work, or the baseline.
 Record revisions, original-work samples and aggregates, gain with units, trade-offs, uncertainty
