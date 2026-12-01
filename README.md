@@ -145,10 +145,16 @@ condition that would reopen it.
 
 `just setup` needs `just` and `git` already present — it runs from a just recipe, so it
 cannot install the thing running it — and on macOS it needs Homebrew. On Linux it uses
-`apt-get`, `dnf` or `pacman`, whichever it finds. Tools those managers do not carry come
-from their own upstream channels: `prek` and the pinned `zizmor` through `uv`, `claude`
-through `npm`, and `actionlint` through its own download script on apt and dnf. Anything
-already on `PATH` is left alone, so a re-run installs only what is missing.
+`apt-get`, `dnf` or `pacman`, whichever it finds. Upstream channels supply exact pins
+and tools absent from those managers: `prek`, pinned `zizmor`, and pinned `shfmt`
+through `uv`, `claude` through `npm`, and `actionlint` through its own download script
+on apt and dnf. Anything
+already on `PATH` is left alone except a mismatched pinned tool. Shell formatting
+requires shfmt **3.14.1**, installed as `shfmt-py==4.2.0`; setup preserves an existing
+exact native version and repairs missing or different versions through uv. CI uses
+the same package. If another shfmt shadows the installed tool, setup fails with a
+PATH remedy: put uv's tool bin directory (`uv tool dir --bin`, normally `~/.local/bin`)
+before other shfmt installations in your shell profile, then re-run setup.
 
     ./scripts/setup.sh --dry-run
 

@@ -117,6 +117,14 @@ lint:
 format-check:
   #!/usr/bin/env bash
   set -euo pipefail
+  # Bash 3.2's type -P honors explicit hash entries; admit a fresh PATH result.
+  if [[ $- == *h* ]]; then hash -r; fi
+  if ! formatter=$(type -P shfmt); then
+    printf 'format-check: shfmt is missing; run just setup\n' >&2
+    exit 1
+  fi
+  case $formatter in /*) ;; *) formatter=$PWD/$formatter ;; esac
+  ./scripts/check-shfmt-version.sh "$formatter"
   # Captured rather than read from a process substitution, for the reason the
   # lint recipe above gives, and guarded on both halves for the reason it gives.
   sources="$(mktemp)" || {
@@ -144,8 +152,8 @@ format-check:
   while IFS= read -r -d '' file; do
     two_space+=("$file")
   done <"$sources"
-  shfmt -d "${tabs[@]}"
-  shfmt -i 2 -d "${two_space[@]}"
+  command "$formatter" -d "${tabs[@]}"
+  command "$formatter" -i 2 -d "${two_space[@]}"
 
 [positional-arguments]
 test *args:

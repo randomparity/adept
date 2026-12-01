@@ -321,6 +321,7 @@ fi
 recipe_root=$(cd "$script_dir/.." && pwd -P)
 partial=$SCRATCH/partial
 mkdir -p "$partial/scripts"
+cp "$script_dir/check-shfmt-version.sh" "$partial/scripts/"
 cat >"$partial/scripts/list-shell-sources.sh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -335,6 +336,8 @@ for recipe in lint format-check; do
 		"$recipe" 2>&1) || status=$?
 	[ "$status" -ne 0 ] ||
 		fail "$recipe: a lister that failed partway did not fail the recipe: $out"
+	[[ $out == *'stub: discovery stopped partway'* ]] ||
+		fail "$recipe: partial discovery was not exercised: $out"
 done
 
 # The `test` recipe carries the same shape over a different discovery: it reads
@@ -543,6 +546,7 @@ printf '%s\n' "$out" | grep -q '^list-shell-sources: could not create a scratch 
 # is the recipe's cleanup and not a finding in a fixture.
 recipe_clean=$SCRATCH/recipe-clean
 mkdir -p "$recipe_clean/scripts" "$recipe_clean/.github/scripts"
+cp "$script_dir/check-shfmt-version.sh" "$recipe_clean/scripts/"
 cat >"$recipe_clean/scripts/list-shell-sources.sh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
