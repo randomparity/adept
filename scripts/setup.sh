@@ -41,7 +41,11 @@ LABEL='setup'
 # this script installing a version the gate refuses.
 ZIZMOR_VERSION='1.29.0'
 SHFMT_PACKAGE='shfmt-py==4.2.0'
-shfmt_guard="${BASH_SOURCE[0]%/*}/check-shfmt-version.sh"
+setup_dir=${BASH_SOURCE[0]%/*}
+if [[ $setup_dir == "${BASH_SOURCE[0]}" ]]; then
+	setup_dir=.
+fi
+shfmt_guard="$setup_dir/check-shfmt-version.sh"
 
 # Required means `just verify` cannot complete without it, so the list is the
 # verdict this script reports on. uv and npm are channels rather than gates and

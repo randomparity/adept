@@ -222,6 +222,12 @@ assert_contains 'nothing to do' 'dry run: nothing was installed'
 assert_contains 'nothing to do' 'present  jq'
 assert_lacks 'nothing to do' 'would run:'
 
+RUN_STATUS=0
+RUN_OUTPUT=$(cd "$script_dir" && PATH="$present_stubs" HOME="$setup_home" \
+	"$BASH" setup.sh --dry-run 2>&1) || RUN_STATUS=$?
+assert_status 'basename invocation' 0
+assert_lacks 'basename invocation' 'would run:'
+
 # zizmor's mere presence is not enough: scripts/run-zizmor.sh
 # admits exactly one version and exits 1 on every other, so a wrong one is
 # reinstalled rather than left alone.
