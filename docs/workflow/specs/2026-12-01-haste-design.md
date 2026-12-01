@@ -16,6 +16,10 @@ diagnosis would change an existing skill's contract. No existing caller needs mi
 Record the measurement agreement and recoverable best in the existing private work record.
 Freeze the runnable original workload, independent correctness and constraints before searching.
 Where reduction helps, establish that the representative work still exposes the original cost.
+Record the command and prerequisites, build mode, dependency/tool versions, relevant hardware,
+configuration, cache state and concurrency. Keep those conditions fixed across comparisons.
+Require advance approval for an evaluator correction, preserve old evidence and rebaseline the
+unchanged implementation under the corrected evaluator before comparing a candidate.
 Choose the primary metric, worthwhile effect, repetition and confirmation policy before seeing
 a candidate. Observe baseline spread and stop if it makes the agreed effect indistinguishable.
 
