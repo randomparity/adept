@@ -1,8 +1,8 @@
-# ADR 0098: Pin shfmt through uv
+# 0098 — Pin shfmt through uv
 
 ## Status
 
-Accepted.
+Accepted (2026-12-01)
 
 ## Context
 
