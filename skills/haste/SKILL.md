@@ -1,0 +1,85 @@
+---
+name: haste
+description: "Improve a measured workload's speed or resource use while preserving its contract. Use for a reproducible performance target, a numeric baseline, and bounded optimization experiments."
+---
+# Haste
+
+Start with the user's actual workload in the target project. If the symptom is an unexplained
+failure or regression needing diagnosis, use [Detect Curse](../detect-curse/SKILL.md).
+For optimization, the result is a verified gain, no demonstrated improvement, or a named blocker.
+
+## Agree on the run
+
+Use [attunement](../attunement/SKILL.md) to check project instructions, tools, host and targets.
+Agree on the editable surface, per-command timeout, total wall time, maximum attempts, compute
+or cost allowance, and how many unproductive attempts end the search. Reserve enough for baseline,
+confirmation and final verification. Ask before a long or expensive run, new tools/dependencies,
+a benchmark or metric change, or expansion of scope or budget. Within the agreement, proceed
+from one hypothesis to the next without a separate approval for each.
+
+Use [Forge's worktree placement](../forge/SKILL.md#shared-tree-placement-policy) and protect
+pre-existing changes. Record the starting revision **and** relevant staged, unstaged and untracked
+inputs. Keep a recoverable copy or isolated revision of the verified best. If experiment edits
+cannot be distinguished from someone else's, stop for ownership before changing those bytes.
+
+## Freeze the comparison
+
+1. Run the original user-visible workload with its actual data or an authorized representative
+   input. Record the exact command, prerequisites and evidence it performed the required work.
+   Reuse an adequate benchmark. Reduce a fixture only when comparison or profiling shows the same
+   bottleneck and representative work survive. Without a reliable runnable benchmark, record what
+   is missing and stop before speculative edits.
+2. Run a **separate correctness gate** with expected results derived from the contract or an
+   independent reference. Cover required outputs and side effects, including protected workloads.
+   Use [Forge's contract evidence](../forge/SKILL.md#contract-evidence-rules). A successful process
+   or a fast timing establishes neither completeness nor correctness.
+3. Record one primary metric, units, better direction, aggregation, warm-ups, repetitions and
+   minimum worthwhile change. Define constraints such as peak memory, tail latency or cost, with
+   their units, limits and checks. Record harness, inputs, assertions, metric extraction, build
+   mode, dependencies, relevant hardware/software versions, cache state and concurrency so the
+   same comparison can be rerun. Keep private identifiers out of public evidence.
+4. Measure unchanged code repeatedly. Retain the raw samples, aggregate and spread. Before trying
+   a candidate, fix a noise-aware decision rule and a separate confirmation schedule. For example,
+   require a median gain larger than both the worthwhile threshold and observed fluctuation in
+   two equal-sized batches, interleaving comparable best/candidate runs if the host drifts.
+   If baseline variation swamps the expected effect, report the limitation.
+
+## Test one hypothesis at a time
+
+Select a bottleneck from measured costs or a profile. Starting from the verified best, record
+a falsifiable hypothesis, predicted effect and the single small change to test. In the existing
+private workflow record, debit the attempt and mark it unfinished **before** editing or running
+it. Track elapsed time and actual spend against the agreed limits, including failed runs.
+
+- Capture the candidate revision or exact diff. Check the frozen evaluator and required amount
+  of work, then run independent correctness, constraints and the predeclared measurements.
+  Never weaken an assertion, omit work, change an input or alter extraction to improve the number.
+  If the evaluator itself is defective, retain the old evidence, seek approval for the correction,
+  then establish a fresh unchanged baseline under the corrected evaluator before comparing again.
+- Keep a candidate only if it beats the current best by the agreed rule, confirms in the scheduled
+  repeats, respects constraints and passes correctness, security and material maintainability
+  review. Check protected workloads where applicable. A breached bound needs a separate explicit
+  trade-off decision before adoption. A simpler tie may be mentioned separately.
+- Append the hypothesis, identity, commands, raw samples and aggregate, oracle and constraint
+  outcomes, decision and reason to the attempt record. Include regressions, crashes, timeouts,
+  missing metrics and interruptions. A missing metric is invalid. Preserve partial and unfavorable
+  observations. Do not rerun selectively until a result passes.
+- On rejection or invalid evidence, reverse only the experiment's owned changes. Verify the
+  recovered best's identity and unrelated edits before another attempt. On acceptance, record
+  the new recoverable best. Stop when a limit is reached, improvement stalls, measurements lose
+  reliability, access is missing, or the next change needs a scope decision.
+
+## Confirm and hand off
+
+Compare the final candidate with the starting baseline on the **original workload** under the
+frozen conditions. Rerun the independent gate and the applicable constraints. Use a small
+held-out or regression set when it can expose overfitting. If final verification fails, withdraw
+the gain claim and recover the last best still supported on the original work, or the baseline.
+Record revisions, original-work samples and aggregates, gain with units, trade-offs, uncertainty
+and unused or exhausted allowance. Hand off through the project's existing review workflow.
+Haste ends with the result and evidence; merge authority stays with the operator.
+
+On interruption, leave the last verified best, outstanding attempt/diff, measurements and consumed
+budget in the existing workflow record. On resume, reconcile identities, ownership, evaluator and
+allowances before continuing. Uncertain consumption requires reconciliation. An exhausted run
+ends with a handoff. Neither interruption nor a fresh session grants new attempts, time or spend.

@@ -67,6 +67,7 @@ read-only step, not a new stage of `/quest` itself.
 | `detect-evil` | Diff-scoped security pass: validation, auth, secrets, crypto, supply chain | `quest` (step 6, when diff is security-relevant) |
 | `dispel` | Behavior-preserving simplification pass, then re-verify | `quest` (step 7) |
 | `detect-curse` | Root-cause a failing test, bug, or broken build before touching code | standalone |
+| `haste` | Measure a workload, test scoped optimizations and confirm a gain within budget | standalone |
 | `deliver` | Push branch, open/update PR, drive to green CI and mergeable state | `quest`, `attunement`-driven flows |
 | `return-to-town` | Hand off a green PR, or merge it if explicitly authorized, then clean up | `quest`, `campaign`, `clear-map` |
 
