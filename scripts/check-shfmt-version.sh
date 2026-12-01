@@ -10,6 +10,10 @@ if ! formatter=$(command -v shfmt); then
 	printf 'check-shfmt-version: shfmt is missing; run just setup\n' >&2
 	exit 1
 fi
+if [[ $(type -t shfmt) != file ]]; then
+	printf 'check-shfmt-version: shfmt has a shell override; remove it and run just setup\n' >&2
+	exit 1
+fi
 output=''
 status=0
 output=$("$formatter" --version 2>&1) || status=$?
