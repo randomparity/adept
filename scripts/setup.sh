@@ -13,10 +13,11 @@ set -euo pipefail
 # script could repair from inside a just recipe.
 #
 # Distro packages first, upstream channels only where no supported manager
-# carries the tool. Four fall outside the managers:
+# carries the tool. These fall outside the managers:
 #
 #   zizmor   scripts/run-zizmor.sh admits exactly one version, so it is pinned
 #            here and no package manager's floating version would satisfy it.
+#   shfmt    pinned through shfmt-py so local and CI formatting agree.
 #   prek     packaged by Homebrew and nothing else this script supports.
 #   claude   published to npm only.
 #   actionlint  packaged by Homebrew and pacman; apt and dnf carry no package,
@@ -28,8 +29,7 @@ set -euo pipefail
 #
 # Everything already on PATH is left alone, including a tool installed by some
 # other route, so a re-run installs only what is missing. The one exception is
-# zizmor at the wrong version, which is reinstalled at the pinned one because
-# the gate rejects every other.
+# zizmor and shfmt at the wrong versions, which are reinstalled at their pins.
 #
 # Exit 0 when every required tool is present afterwards, 1 when one is not or an
 # install failed, 2 on a usage error or an unsupported platform.
@@ -40,11 +40,14 @@ LABEL='setup'
 # asserts the two agree, so a bump there reddens the suite rather than leaving
 # this script installing a version the gate refuses.
 ZIZMOR_VERSION='1.29.0'
+SHFMT_PACKAGE='shfmt-py==4.2.0'
+shfmt_guard="${BASH_SOURCE[0]%/*}/check-shfmt-version.sh"
 
 # Required means `just verify` cannot complete without it, so the list is the
 # verdict this script reports on. uv and npm are channels rather than gates and
 # are installed only when something below needs them.
-REQUIRED_TOOLS='git rg shellcheck shfmt jq zsh actionlint zizmor prek claude'
+# shfmt has a dedicated inherited-PATH check below rather than a presence check.
+REQUIRED_TOOLS='git rg shellcheck jq zsh actionlint zizmor prek claude'
 
 usage() {
 	cat <<'EOF'
@@ -186,7 +189,7 @@ package_for() { # binary
 	# scanner already understands as data; the alternative is an `unset
 	# RIPGREP_CONFIG_PATH` in a file that never runs ripgrep.
 	"rg") printf 'ripgrep\n' ;;
-	git | jq | zsh | shfmt) printf '%s\n' "$1" ;;
+	git | jq | zsh) printf '%s\n' "$1" ;;
 	shellcheck)
 		case $manager in
 		dnf) printf 'ShellCheck\n' ;;
@@ -233,7 +236,7 @@ install_packages() { # package...
 	esac
 }
 
-# uv is the channel for prek and zizmor, so it is installed only when one of
+# uv is the channel for prek, zizmor and shfmt, so it is installed only when one of
 # them is missing. On Linux it comes from Astral's standalone installer rather
 # than a package: apt and dnf carry no uv at all, and routing pacman separately
 # would add a fourth distro fact this script has to keep true for the sake of
@@ -278,6 +281,10 @@ zizmor_is_pinned() {
 	[[ $(tool_version zizmor) == "zizmor $ZIZMOR_VERSION" ]]
 }
 
+shfmt_is_pinned() {
+	PATH="$inherited_path" "$BASH" "$shfmt_guard" >/dev/null 2>&1
+}
+
 missing=()
 for tool in $REQUIRED_TOOLS; do
 	if have "$tool"; then
@@ -291,6 +298,13 @@ done
 if have zizmor && ! zizmor_is_pinned; then
 	say "pinned   zizmor $ZIZMOR_VERSION required by scripts/run-zizmor.sh; reinstalling over $(tool_version zizmor)"
 	missing+=(zizmor)
+fi
+
+if shfmt_is_pinned; then
+	say 'present  shfmt 3.14.1'
+else
+	say 'pinned   shfmt 3.14.1 required; installing'
+	missing+=(shfmt)
 fi
 
 # Each missing tool is routed once, here, and the upstream blocks below read
@@ -323,7 +337,7 @@ from_upstream() { # binary
 	return 1
 }
 
-if from_upstream prek || from_upstream zizmor; then
+if from_upstream prek || from_upstream zizmor || from_upstream shfmt; then
 	ensure_uv
 fi
 if from_upstream prek; then
@@ -333,6 +347,9 @@ if from_upstream zizmor; then
 	# --force so a wrong version already installed by uv is replaced rather than
 	# reported as already satisfied, which is the case that brought us here.
 	run uv tool install --force "zizmor==$ZIZMOR_VERSION"
+fi
+if from_upstream shfmt; then
+	run uv tool install --force "$SHFMT_PACKAGE"
 fi
 
 if from_upstream actionlint; then
@@ -397,6 +414,13 @@ fi
 if ! zizmor_is_pinned; then
 	fail 1 "zizmor is $(tool_version zizmor) but scripts/run-zizmor.sh requires zizmor $ZIZMOR_VERSION"
 fi
+
+if ! PATH="$inherited_path" "$BASH" "$shfmt_guard"; then
+	fail 1 'inherited PATH does not select shfmt 3.14.1;' \
+		'put the uv tool bin directory before other shfmt installations' \
+		'in your shell profile and re-run'
+fi
+say "ok       shfmt 3.14.1  $(PATH="$inherited_path" command -v shfmt)"
 
 # Said rather than left to be discovered. This process put ~/.local/bin on its
 # own PATH so the tools it installed there could be verified; the operator's

@@ -117,6 +117,7 @@ lint:
 format-check:
   #!/usr/bin/env bash
   set -euo pipefail
+  ./scripts/check-shfmt-version.sh
   # Captured rather than read from a process substitution, for the reason the
   # lint recipe above gives, and guarded on both halves for the reason it gives.
   sources="$(mktemp)" || {

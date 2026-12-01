@@ -36,13 +36,17 @@ jobs:
             eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
             printf '%s\n' "$HOMEBREW_PREFIX/bin" >>"$GITHUB_PATH"
           fi
-          brew install --quiet just shfmt actionlint prek ripgrep shellcheck jq zsh
+          brew install --quiet just actionlint prek ripgrep shellcheck jq zsh
       - name: Set up uv
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           enable-cache: false
           github-token: ""
           version: "0.12.7"
+      - name: Install shfmt # zizmor: ignore[adhoc-packages]
+        run: |
+          uv tool install --force 'shfmt-py==4.2.0'
+          ./scripts/check-shfmt-version.sh
       - name: Install zizmor # zizmor: ignore[adhoc-packages]
         run: |
           uv tool install 'zizmor==1.29.0'
