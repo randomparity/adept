@@ -121,6 +121,11 @@ not fully controlled; filesystem cache was uncontrolled. No new access or tools 
 POWER/s390x shared-processor conditions were not exercised on this arm64 host. The sampler used
 randomized interleaving, so this evaluation supplies no evidence for a blocked-batch exception.
 
+The runtime evaluation preceded later wording clarifications about controls across blocked
+comparison windows and decisions at scheduled endpoints. Its interleaved rejection evidence
+remains applicable. Positive endpoint behavior has arithmetic and reader-path evidence here,
+not observed retention of a beneficial executable candidate.
+
 These observations demonstrate rejection decisions on two constructed executable workloads on
 this host. They establish neither production speed, portability of timing effects, confidence
 coverage, nor comparative agent effectiveness. Evaluator integrity/generalization belongs to #529;

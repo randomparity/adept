@@ -19,7 +19,8 @@ randomized paired order, warm-ups, confirmation, stopping and one decision rule.
 threshold in the beneficial direction (the lower endpoint for signed gain); or use a predeclared lightweight rule calibrated on
 unchanged trials: worthwhile median gain and gain/MAD noise >=2. Define the noise calculation,
 zero-noise resolution and equal sample sizes in that rule, without claiming confidence coverage.
-Stop inconclusive at the fixed sample/budget bound rather than sampling until significance.
+Apply the frozen rule at the scheduled endpoint. Use inconclusive when evidence cannot decide,
+including an allowance ending before required observations are complete; do not sample until a win.
 
 Interleave best/candidate by default with recorded randomized order. Blocked batches require
 recorded unchanged-control stability evidence and justification. Record observable frequency,

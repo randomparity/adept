@@ -5,7 +5,7 @@ q528-9f0d38d4. Expected implementation size: 160–220 changed lines (M): 50–7
 110–140 evaluation lines and the manifest edit. Design artifacts excluded. One tightly coupled
 Cast unit: evaluation consumes the measurement contract, so do not split implementation workers.
 The original 100–180 estimate missed the readable raw-sample layout and required blocked-window
-clarification: observed implementation is 181 changed lines, with the frozen scope unchanged.
+clarifications: observed implementation is 188 changed lines, with the frozen scope unchanged.
 
 ## Task 1 — comparison contract and bounded behavioral evidence
 

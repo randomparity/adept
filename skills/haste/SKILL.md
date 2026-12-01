@@ -37,8 +37,10 @@ cannot be distinguished from someone else's, stop for ownership before changing 
    units, better direction, worthwhile threshold, aggregation, warm-ups, sample counts, calibration
    window, screening and separate confirmation schedule, stopping rule and uncertainty criterion.
    Include the layout checks and original-workload confirmation in that schedule. Define resource
-   constraints with their units, limits and checks. Stop inconclusive at the fixed sample or budget
-   bound; do not extend sampling or select a quieter window until a result passes.
+   constraints with their units, limits and checks. Apply the frozen rule at the scheduled endpoint
+   and stop there. Report inconclusive when the evidence cannot decide, including when allowance
+   expires before required observations are complete. Do not extend sampling or select a quieter
+   window until a result passes.
 4. Reuse a suitable project harness. Record inputs, assertions, extraction, build mode, dependencies,
    hardware/software versions, cache state and concurrency. Record relevant frequency scaling,
    affinity, SMT, ASLR, environment and link layout, and virtualization conditions where observable;
