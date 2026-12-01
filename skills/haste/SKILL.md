@@ -47,8 +47,10 @@ cannot be distinguished from someone else's, stop for ownership before changing 
    out of public evidence.
 5. Measure unchanged code over the scheduled calibration window; retain raw samples, aggregate and
    spread. Randomize the order within interleaved comparable best/candidate pairs by default and
-   retain that order. Blocked batches require unchanged-control evidence of host stability and a
-   recorded justification. Predeclare one of these rules, including its calculation:
+   retain that order. Blocked batches require unchanged-control evidence representative of the
+   actual comparison windows (such as controls distributed across the batches) and a recorded
+   stability justification. Unsupported stability makes the comparison inconclusive.
+   Predeclare one of these rules, including its calculation:
    - Interval evidence: name the harness's supported method, confidence level and stopping treatment.
      Keep only when the **entire** effect interval lies strictly beyond the worthwhile threshold
      in the beneficial direction (the lower endpoint for signed gain). A straddling interval fails.
