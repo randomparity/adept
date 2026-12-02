@@ -4,10 +4,11 @@ One blinded, paired trial on one real issue. The Haste-arm patch cut the target 
 the ordinary-arm patch by 59%. Both patches passed every validity gate, and under the frozen rule the
 Haste-arm patch was faster by 2.0 s of an 18 s baseline. That ranking holds only if the Haste patch's
 use of `jq` is acceptable: the guards did not use `jq` before and its setup does not install it. The
-frozen protocol treats this as a reviewed note, not invalidity, but a reader who counts it as a new
-dependency would find that patch in breach of a protected constraint and the comparison would favour the
-ordinary arm on constraints. The ordinary patch added no tool but two textual prefilters instead. The 7 of 7
-paired wins show that each patch is repeatably faster than the other when re-timed, not that either
+protocol lists the constraint review separately from the four validity gates and does not say whether a
+breach invalidates a candidate, so it is scored here as a reviewed note, as the evaluator's verdict did (a judgement
+made at scoring, not a frozen rule). A reader who counts it as a new dependency would find that patch in breach of a
+protected constraint, making the ordinary patch the only fully compliant one. The ordinary patch added no tool but two textual prefilters instead. The 7 of 7
+paired wins show that the timing gap between these two patches is repeatable when re-timed, not that either
 condition reliably wins. This is one case with one session per arm; it does not estimate how often either
 condition wins. Design: `docs/workflow/specs/2026-12-01-haste-paired-evaluation-design.md` and
 `docs/workflow/plans/2026-12-01-haste-paired-evaluation.md`.
