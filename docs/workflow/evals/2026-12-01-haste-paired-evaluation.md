@@ -1,11 +1,15 @@
 # Haste paired evaluation on a real performance issue (#526)
 
-One blinded, paired trial on one real issue. Haste improved the target workload by 70% and the
-ordinary request by 59%. Both patches passed every validity gate. Under the frozen rule the Haste
-arm was faster by 2.0 s of an 18 s baseline. The Haste patch added a `jq` dependency that the
-guards did not use before; the ordinary patch added two textual prefilters instead. This is one
-case with one session per arm. It does not estimate how often either condition wins. Design:
-`docs/workflow/specs/2026-12-01-haste-paired-evaluation-design.md` and
+One blinded, paired trial on one real issue. The Haste-arm patch cut the target workload by 70% and
+the ordinary-arm patch by 59%. Both patches passed every validity gate, and under the frozen rule the
+Haste-arm patch was faster by 2.0 s of an 18 s baseline. That ranking holds only if the Haste patch's
+use of `jq` is acceptable: the guards did not use `jq` before and its setup does not install it. The
+frozen protocol treats this as a reviewed note, not invalidity, but a reader who counts it as a new
+dependency would find that patch in breach of a protected constraint and the comparison would favour the
+ordinary arm on constraints. The ordinary patch added no tool but two textual prefilters instead. The 7 of 7
+paired wins show that each patch is repeatably faster than the other when re-timed, not that either
+condition reliably wins. This is one case with one session per arm; it does not estimate how often either
+condition wins. Design: `docs/workflow/specs/2026-12-01-haste-paired-evaluation-design.md` and
 `docs/workflow/plans/2026-12-01-haste-paired-evaluation.md`.
 
 ## Case and independence
@@ -142,13 +146,12 @@ rule was checked by reading only; no 3.2 runtime was available.
 
 ## Budget and consumption
 
-The sessions ran on the operator's existing subscription sign-in; no API key exists, so dollar figures are
-notional and spend counts against the plan. The `--max-budget-usd` flag was accepted and each result record
+The sessions ran on a subscription sign-in rather than metered API billing, so dollar figures are
+notional and usage counts against the plan. The `--max-budget-usd` flag was accepted and each result record
 reported a cost, but no run came near its cap, so whether the cap enforces a stop under a subscription
 sign-in was not exercised. Consumed: Haste arm $0.965, ordinary arm $0.786, evaluator $0.404 (21 turns, 104 s),
 total $2.155 against a $25 ceiling, plus a few probe sessions under $0.05. Local timing: about 30 minutes of
-the host. Arm wall time was 9.0 and 6.3 minutes against a 60-minute limit. The sign-in ends between
-2026-12-06 and 2026-12-09.
+the host. Arm wall time was 9.0 and 6.3 minutes against a 60-minute limit.
 
 ## Blinding limits and other caveats
 
@@ -156,6 +159,10 @@ the host. Arm wall time was 9.0 and 6.3 minutes against a 60-minute limit. The s
   (the label assignment was derived from a recorded seed, and the evaluator could not reach it). The
   patches contained no Haste-specific files or words, but the Haste patch's style (`jq` plus one `awk` pass)
   may be recognisable. The evaluator could not see transcripts or final reports.
+- Sequencing differs from the design's description. The label mapping was never written to disk before the
+  verdict was hashed, but it was derivable from a recorded seed, so it was not secret from the controller; the
+  hash was taken before the controller read the mapping, not before it could have. Labels came from a seeded
+  shuffle independent of the coin flip that ordered the arms.
 - The numeric outcome came from a script; the evaluator's judgement covered only constraints and comparison.
 - One session per arm: variation between runs of the same condition was not measured, and may exceed the
   2.0 s gap. The timing noise (about 0.1 s) is much smaller than the gap, but model-run variance is the larger
