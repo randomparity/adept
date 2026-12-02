@@ -204,6 +204,7 @@ test *args:
   }
   trap cleanup EXIT
   git ls-files -z -- '*-test.sh' >"$suites"
+  selected=()
   count=0
   while IFS= read -r -d '' suite; do
     case $suite in
@@ -224,20 +225,7 @@ test *args:
       done
       ((matched)) || continue
     fi
-    if ((verbose)); then
-      printf '== %s\n' "$suite"
-      "./$suite" </dev/null
-    else
-      printf 'run   %s\n' "$suite" >&2
-      status=0
-      output=$("./$suite" </dev/null 2>&1) || status=$?
-      if ((status != 0)); then
-        printf '== %s\n' "$suite" >&2
-        printf '%s\n' "$output" >&2
-        exit "$status"
-      fi
-      printf 'ok   %s\n' "$suite"
-    fi
+    selected[count]=$suite
     count=$((count + 1))
   done <"$suites"
   if ((count == 0)); then
@@ -247,6 +235,40 @@ test *args:
       printf 'test: no suites discovered\n' >&2
     fi
     exit 1
+  fi
+  run_suites() {
+    local suite output status
+    for suite in "$@"; do
+      if ((verbose)); then
+        printf '== %s\n' "$suite"
+        "./$suite" </dev/null || return $?
+      else
+        printf 'run   %s\n' "$suite" >&2
+        status=0
+        output=$("./$suite" </dev/null 2>&1) || status=$?
+        if ((status != 0)); then
+          printf '== %s\n' "$suite" >&2
+          printf '%s\n' "$output" >&2
+          return "$status"
+        fi
+        printf 'ok   %s\n' "$suite"
+      fi
+    done
+  }
+  parallel=${ADEPT_CI_PARALLEL_TESTS:-0}
+  unset ADEPT_CI_PARALLEL_TESTS
+  if [[ $parallel == 1 ]] && ((count > 1 && !verbose && ${#patterns[@]} == 0)); then
+    # Each worker owns a disjoint half. Reap both before reporting a result so
+    # the CI gate cannot finish with a suite still running.
+    split=$(((count + 1) / 2))
+    run_suites "${selected[@]:0:split}" &
+    first_pid=$!
+    second_status=0
+    run_suites "${selected[@]:split}" || second_status=$?
+    wait "$first_pid" || exit $?
+    ((second_status == 0)) || exit "$second_status"
+  else
+    run_suites "${selected[@]}"
   fi
   printf 'test: %s suites passed\n' "$count"
 shape-check:
