@@ -18,7 +18,7 @@ set -euo pipefail
 # satisfying its version check is retained. The upstream routes are:
 #
 #   zizmor   scripts/run-zizmor.sh admits exactly one version, so it is pinned
-#            here and no package manager's floating version would satisfy it.
+#            here because a floating package cannot guarantee that version.
 #   shfmt    pinned through shfmt-py so local and CI formatting agree.
 #   prek     packaged by Homebrew and nothing else this script supports.
 #   claude   published to npm only.
