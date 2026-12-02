@@ -23,13 +23,14 @@ File map: create `docs/workflow/evals/2026-12-01-haste-paired-evaluation.md`; mo
 `base`, the withheld fix tree `fixed`, held-out copies and the bare mirror; `$LEDGER/arms/` holds
 the two exports and transcripts; `$LEDGER/samples/`, `$LEDGER/key`.
 
-## Task 1: Freeze and validate instruments (done in this design cycle)
+## Task 1: Freeze and validate instruments (done in this design cycle; results below)
 
 Verification: Mode: focused-test. Contracts: (a) `bash frozen/eval-correctness.sh base fixed <tree>`
 exits 0 for `base` and `fixed` and 1 for a tree whose SQL guard always prints OK; (b) `python3 -I
 frozen/eval-decide.py rounds.tsv cal.tsv validity` labels the fix tree `improved` and an unchanged
 copy `not-demonstrated` on 7 interleaved rounds; (c) a sandboxed probe session lists no operator
 home, ledger or key. Steps: record sha256 of every frozen file; run (a), (b), (c); commit.
+Results of this cycle: (a) base PASS, fix tree PASS, always-OK SQL stub FAIL (SQL cases `query`, `macro`, `append` DIFF); (b) fix tree improved 7/7 with median 9.36 s versus baseline 18.01 s, unchanged copy not demonstrated (ratio 0.997, 4/7 wins), calibration floor 0.20 s; (c) a probe session in the sandbox listed only `/work`, the fresh home and read-only system directories, with no operator home. The frozen files stay private (never committed); the record publishes their hashes.
 
 ## Task 2: Calibrate, then run arms (gated on operator approval)
 

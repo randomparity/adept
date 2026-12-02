@@ -112,8 +112,8 @@ a Haste loss.
    magnitude not reproduced (stated); arm use of the open network beyond the API (audited, reported
    as a limit); the arm's own credential copy is readable inside its sandbox; Haste arm also sees
    other adept skills; one model, one case, no generality.
-4. Covered elsewhere: Haste skill defects are reported to the operator; #118 and #122 own public
-   task selection and blinded scoring method; sign-in expiry is the operator's, with a void rule here.
+4. Covered elsewhere: Haste skill defects are reported to the operator; #118 and #122 (closed) delivered the
+   public-task selection and blinded-scoring work this reuses; sign-in expiry is the operator's, with a void rule here.
 
 ## Validation
 
