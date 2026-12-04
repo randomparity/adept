@@ -60,5 +60,5 @@ existing ADRs.
   instruction prose with no executable consumer; repository rule 4 forbids asserting on prose.
   Read-back against Success is the check; `just verify` covers skill shape and links.
 - Contract: quest step 3 restatement. `task-test-not-applicable`: same reason.
-- Contract: plugin version `7.19.5`. `task-test-not-applicable`: the strictly-greater rule
+- Contract: plugin version `7.24.3`. `task-test-not-applicable`: the strictly-greater rule
   needs `BASE_SHA`, which only CI sets; CI's required version check covers it.

@@ -9,7 +9,8 @@ line, one version line.
 
 ## Global Constraints
 
-- Plugin version in `.claude-plugin/plugin.json` is exactly `7.19.5` (campaign assignment).
+- Plugin version in `.claude-plugin/plugin.json` is exactly `7.24.3` (campaign assignment;
+  reassigned from `7.19.5` after the base moved).
 - Lines at most 100 characters; no absolute host paths (`scripts/check-public-safety.sh`).
 - No gate or test asserts on prose (repository rule 4).
 
@@ -24,9 +25,9 @@ Verification:
 - Spellcraft trigger prose — `Mode: task-test-not-applicable`: instruction prose with no
   executable consumer; rule 4 forbids prose assertions.
 - Quest restatement — `Mode: task-test-not-applicable`: same reason.
-- Version `7.19.5` — `Mode: task-test-not-applicable`: the strictly-greater rule needs
-  `BASE_SHA`, which only CI sets, so `just version-check` passes locally at both `7.19.3`
-  and `7.19.5`; CI's required version check covers it.
+- Version `7.24.3` — `Mode: task-test-not-applicable`: the strictly-greater rule needs
+  `BASE_SHA`, which only CI sets, so `just version-check` passes locally at both the base version
+  and `7.24.3`; CI's required version check covers it.
 
 Steps:
 
@@ -58,7 +59,7 @@ Steps:
 2. In `skills/quest/SKILL.md` step 3, change "plus an ADR only when a decision has viable
    alternatives, and writes no plan." to "plus an ADR only when a decision meets
    `$spellcraft`'s ADR trigger, and writes no plan." Rewrap only that sentence's lines.
-3. Set `"version": "7.19.5"` in `.claude-plugin/plugin.json`.
+3. Set `"version": "7.24.3"` in `.claude-plugin/plugin.json`.
 4. Run `just verify`; expect exit 0 (version-check notes the bump rule needs `BASE_SHA`).
 5. Commit: `feat(spellcraft): require a contract condition for an ADR`.
 
