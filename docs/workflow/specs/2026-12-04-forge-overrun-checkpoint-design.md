@@ -37,10 +37,12 @@ catches overruns present when forge finishes; growth added later by `$trial-loop
 approved exclusion, so whether the audited PRs would have fired at that point is unknown.
 
 **Return.** On firing, forge appends and reads back
-`overrun-checkpoint: <measured> lines > 4 × <denominator>` in its ledger, stops before the
-result record, and returns: measured size, denominator, displayed ratio, and a split proposal
-— the built changes grouped into independently shippable units, each naming its commits or
-files and the completion criteria it serves, and the unit this issue keeps.
+`overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>` in its
+ledger, stops before the result record (for Party, before step 6 retention, which step 1's
+closed-without-retained resume reaches only through this stop), and returns: measured size,
+denominator, displayed ratio, and a split proposal — the built changes grouped into
+independently shippable units, each naming its commits or files and the completion criteria it
+serves, and the unit this issue keeps.
 
 **Decide.** The caller applies the charter's `interaction` value:
 
@@ -55,10 +57,11 @@ files and the completion criteria it serves, and the unit this issue keeps.
   size, ratio and split candidate, then continues as one unit.
 
 On continue, the caller passes back the recording comment's URL; forge appends and reads back
-`overrun-decision: <url>` and writes its result record without measuring again. A ledger holding
-`overrun-checkpoint:` without `overrun-decision:` resumes at that stop, so a cold session reads
-the latest `WORK:SCOPE` or `WORK:TRAJECTORY` for a recorded decision before asking or posting
-again.
+`overrun-decision <base-sha>..<head-sha>: continue <url>` and writes its result record
+without measuring again. Both records bind only their exact range. A range with a checkpoint and
+no decision resumes at that stop, so a cold session reads the latest `WORK:SCOPE` or
+`WORK:TRAJECTORY` for a recorded decision before asking or posting again; any other range,
+including a split's new build, is measured afresh.
 
 **Caller sync.** `$quest` step 5 passes the denominator and `interaction` to forge in both
 design lanes and routes the return as above. One sentence; #540 is editing the same file.
