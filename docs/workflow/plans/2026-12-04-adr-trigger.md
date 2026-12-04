@@ -48,8 +48,8 @@ Steps:
    Both conditions select on the **kind** of decision, never its size: a decision meeting
    both earns a record even when it is small, because a decision with no record is worse than
    a record that is too long. Never skip that ADR to keep it short — what scales to the
-   decision is the record's length. A decision meeting only the first condition — a choice
-   local to one function or module — is recorded in the spec, or in a code comment beside the
+   decision is the record's length. A decision meeting only the first condition — such as a
+   choice local to one function — is recorded in the spec, or in a code comment beside the
    code it governs, not in an ADR.
    ```
 

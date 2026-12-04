@@ -5,8 +5,8 @@ Issue: #545. Decision record: [ADR 0100](../../adr/0100-adr-trigger-requires-a-c
 ## Problem
 
 `$spellcraft` step 1 requires an ADR for every decision with viable alternatives and forbids
-skipping it for size. A downstream campaign audit found 9 of 61 PRs adding an ADR, several
-recording a choice inside one function (a parser recursion bound, one dropped list field).
+skipping it for size. A downstream campaign audit found 9 of 61 PRs adding an ADR, including
+one for a choice inside one function (a parser recursion bound).
 Those records cost review and reading time while governing nothing a later reader could
 unknowingly reverse.
 
@@ -41,7 +41,8 @@ existing ADRs.
   persisted contract, a security or failure policy, a cross-module boundary, a costly-to-undo
   step — still gets a durable record.
 - Accepted failure classes: a borderline decision judged local that later proves cross-module
-  (bounded: the spec still records it and its alternatives); agents applying the conditions
+  (the spec keeps its rationale, but no review consults specs, so a later change can reverse
+  it unflagged; accepted as the cost of fewer records); agents applying the conditions
   inconsistently (prose correctness is a reading problem, repository rule 4).
 - Covered elsewhere: ADR length and section shape — the unchanged sizing paragraph; index
   rows — #544.
