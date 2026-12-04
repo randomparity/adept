@@ -45,18 +45,20 @@ files and the completion criteria it serves, and the unit this issue keeps.
 **Decide.** The caller applies the charter's `interaction` value:
 
 - `interactive` — the caller's SCOPE CHECKPOINT asks the operator: continue as one PR, or split.
-  Continue: the caller records the decision in `WORK:SCOPE` provenance. Split: the operator
-  names each split-off unit's owning issue (a quest never splits its own issue); the caller
-  re-freezes the narrowed scope with those units excluded under their owners and starts a new
-  design cycle, in which forge removes those whole units as work the frozen scope no longer
-  requires. Their commits stay in the branch history.
+  Continue: the caller records the decision in `WORK:SCOPE` provenance; it changes no other
+  charter field, so the design cycle does not restart. Split: the operator names each split-off
+  unit's owning issue (a quest never splits its own issue); the caller re-freezes the narrowed
+  scope with those units excluded under their owners and starts a new design cycle, in which
+  forge removes those whole units as work the frozen scope no longer requires.
+  Their commits stay in the branch history.
 - `unattended` — charter criterion 3: the caller posts a `WORK:TRAJECTORY` carrying the measured
   size, ratio and split candidate, then continues as one unit.
 
 On continue, the caller passes back the recording comment's URL; forge appends and reads back
 `overrun-decision: <url>` and writes its result record without measuring again. A ledger holding
-`overrun-checkpoint:` without `overrun-decision:` resumes at that stop, so a cold session
-neither re-asks nor posts a second record.
+`overrun-checkpoint:` without `overrun-decision:` resumes at that stop, so a cold session reads
+the latest `WORK:SCOPE` or `WORK:TRAJECTORY` for a recorded decision before asking or posting
+again.
 
 **Caller sync.** `$quest` step 5 passes the denominator and `interaction` to forge in both
 design lanes and routes the return as above. One sentence; #540 is editing the same file.
