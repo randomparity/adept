@@ -59,10 +59,13 @@ Not changed: counterspell's trailer convention, past pull requests, follow-up is
    `Refs`: bounded to in-flight work and fails toward leaving an issue open, with the reason stated.
 4. **Covered elsewhere** — claim ownership: `tracker.sh claim-verify`; head binding: merge-gate.
 
-Threat model: the one widened boundary is the PR body read by four helpers. Control: the
+Threat model: two boundaries widen. The PR body is read by four helpers; control: the
 whole-line, exact-set predicate, used only when GitHub reports no closing reference, and
-existing claim, branch, cross-repository and head checks still apply. Out of scope: a
-collaborator with write access, as above.
+existing claim, branch, cross-repository and head checks still apply. The issue's `WORK:SCOPE`
+comment now selects the trailer, and anyone who can comment can post a block carrying the
+published token; control: `$deliver` reads only the block authored by the claim's producer,
+fences entry text so it cannot close another issue, and re-reads the PR binding after writing.
+Out of scope: a collaborator with write access, as above.
 
 ## Success
 
