@@ -191,14 +191,16 @@ test *args:
   # Guarded on both halves for the reason the lint recipe gives. This recipe is
   # the one where the unguarded form read worst: it printed `test: N suites
   # passed` and then exited 1, so the summary line and the verdict disagreed.
-  suites="$(mktemp)" || {
-    echo "test: could not create a scratch file for the suite list" >&2
+  # One scratch directory holds the suite list, the worker pool's token FIFO and
+  # each suite's captured output and status.
+  scratch="$(mktemp -d)" || {
+    echo "test: could not create a scratch directory" >&2
     exit 2
   }
   cleanup() {
     local status=$?
-    if ! rm -f -- "$suites"; then
-      echo "test: retained scratch path: $suites" >&2
+    if ! rm -Rf -- "$scratch"; then
+      echo "test: retained scratch path: $scratch" >&2
       if ((status == 0)); then
         exit 2
       fi
@@ -206,6 +208,7 @@ test *args:
     exit "$status"
   }
   trap cleanup EXIT
+  suites=$scratch/suites
   git ls-files -z -- '*-test.sh' >"$suites"
   selected=()
   count=0
@@ -239,39 +242,81 @@ test *args:
     fi
     exit 1
   fi
-  run_suites() {
-    local suite output status
-    for suite in "$@"; do
-      if ((verbose)); then
-        printf '== %s\n' "$suite"
-        "./$suite" </dev/null || return $?
-      else
-        printf 'run   %s\n' "$suite" >&2
-        status=0
-        output=$("./$suite" </dev/null 2>&1) || status=$?
-        if ((status != 0)); then
-          printf '== %s\n' "$suite" >&2
-          printf '%s\n' "$output" >&2
-          return "$status"
-        fi
-        printf 'ok   %s\n' "$suite"
+  # Suites are independent processes, so the quiet run is a worker pool:
+  # ADEPT_TEST_JOBS suites at a time, defaulting to the online CPU count. One
+  # job is the serial run -- suites in order, nothing started after a failure.
+  run_pool() {
+    jobs=${ADEPT_TEST_JOBS:-$(getconf _NPROCESSORS_ONLN)}
+    case $jobs in
+    '' | 0* | *[!0-9]*)
+      printf 'test: ADEPT_TEST_JOBS must be a positive integer: %s\n' "$jobs" >&2
+      exit 64
+      ;;
+    esac
+    run_suite() { # index suite
+      local status=0
+      printf 'run   %s\n' "$2" >&2
+      "./$2" </dev/null >"$scratch/$1.out" 2>&1 3>&- || status=$?
+      if ((status != 0)); then
+        : >"$scratch/failed"
       fi
+      printf '%s\n' "$status" >"$scratch/$1.status"
+      if ((status == 0)); then
+        printf 'ok   %s\n' "$2"
+      fi
+    }
+    # The FIFO holds one line per free worker: taking a line claims a slot and a
+    # finished suite writes its line back. Bash 3.2 has no `wait -n`.
+    mkfifo "$scratch/slots"
+    exec 3<>"$scratch/slots"
+    index=0
+    while ((index < jobs && index < count)); do
+      printf '\n' >&3
+      index=$((index + 1))
     done
+    index=0
+    for suite in "${selected[@]}"; do
+      IFS= read -r -u 3 slot
+      if [[ -e $scratch/failed ]]; then
+        break
+      fi
+      {
+        run_suite "$index" "$suite" || :
+        printf '\n' >&3
+      } &
+      index=$((index + 1))
+    done
+    # Reap every worker before reporting so the gate cannot finish with a suite
+    # still running. A worker's own verdict is its status file, read below.
+    wait
+    launched=$index
+    failed_status=0
+    index=0
+    while ((index < launched)); do
+      if ! status=$(<"$scratch/$index.status") || [[ -z $status ]]; then
+        printf 'test: no status recorded for %s\n' "${selected[index]}" >&2
+        exit 2
+      fi
+      if ((status != 0)); then
+        printf '== %s\n' "${selected[index]}" >&2
+        cat "$scratch/$index.out" >&2
+        if ((failed_status == 0)); then
+          failed_status=$status
+        fi
+      fi
+      index=$((index + 1))
+    done
+    if ((failed_status != 0)); then
+      exit "$failed_status"
+    fi
   }
-  parallel=${ADEPT_CI_PARALLEL_TESTS:-0}
-  unset ADEPT_CI_PARALLEL_TESTS
-  if [[ $parallel == 1 ]] && ((count > 1 && !verbose && ${#patterns[@]} == 0)); then
-    # Each worker owns a disjoint half. Reap both before reporting a result so
-    # the CI gate cannot finish with a suite still running.
-    split=$(((count + 1) / 2))
-    run_suites "${selected[@]:0:split}" &
-    first_pid=$!
-    second_status=0
-    run_suites "${selected[@]:split}" || second_status=$?
-    wait "$first_pid" || exit $?
-    ((second_status == 0)) || exit "$second_status"
+  if ((verbose)); then
+    for suite in "${selected[@]}"; do
+      printf '== %s\n' "$suite"
+      "./$suite" </dev/null
+    done
   else
-    run_suites "${selected[@]}"
+    run_pool
   fi
   printf 'test: %s suites passed\n' "$count"
 shape-check:
