@@ -17,7 +17,8 @@ version bump.
 
 - Bash 3.2 floor; tab indentation; `set -euo pipefail`; `rg --no-config` in gates.
 - No test asserts on prose (anatomy rule 4).
-- `.claude-plugin/plugin.json` version is exactly `7.21.0`.
+- `.claude-plugin/plugin.json` version is exactly `7.26.0` (the campaign orchestrator reassigned
+  the original `7.21.0` reservation after the base moved).
 - Sibling campaign rows #543 (quest's tracking-metadata/denominator paragraph after the exclusion
   approval rules) and #545 (quest step 3, the `$spellcraft` invocation paragraph) edit
   `skills/quest/SKILL.md`; do not reflow those paragraphs.
@@ -229,4 +230,4 @@ Steps:
 
 ## Task 6 — version
 
-Set `.claude-plugin/plugin.json` `version` to `7.21.0`; run `just version-check`; commit.
+Set `.claude-plugin/plugin.json` `version` to `7.26.0`; run `just version-check`; commit.
