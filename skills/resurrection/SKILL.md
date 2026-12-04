@@ -27,6 +27,9 @@ actively working the same repo. Read → plan → one confirmation → apply.
    `awaiting-merge`). For each, check reality:
    - **merged PR with `Closes #N`** (`gh pr list --repo <owner/name> --state merged --search
      "N in:body"` — verify the `Closes` link) → plan: close issue, strip `status:` labels.
+   - **merged PR bound by `Refs #N`** (quest-log's `pr_issue_binding` returns `refs`) → plan:
+     apply quest-log's post-merge `Refs` rule (`WORK:TRAJECTORY`, then `status:needs-human`);
+     never close the issue.
    - **open PR** → plan: correct the label to match the PR's actual state.
    - **no PR, no matching branch, and stale** (gate below), with no claim → plan: reset to
      `status:ready`. If `claim-list` showed a claim, age alone is insufficient to clear it;

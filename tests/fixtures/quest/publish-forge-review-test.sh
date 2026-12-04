@@ -45,7 +45,7 @@ case $1 in
 pr)
 	shift
 	if [ "$1" = view ]; then
-		jq -n --arg head "${PUBLICATION_HEAD:-1111111111111111111111111111111111111111}" --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,headRefOid:$head,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}'
+		jq -n --arg head "${PUBLICATION_HEAD:-1111111111111111111111111111111111111111}" --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" --arg body "${PR_BODY:-}" --arg none "${CLOSING_NONE:-0}" '{number:42,headRefOid:$head,body:$body,closingIssuesReferences:(if $none=="1" then [] else [{number:$issue,repository:{name:$name,owner:{login:"acme"}}}] end)}'
 		exit 0
 	fi
 	[ "$1" = comment ] || exit 97
@@ -1144,7 +1144,7 @@ case_foreign_claim_stops_publication() {
 }
 
 case_claim_states_and_destinations() {
-	local name='claim exits and destination binding prevent all publication side effects' claim expected before
+	local name='claim exits and destination binding prevent all publication side effects' claim expected before setting closing_none
 	for claim in absent foreign malformed transport; do
 		new_case
 		before=$(cat "$LEDGER")
@@ -1161,14 +1161,22 @@ case_claim_states_and_destinations() {
 			return 0
 		}
 	done
-	for setting in CLOSING_ISSUE=999 CLOSING_REPO_NAME=other; do
+	for setting in CLOSING_ISSUE=999 CLOSING_REPO_NAME=other 'PR_BODY=Refs #102'; do
 		new_case
-		run_helper required "$REVIEW" env "$setting"
+		closing_none=0
+		case $setting in PR_BODY=*) closing_none=1 ;; esac
+		run_helper required "$REVIEW" env CLOSING_NONE="$closing_none" "$setting"
 		if [ "$STATUS" -eq 0 ] || [ "$(post_count)" -ne 0 ] || [ -e "$STATE/claim-host" ]; then
 			fail "$name" 'wrong issue/repository reached claim gate or comment'
 			return 0
 		fi
 	done
+	new_case
+	run_helper required "$REVIEW" env CLOSING_NONE=1 'PR_BODY=Refs #101'
+	if [ "$STATUS" -ne 0 ] || [ "$(post_count)" -ne 1 ]; then
+		fail "$name" 'Refs-bound PR was refused'
+		return 0
+	fi
 	ok "$name"
 }
 

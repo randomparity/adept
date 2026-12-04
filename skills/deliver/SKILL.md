@@ -90,9 +90,24 @@ inspect it before a separately claim-verified metadata repair; the body helper c
 establish the missing binding. Verify before other issue metadata writes. Its body describes only
 what is in the diff, in plain factual language. Avoid inflated words such as
 "critical", "crucial", "essential", "significant",
-"comprehensive", "robust", or "elegant". End with `Closes #<issue-number>` only if
-an issue number was supplied; omit the trailer for standalone use with no
-linked issue.
+"comprehensive", "robust", or "elegant". Omit the trailer for standalone use with no
+linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
+Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
+
+On a `$quest` delivery, choose the trailer from the charter
+([ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)). Read the issue's
+latest complete `WORK:SCOPE` whose token equals the claim token; if it cannot be read, stop,
+naming the read and its retry, rather than guessing. Repeat its `narrowed from issue` entries
+under a `Narrowed from issue` heading, with each item's text in a code span.
+
+- End with `Closes #<issue-number>` when the record says `narrowed from issue: none` or every
+  entry names an owner other than `none`.
+- Otherwise end with a whole line `Refs #<issue-number>`. List the unowned entries as follow-up
+  candidates; when the charter has no narrowing record, say so as the reason the issue stays
+  open. Keep every closing keyword (`close`, `fix`, `resolve` and their forms before `#N`) out
+  of the body, then re-read the PR after the create or edit and require quest-log's
+  `pr_issue_binding` to return `refs`. A closing reference there is a defect to fix before
+  anything else is written.
 At hand-back, report the actual number of full local runs, including failed
 attempts, why each ran, and their observed total duration from the verification
 record. Keep unknown durations unknown; do not benchmark solely to fill the

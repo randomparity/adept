@@ -39,7 +39,7 @@ api:repos/acme/widgets/labels/quest-claim%2F101)
  esac ;;
 pr:view)
  [ "${HANG_READ:-0}" -eq 0 ] || exec sleep 20
- jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,headRefName:"feat/claim-101",isCrossRepository:false,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}' ;;
+ jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" --arg body "${PR_BODY:-}" --arg none "${CLOSING_NONE:-0}" '{number:42,headRefName:"feat/claim-101",isCrossRepository:false,body:$body,closingIssuesReferences:(if $none=="1" then [] else [{number:$issue,repository:{name:$name,owner:{login:"acme"}}}] end)}' ;;
 pr:create | pr:edit)
  if [ "${HANG_WRITE:-0}" -eq 1 ]; then printf partial; exec sleep 20; fi
  printf '%s\n' "$2" >>"$FAKE_STATE/writes"
@@ -87,6 +87,14 @@ ORIGIN_URL=$'https://github.com/acme/widgets.git\nhttps://github.com/other/repo.
 ORIGIN_URL=https://github.com/other/repo.git run_case 1 '' push
 CLOSING_ISSUE=999 run_case 1 '' pr-edit 42 "$SCRATCH/body"
 CLOSING_REPO_NAME=other run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Summary\n\nRefs #101' run_case 0 edit pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Refs #101\r' run_case 0 edit pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='Refs #102' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Refs #101\nRefs #102' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='See Refs #101 above' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='Refs #0101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_ISSUE=999 PR_BODY='Refs #101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
 run_case 1 '' push --no-verify
 run_case 1 '' unsupported
 EXPECTED_TOKEN=q999-12345678 run_case 1 '' push

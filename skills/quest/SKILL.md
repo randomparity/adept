@@ -230,10 +230,24 @@ Record all eight fields:
 - `completion criteria` -- each criterion and its source;
 - `provenance` -- the source of every outcome, criterion, and user decision;
   under campaign, include its exact supplied public-safe `Campaign identity`;
-- `exclusions` -- explicit exclusions and their owners, or explicit empty;
+- `exclusions` -- explicit exclusions and their owners, or explicit empty, including the
+  `narrowed from issue` record below;
 - `surface` -- permitted change surface and direct dependencies;
 - `ambiguities` -- unresolved design-changing ambiguities, or explicit empty;
 - `interaction` -- the root value above.
+
+**Disclose what the charter narrows.** Before approving exclusions, compare the issue's
+stated expected behavior and acceptance criteria, and every code site its evidence cites,
+against the completion criteria and surface. Record each item the charter does not carry as an
+exclusion entry `narrowed from issue: <issue section>: <item> — owner: <owner>`, where the
+owner is a tracker issue or named party, or `none` when nobody owns it. When nothing is
+narrowed, record `narrowed from issue: none` so a reader can tell a checked charter from an
+unchecked one. The entries join the exclusion/owner set, so the approval and reuse rules below
+cover them. Entries supplied by a caller are authoritative text: adopt them verbatim, and treat
+the set as changed only when an issue item is neither carried nor listed, or a listed item is
+now carried. An entry whose owner is `none` makes `$deliver` bind the PR with `Refs` rather
+than `Closes`, leaving the issue open after merge
+([ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)).
 
 Before assigning an ADR/migration number, a standalone quest runs the shared
 [visible-number reservation scan](../../references/numbered-reservations.md). A campaign
