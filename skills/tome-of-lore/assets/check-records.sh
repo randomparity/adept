@@ -399,7 +399,7 @@ check_status() {
       err "E-BANNER-COUNT: $label: $banner_count resolution banners — a record is resolved once, by one artifact"
       return 0
     fi
-    if ! printf '%s' "$banner" | grep -qE "$BANNER_PATTERN"; then
+    if ! grep -qE "$BANNER_PATTERN" <<<"$banner"; then
       err "E-BANNER-FORM: $label: resolution banner must read '$BANNER_HINT'"
       return 0
     fi
@@ -442,7 +442,7 @@ check_unique_numbers() {
 
   while IFS= read -r num; do
     [ -n "$num" ] || continue
-    if printf '%s\n' "$pre_existing" | grep -qxF "$num"; then
+    if grep -qxF "$num" <<<"$pre_existing"; then
       # Already duplicated before this change. Failing here would red every later PR for
       # a collision it did not introduce, and the remedy — renumbering — would then have
       # to fight the erasure rule. Warn, and let the PR that fixes it fix it.
@@ -587,7 +587,7 @@ renumbered_elsewhere() {
       continue
       ;;
     esac
-    if printf '%s\n' "$used_renumber_targets" | grep -qxF "$candidate"; then
+    if grep -qxF "$candidate" <<<"$used_renumber_targets"; then
       continue
     fi
     if [ "$blob_canon" = "$(canonicalise "$candidate")" ]; then
@@ -1431,7 +1431,7 @@ collect_records() {
       err "E-RECORD-SYMLINK: $path is a symlink — a record must be a real file"
       continue
     fi
-    if printf '%s' "$path" | grep -qE "$RECORD_RE"; then
+    if grep -qE "$RECORD_RE" <<<"$path"; then
       if [ -n "$records" ]; then
         records="$records
 $path"
