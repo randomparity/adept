@@ -16,7 +16,7 @@ caller, `$quest` step 5, supplies the two inputs. No script, no new file under `
 - No line reduction, whitespace, joining or consolidation to satisfy a number (#304).
 - The denominator is never resized. #542 owns spellcraft's design-ratio thresholds.
 - `skills/quest/SKILL.md` gets one sentence only; #540 is editing that file concurrently.
-- `.claude-plugin/plugin.json` version is exactly `7.20.0` (assigned; never derived).
+- `.claude-plugin/plugin.json` version is exactly `7.25.0` (reassigned after the base moved; never derived).
 - Lines at most 100 characters; Markdown follows neighbouring paragraphs.
 
 ## Task 1: overrun checkpoint and caller inputs (Cast)
@@ -83,7 +83,7 @@ Files: modify `skills/forge/SKILL.md`, `skills/quest/SKILL.md`, `.claude-plugin/
    ```
 
    Reflow only that paragraph's touched lines to the 100-character limit.
-3. Set `.claude-plugin/plugin.json` `"version"` to `"7.20.0"`.
+3. Set `.claude-plugin/plugin.json` `"version"` to `"7.25.0"`.
 4. Run `just plugin-check` (expect exit 0, no warnings), `just version-check` (expect pass on the
    first two rules), then `just verify` (expect exit 0).
 5. Commit: `feat(forge): return a large build overrun to scope checkpoint`.

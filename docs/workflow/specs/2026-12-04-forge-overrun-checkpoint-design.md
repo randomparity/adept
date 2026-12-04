@@ -90,4 +90,4 @@ design lanes and routes the return as above. One sentence; #540 is editing the s
    interactive (continue, split) and unattended outcomes.
 2. That section keeps #304's prohibition and states that the check reduces no lines.
 3. quest step 5 passes the denominator and `interaction` to forge in both design lanes.
-4. `.claude-plugin/plugin.json` is `7.20.0`; `just verify` and `just plugin-check` pass.
+4. `.claude-plugin/plugin.json` is `7.25.0`; `just verify` and `just plugin-check` pass.
