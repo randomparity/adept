@@ -547,10 +547,10 @@ if [ "$operation" = reconcile ]; then
 	reuse_retained_body
 fi
 run_gh "$BOUND_SINGLE" pr view "$pr" --repo "github.com/$repo" \
-	--json number,headRefOid,closingIssuesReferences || fail 'cannot read publication destination'
-jq -e --argjson pr "$pr" --argjson issue "$claim_issue" --arg repo "$repo" \
-	'.number==$pr and any(.closingIssuesReferences[]; .number==$issue and (((.repository.owner.login // "")+"/"+(.repository.name // ""))|ascii_downcase)==($repo|ascii_downcase))' \
-	"$gh_capture" >/dev/null || fail 'claim issue does not match PR closing reference'
+	--json number,headRefOid,closingIssuesReferences,body || fail 'cannot read publication destination'
+jq -e -L "$ROOT/skills/quest-log/assets" --argjson pr "$pr" --argjson issue "$claim_issue" --arg repo "$repo" \
+	'include "review-evidence"; .number==$pr and pr_issue_binding($issue; $repo) != "none"' \
+	"$gh_capture" >/dev/null || fail 'claim issue does not match PR closing reference or Refs trailer'
 expected_head=$(jq -r -Rs -L "$ROOT/skills/quest-log/assets" \
 	'include "review-evidence"; quest_summary | .["delivered-head-sha"]' "$summary") ||
 	fail 'cannot read delivered head'
