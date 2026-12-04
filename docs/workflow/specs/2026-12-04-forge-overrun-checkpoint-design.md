@@ -54,8 +54,8 @@ A resumed forge that carries a recorded decision does not re-measure in that des
 **Caller sync.** `$quest` step 5 passes the denominator and `interaction` to forge in both
 design lanes and applies the decide rule above. One sentence; #540 is editing the same file.
 
-**ADR.** The threshold and the unattended branch are decisions with alternatives; the record
-waits on an orchestrator-assigned number.
+**ADR.** [0103](../../adr/0103-forge-build-overrun-checkpoint.md) records the threshold, the
+unattended branch and the rejected alternatives.
 
 ## Failure model
 
