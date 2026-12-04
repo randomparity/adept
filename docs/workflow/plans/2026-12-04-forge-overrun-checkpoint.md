@@ -2,8 +2,8 @@
 
 Branch: `feat/forge-overrun-checkpoint-543`; BASE_BRANCH: `main`; scope `q543-f1548dab`.
 Spec: [forge overrun checkpoint](../specs/2026-12-04-forge-overrun-checkpoint-design.md).
-Expected implementation size: 20–35 changed lines (M) — one inserted forge paragraph of about
-17 lines, one quest sentence of about 3 lines, and the one-line version bump.
+Expected implementation size: 30–45 changed lines (M) — one inserted forge paragraph of about
+28 lines, one quest sentence of about 3 lines, and the one-line version bump.
 Fixed design denominator: 250 (M), live triage assessment of complexity M for #543.
 
 Goal: a built diff above 4x the fixed design denominator returns to the operator as a
@@ -26,18 +26,19 @@ Files: modify `skills/forge/SKILL.md`, `skills/quest/SKILL.md`, `.claude-plugin/
 ### Interfaces
 
 - Consumes: `$quest` step 5's existing forge hand-in; the `WORK:SCOPE` `interaction` field
-  and `design denominator` tracking line; forge's existing assembled-branch integration check.
-- Provides: forge accepts `design denominator` and `interaction`, and on firing returns
-  measured size, denominator, ratio and split proposal to its caller.
+  and `design denominator` tracking line; forge's existing ledger, Cast integration check,
+  Party final review and result record.
+- Provides: forge accepts `design denominator` and `interaction`; on firing it writes
+  `overrun-checkpoint:` and returns measured size, denominator, ratio and split proposal; on a
+  passed-back decision URL it writes `overrun-decision: <url>`.
 
 ### Verification
 
 - Mode: task-test-not-applicable. Surface: the forge discrepancy prose and the quest hand-in
-  sentence. Reason: both are instructions read by a model; no executable consumer parses them,
-  and anatomy rule 4 forbids asserting on their wording. Proof is review.
+  sentence. Reason: both are instructions read by a model; no executable consumer parses them
+  or the two ledger lines, and anatomy rule 4 forbids asserting on their wording.
 - Mode: task-test-not-applicable. Surface: `.claude-plugin/plugin.json` version. Reason: the
-  existing `just version-check` gate already validates the field's shape and, in CI, the bump;
-  a task test would duplicate that gate.
+  existing `just version-check` gate already validates the field's shape and, in CI, the bump.
 
 ### Steps
 
@@ -46,22 +47,31 @@ Files: modify `skills/forge/SKILL.md`, `skills/quest/SKILL.md`, `.claude-plugin/
 
    ```markdown
    **Overrun checkpoint.** When the caller supplies the fixed design denominator, measure the
-   built branch once, after the assembled-branch integration check passes and before Party's
-   final review or Cast's `not-required` record: sum added and deleted lines from
-   `git diff --numstat "$(git merge-base HEAD <BASE_BRANCH>)" HEAD` over every file, tests
-   included, counting a binary entry as 0 and naming it. Above `4 × denominator`, compared as
-   integers — the smallest multiple at which every band reaches the next band's denominator —
-   stop before that step. Return to the caller the measured size, the denominator, the ratio,
-   and a split proposal: the built changes grouped into independently shippable units, each
-   naming its tasks or files and the completion criteria it serves, and the unit this issue
-   keeps. Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to
-   continue as one PR or split; a split re-freezes the narrowed scope and starts a new design
-   cycle under the rule above. Under an `unattended` charter the caller records the overrun and
-   split proposal in a `WORK:TRAJECTORY` and continues as one unit. Given a recorded continue
-   decision or that record, resume at the stopped point without measuring again in this design
-   cycle. The check removes no lines and resizes no denominator.
+   built branch once, immediately before the result record — after Cast's assembled-branch
+   integration check, or after Party's final review closes with its fixes. The measured size is
+   the sum of added and deleted lines from `git diff --numstat "$(git merge-base HEAD
+   origin/<BASE_BRANCH>)" HEAD -- . ':(exclude)docs/adr/' ':(exclude)docs/workflow/specs/'
+   ':(exclude)docs/workflow/plans/'`: tests count, the design records `$spellcraft` already
+   bounds do not, and a binary entry counts 0 and is named. Above `4 × denominator`, compared
+   as integers — the smallest multiple at which every band reaches the next band's mapped
+   denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) — append
+   and read back `overrun-checkpoint: <measured> lines > 4 × <denominator>` in the ledger and
+   stop before the result record. Return the measured size, the denominator, the ratio, and a
+   split proposal: the built changes grouped into independently shippable units, each naming
+   its commits or files and the completion criteria it serves, and the unit this issue keeps.
+   Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to continue
+   as one PR or split. On split the operator names each split-off unit's owning issue; the
+   caller re-freezes the narrowed scope with those units excluded under their owners and
+   starts a new design cycle, in which those whole units are removed as work the frozen scope
+   no longer requires. Under an `unattended` charter the caller records the overrun and split
+   proposal in a `WORK:TRAJECTORY` and continues as one unit. On continue the caller passes
+   back the URL of the `WORK:SCOPE` or `WORK:TRAJECTORY` comment recording it; append and read
+   back `overrun-decision: <url>` and write the result record without measuring again. A
+   ledger holding `overrun-checkpoint:` without `overrun-decision:` resumes at this stop. The
+   check removes no lines and resizes no denominator.
    ```
 
+   The ADR link follows the precedent in `skills/deliver/SKILL.md` (`../../docs/adr/...`).
 2. In `skills/quest/SKILL.md` step 5, after "For `full-spec`, pass the plan path.", insert:
 
    ```markdown
@@ -75,5 +85,14 @@ Files: modify `skills/forge/SKILL.md`, `skills/quest/SKILL.md`, `.claude-plugin/
    first two rules), then `just verify` (expect exit 0).
 5. Commit: `feat(forge): return a large build overrun to scope checkpoint`.
 
-Acceptance: spec Success 1–4 each point to step 1, 1, 2 and 3–4 respectively. Rollback: revert
-the commit; no state outside the tree is created.
+Acceptance: spec Success 1–4 map to steps 1, 1, 2 and 3–4. Rollback: revert the commit; no
+state outside the tree is created.
+
+## Design review dispositions
+
+Two valid passes (lenses `operator-cold-resume`, `anatomy-rules`); all findings accepted-fixed:
+measurement moved after Party's final-review fixes and audit claims narrowed; split defined
+with operator-named owners; durable `overrun-checkpoint:`/`overrun-decision:` ledger lines;
+N grounding restated against mapped denominators; base ref `origin/<BASE_BRANCH>`; design
+records excluded from the measured diff; unattended branch grounded in the issue, with the
+policy-merge consequence stated. No deferrals.
