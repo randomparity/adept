@@ -275,6 +275,9 @@ Carry those routing answers on every finding:
   outside that closure. This is the reviewer's judgment, not a copy of a
   caller's permitted-path list. An excluded concern that the target needs for
   correctness is `in`, and labeling it `adjacent` cannot make it disappear.
+  When the target is a diff, a defect in lines the diff adds or modifies is `in`
+  whatever its severity; check the finding's cited lines against the diff before
+  you record `adjacent`.
 - `trigger: constructed | reproduced | inferred` — `constructed` names a
   concrete input, state, environment, or reader path whose route through the
   target the reviewer checked; `reproduced` records a directly observed failure or a
@@ -491,7 +494,8 @@ verdict:
 - Do not move a finding across the blocking line to reach a verdict. Grading a genuine `critical` or `high` down to `medium` to produce an `approve`, or a genuine note up to `high` to withhold one, are the same defect: the severity states what you found, never what you want the caller to do next.
 - Do not omit or invent `surface` or `trigger`. An inferred trigger cannot carry
   `critical` or `high`; an excluded correctness dependency cannot be made
-  `adjacent` to evade the charter or severity gate.
+  `adjacent` to evade the charter or severity gate, and neither can a defect in
+  lines the diff under review adds or modifies.
 - Do not invent files, lines, or behavior. If a finding depends on inference,
   record `trigger: inferred` and lower the confidence honestly.
 

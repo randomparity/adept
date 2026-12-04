@@ -205,7 +205,11 @@ Do not confuse the charter's `surface` field with a finding's `surface` field.
 The charter names what the author is permitted to change; the reviewer alone
 classifies each finding as `in` or `adjacent` by the change's correctness
 closure. The author's exclusions cannot make a correctness dependency
-`adjacent`, and the finding field never expands the permitted surface.
+`adjacent`, and the finding field never expands the permitted surface. When the
+target is a diff, a finding whose faulty lines the diff adds or modifies is `in`
+whatever its severity: the change introduced the defect, so it cannot be adjacent
+to it. Before accepting `adjacent` on a diff target, check the finding's cited
+lines against the diff and reclassify any that it added or modified.
 
 **A verified deferral can join the exclusion list only when the frozen charter already
 authorizes that bookkeeping.** A verified owner proves the deferral exists; it does not
@@ -614,7 +618,9 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
      table. Keep the private scratch findings path only in the local run report,
      outside that table. This routing is its one disposition; do not fix it
      here, invent an owner, or write to GitHub. A `critical` or `high` finding
-     can never take this disposition;
+     can never take this disposition, and neither can a finding whose faulty lines
+     the diff under review adds or modifies: that finding is `surface: in`, so it is
+     fixed here or takes another disposition, never this one;
    - `deferred-tracked` — valid but independent, and not a newly reported
      `surface: adjacent` finding (whose routing is fixed above): it predates or falls outside the
      charter, it has a verified owner, and the target neither depends on it nor
