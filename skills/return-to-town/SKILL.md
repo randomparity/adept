@@ -208,7 +208,8 @@ proceeding. If there is none, re-run once.
 
 Leave the issue open and `status:awaiting-merge` intact — do not close, do not strip. The
 eventual human UI-merge auto-closes it and `$resurrection` strips the residual label
-(closed-state is authoritative).
+(closed-state is authoritative). A `Refs`-bound PR closes nothing: say so in the hand-off
+message, and that quest-log's post-merge `Refs` rule applies after the merge.
 
 Only then tell the user the PR is ready to merge and stop. The tracking write is the durable
 hand-off record the resume story depends on — it must happen before this terminal stop.
@@ -297,7 +298,9 @@ standalone, the same applies: once cleanup is verified, report and stop.
 The default hand-off path already posted its `WORK:TRAJECTORY` above. This section covers the
 operator-merge path only:
 
-- **Operator-merge path** (you merged, above): read the issue's state. If `Closes #N`
+- **Operator-merge path** (you merged, above): for a `Refs`-bound PR (quest-log's
+  `pr_issue_binding`), apply quest-log's post-merge `Refs` rule and do not close the issue;
+  it is not `MERGED_ISSUE_OPEN`. Otherwise read the issue's state. If `Closes #N`
   did not auto-close it, close it only when this was a human-run merge or an
   independently verified operator grant covers closure of this exact issue.
   A standing repair policy grants no separate close action. Without closure
@@ -322,8 +325,10 @@ operator-merge path only:
 
 The operator-path issue writes above run only when this invocation performed the merge. On an
 entry snapshot that was already `MERGED`, do not repeat them; verify the merged issue's current
-closed state. A merged-but-open issue returns `MERGED_ISSUE_OPEN` for operator
-reconciliation without an inferred close grant. Perform shared dependent
+closed state. A merged-but-open issue whose PR is `Refs`-bound gets quest-log's post-merge
+`Refs` rule unless a complete `WORK:TRAJECTORY` after the merge already records it; any other
+merged-but-open issue returns `MERGED_ISSUE_OPEN` for operator reconciliation without an
+inferred close grant. Perform shared dependent
 reconciliation below only after verified closure.
 
 #### Release cleared dependents
