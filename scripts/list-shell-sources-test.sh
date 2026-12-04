@@ -53,7 +53,7 @@ listing() { # root mode -- prints the inventory, one path per line
 }
 
 lists() { # listing-output path
-	printf '%s\n' "$1" | grep -qxF "$2"
+	grep -qxF "$2" <<<"$1"
 }
 
 # A Bash shebang is what makes an extensionless file a shell source; anything
@@ -115,7 +115,7 @@ status=0
 out=$(listing "$missing" --tabs 2>&1) || status=$?
 [ "$status" -ne 0 ] ||
 	fail "missing: a tracked path absent from the worktree was dropped at exit 0: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: scripts/hook is tracked but nothing is there' ||
+grep -q '^list-shell-sources: scripts/hook is tracked but nothing is there' <<<"$out" ||
 	fail "missing: the diagnostic does not point at the deletion: $out"
 
 # A sparse checkout leaves tracked paths deliberately absent from the worktree
@@ -161,7 +161,7 @@ status=0
 out=$(cd "$walk" && PATH="$stub_bin:$PATH" ./scripts/list-shell-sources.sh --tabs 2>&1) || status=$?
 [ "$status" -ne 0 ] ||
 	fail "walk: a listing that stopped partway produced an inventory at exit 0: $out"
-printf '%s\n' "$out" | grep -q "^list-shell-sources: could not list the repository's tracked files" ||
+grep -q "^list-shell-sources: could not list the repository's tracked files" <<<"$out" ||
 	fail "walk: no diagnostic for a failed listing: $out"
 
 # A tracked path replaced by a FIFO. git only ever stores regular files,
@@ -186,7 +186,7 @@ out=$(listing "$fifo" --tabs 2>&1) || status=$?
 rm -- "$fifo/scripts/hook"
 [ "$status" -ne 0 ] ||
 	fail "fifo: a tracked path replaced by a FIFO was dropped at exit 0: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: scripts/hook is tracked but is not a regular file' ||
+grep -q '^list-shell-sources: scripts/hook is tracked but is not a regular file' <<<"$out" ||
 	fail "fifo: the diagnostic does not say it is not a regular file: $out"
 
 # A tracked symlink whose target is gone. `-e` follows the link and is false,
@@ -199,7 +199,7 @@ status=0
 out=$(listing "$dangling" --tabs 2>&1) || status=$?
 [ "$status" -ne 0 ] ||
 	fail "dangling: a symlink with no target was dropped at exit 0: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: scripts/hook is a symlink whose target is missing' ||
+grep -q '^list-shell-sources: scripts/hook is a symlink whose target is missing' <<<"$out" ||
 	fail "dangling: the diagnostic does not name the broken symlink: $out"
 
 # A submodule's gitlink is the one non-file git emits here as a matter of
@@ -214,7 +214,9 @@ printf 'seed\n' >"$gitlink/vendor/README.md"
 git -C "$gitlink/vendor" add -- README.md
 git -C "$gitlink/vendor" commit -qm seed
 git -C "$gitlink" add -- vendor 2>/dev/null
-git -C "$gitlink" ls-files -s -- vendor | grep -q '^160000 ' ||
+gitlink_index=$(git -C "$gitlink" ls-files -s -- vendor) ||
+	fail "gitlink: could not list the fixture index"
+grep -q '^160000 ' <<<"$gitlink_index" ||
 	fail "gitlink: the fixture did not produce a gitlink entry"
 status=0
 out=$(listing "$gitlink" --tabs 2>&1) || status=$?
@@ -251,9 +253,9 @@ echo hi
 	# The lister's own diagnostic, and only that one: bash's own redirection
 	# error used to reach stderr while the run still exited 0, and the fix puts
 	# it behind a redirection so this script's message is the whole interface.
-	printf '%s\n' "$out" | grep -q '^list-shell-sources: .*scripts/hook' ||
+	grep -q '^list-shell-sources: .*scripts/hook' <<<"$out" ||
 		fail "unreadable: no diagnostic naming the file: $out"
-	if printf '%s\n' "$out" | grep -q 'Permission denied'; then
+	if grep -q 'Permission denied' <<<"$out"; then
 		fail "unreadable: bash's own redirection error leaked: $out"
 	fi
 
@@ -269,7 +271,7 @@ echo hi
 	chmod 644 "$unreadable_empty/scripts/hook"
 	[ "$status" -ne 0 ] ||
 		fail "unreadable_empty: an unreadable empty file was dropped at exit 0: $out"
-	printf '%s\n' "$out" | grep -q '^list-shell-sources: cannot open scripts/hook' ||
+	grep -q '^list-shell-sources: cannot open scripts/hook' <<<"$out" ||
 		fail "unreadable_empty: no diagnostic naming the file: $out"
 
 	# An unsearchable parent, where the file is intact and the path to it is
@@ -285,7 +287,7 @@ echo hi
 	chmod 755 "$unsearchable/scripts/nested"
 	[ "$status" -ne 0 ] ||
 		fail "unsearchable: a file behind an unsearchable directory was dropped at exit 0: $out"
-	printf '%s\n' "$out" | grep -q '^list-shell-sources: .*scripts/nested/hook' ||
+	grep -q '^list-shell-sources: .*scripts/nested/hook' <<<"$out" ||
 		fail "unsearchable: no diagnostic naming the file: $out"
 
 	# A symlink whose target exists and cannot be read. `-L` alone would call
@@ -302,10 +304,10 @@ echo hi
 	chmod 644 "$link_unreadable/scripts/target"
 	[ "$status" -ne 0 ] ||
 		fail "link_unreadable: an unreadable link target was dropped at exit 0: $out"
-	if printf '%s\n' "$out" | grep -q 'whose target is missing'; then
+	if grep -q 'whose target is missing' <<<"$out"; then
 		fail "link_unreadable: a readable link to an unreadable target read as broken: $out"
 	fi
-	printf '%s\n' "$out" | grep -q '^list-shell-sources: cannot open scripts/' ||
+	grep -q '^list-shell-sources: cannot open scripts/' <<<"$out" ||
 		fail "link_unreadable: no permissions diagnostic: $out"
 fi
 
@@ -379,16 +381,16 @@ out=$(PATH=$git_stub:$PATH "$just_real" \
 # not execute. The shim's own diagnostic proves the recipe got as far as
 # `git ls-files`, and the absence of the summary proves it did not go on to
 # report a pass over what that discovery had already emitted.
-printf '%s\n' "$out" | grep -q 'git-stub: discovery stopped partway' ||
+grep -q 'git-stub: discovery stopped partway' <<<"$out" ||
 	fail "test: the recipe never reached the stubbed discovery: $out"
-if printf '%s\n' "$out" | grep -q 'suites passed'; then
+if grep -q 'suites passed' <<<"$out"; then
 	fail "test: the recipe reported a pass over a partial discovery: $out"
 fi
 # Failing at the end is not the same as failing before the damage. A recipe
 # that ran the suites it did receive and only then noticed the discovery had
 # died satisfies both checks above, so the suite's own marker has to be absent
 # too: the discovery must stop the run before anything from a short list runs.
-if printf '%s\n' "$out" | grep -q 'partial-test: pass'; then
+if grep -q 'partial-test: pass' <<<"$out"; then
 	fail "test: the recipe ran a suite from a discovery that had already failed: $out"
 fi
 
@@ -443,9 +445,9 @@ out=$(PATH=$git_whole:$PATH "$just_real" \
 	test --verbose 2>&1) || status=$?
 [ "$status" -eq 0 ] ||
 	fail "test: a discovery that completed did not pass the recipe: $out"
-printf '%s\n' "$out" | grep -q 'first-test: stdin is closed' ||
+grep -q 'first-test: stdin is closed' <<<"$out" ||
 	fail "test: a suite was not run with its stdin closed: $out"
-printf '%s\n' "$out" | grep -qF 'test: 2 suites passed' ||
+grep -qF 'test: 2 suites passed' <<<"$out" ||
 	fail "test: the recipe did not run every discovered suite: $out"
 status=0
 out=$(PATH=$git_whole:$PATH "$just_real" \
@@ -453,7 +455,7 @@ out=$(PATH=$git_whole:$PATH "$just_real" \
 	test 2>&1) || status=$?
 [ "$status" -eq 0 ] ||
 	fail "test: a passing discovery did not pass quiet mode: $out"
-printf '%s\n' "$out" | grep -qF 'test: 2 suites passed' ||
+grep -qF 'test: 2 suites passed' <<<"$out" ||
 	fail "test: quiet mode did not report every discovered suite: $out"
 
 # --- scratch-file allocation and cleanup ------------------------------------
@@ -500,7 +502,7 @@ out=$(cd "$cleanup_clean" && PATH="$rm_stub:$PATH" \
 	./scripts/list-shell-sources.sh --tabs 2>&1) || status=$?
 [ "$status" -eq 2 ] ||
 	fail "cleanup_clean: a failed removal on a clean run exited $status, not the fault status 2: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: retained scratch path: ' ||
+grep -q '^list-shell-sources: retained scratch path: ' <<<"$out" ||
 	fail "cleanup_clean: the retained scratch path was not named: $out"
 lists "$out" scripts/hook ||
 	fail "cleanup_clean: the inventory was not printed: $out"
@@ -517,7 +519,7 @@ out=$(cd "$cleanup_faulted" && PATH="$rm_stub:$PATH" \
 	./scripts/list-shell-sources.sh --tabs 2>&1) || status=$?
 [ "$status" -eq 1 ] ||
 	fail "cleanup_faulted: a failed removal displaced the run's own exit 1 with $status: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: scripts/hook is tracked but nothing is there' ||
+grep -q '^list-shell-sources: scripts/hook is tracked but nothing is there' <<<"$out" ||
 	fail "cleanup_faulted: the run's own diagnostic was lost: $out"
 
 # The allocation half. Nothing is listed and nothing can be, so the only
@@ -531,7 +533,7 @@ out=$(cd "$allocation" && PATH="$mktemp_stub:$PATH" \
 	./scripts/list-shell-sources.sh --tabs 2>&1) || status=$?
 [ "$status" -eq 2 ] ||
 	fail "allocation: a scratch file that could not be created exited $status, not 2: $out"
-printf '%s\n' "$out" | grep -q '^list-shell-sources: could not create a scratch file' ||
+grep -q '^list-shell-sources: could not create a scratch file' <<<"$out" ||
 	fail "allocation: no diagnostic under the script's own prefix: $out"
 
 # The recipes carry the same two halves over their own scratch files, and they
@@ -567,7 +569,7 @@ for recipe in lint format-check; do
 		--justfile "$recipe_root/Justfile" "$recipe" 2>&1) || status=$?
 	[ "$status" -eq 2 ] ||
 		fail "$recipe: a failed cleanup on a clean run exited $status, not the fault status 2: $out"
-	printf '%s\n' "$out" | grep -q "^$recipe: retained scratch path: " ||
+	grep -q "^$recipe: retained scratch path: " <<<"$out" ||
 		fail "$recipe: the retained scratch path was not named: $out"
 done
 
@@ -581,9 +583,9 @@ out=$(PATH="$rm_stub:$git_whole:$PATH" "$just_real" \
 	test 2>&1) || status=$?
 [ "$status" -eq 2 ] ||
 	fail "test: a failed cleanup on a passing run exited $status, not the fault status 2: $out"
-printf '%s\n' "$out" | grep -qF 'test: 2 suites passed' ||
+grep -qF 'test: 2 suites passed' <<<"$out" ||
 	fail "test: the passing run's summary was lost: $out"
-printf '%s\n' "$out" | grep -q '^test: retained scratch path: ' ||
+grep -q '^test: retained scratch path: ' <<<"$out" ||
 	fail "test: the retained scratch path was not named: $out"
 
 printf 'list-shell-sources-test: ok%s\n' "$skipped"
