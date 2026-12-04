@@ -18,47 +18,55 @@ the campaign merge gate bind a pull request to its issue through GitHub's
 ## Decision
 
 1. Record each issue criterion or cited code site that the completion criteria do not carry as an
-   entry in the existing `exclusions` field: `narrowed from issue: <item> (<issue section>) —
+   entry in the existing `exclusions` field: `narrowed from issue: <issue section>: <item> —
    owner: <owner | none>`. When nothing is narrowed the field says `narrowed from issue: none`.
-   The entries are part of the exclusion/owner set, so the existing approval, reuse and
-   delta-returns-to-SCOPE-CHECKPOINT rules cover them unchanged.
-2. `$deliver` ends with `Closes #N` only when the bound charter records `narrowed from issue:
-   none` or every narrowed entry names an owner other than `none`. Otherwise, including when no
-   narrowing record exists, it ends with a whole-line `Refs #N` and lists the unowned entries as
-   follow-up candidates.
+   The entries join the exclusion/owner set, so the existing approval, reuse and delta rules
+   cover them. Recorded entry text is authoritative: a recheck adopts it verbatim and reports a
+   delta only when an issue item is neither carried nor listed, or a listed item is now carried.
+2. On a `$quest` delivery, `$deliver` repeats the entries in the PR body and ends with
+   `Closes #N` only when the bound charter records `narrowed from issue: none` or every entry
+   names an owner other than `none`. Otherwise it ends with a whole-line `Refs #N`, lists the
+   unowned entries as follow-up candidates, keeps every closing keyword out of the body, and
+   confirms after the write that the PR binds as `refs`. A charter without the record gets `Refs`
+   with that reason stated; an unreadable charter stops delivery. A caller whose own skill fixes
+   the trailer, such as `$counterspell`, keeps it.
 3. A pull request binds issue N when its `closingIssuesReferences` names N in the same
    repository, or when that list is empty and the set of whole-line `Refs #<n>` trailers in its
    body is exactly {N}. One jq definition, `pr_issue_binding`, in
    `skills/quest-log/assets/review-evidence.jq`, is the only implementation; every helper calls
    it.
-4. After a `Refs`-bound pull request merges, the issue stays open. Whoever records the merge
-   posts a `WORK:TRAJECTORY` naming the pull request and the unowned entries and sets
-   `status:needs-human`. No workflow closes it.
+4. After a `Refs`-bound pull request merges, the issue stays open. A `WORK:TRAJECTORY` naming the
+   pull request and the unowned entries (or the missing record) is posted and the issue set to
+   `status:needs-human`, by the merging skill when a skill merges, otherwise by the next
+   `$return-to-town` reconciliation or `$resurrection` pass. No workflow closes it.
 
 ## Consequences
 
-- Narrowing that a worker introduces after campaign approval is an exclusion delta, so it stops
-  at SCOPE CHECKPOINT and reaches the operator before design.
+- Narrowing a worker introduces after campaign approval is an exclusion delta, so it reaches the
+  operator before design.
 - A charter written before this change carries no narrowing record, so its pull request uses
-  `Refs` and leaves the issue open for an owner decision. That is the fail-closed reading.
+  `Refs` and leaves the issue open, with the reason stated. That is the fail-closed reading.
 - The `Refs` binding reads the pull request body. Anyone who can edit the body can already change
   `closingIssuesReferences`, so this adds no new party who can move the binding.
-- An open issue after a merged pull request becomes a normal state. `$resurrection`, `$seek-quest`,
-  `$return-to-town` and `$campaign` read the `Refs` binding instead of treating it as a failed
-  auto-close.
+- Dependents blocked by a `Refs`-merged issue stay blocked until an owner closes or re-scopes it.
+  Re-running `$quest N` after an owner decision is the route to the remaining entries. A campaign
+  records the row as merged with a `Refs` note: delivered, not closed, and not re-dispatched.
+- `$bards-tale` telemetry attributes pull requests by closing keyword only, so it reports
+  `Refs`-bound work as having no closer and the issue as not closed until an owner closes it.
 
 ## Considered & rejected
 
-- **A ninth charter field named `narrowed from issue`.** judgment: the charter is passed as an
-  exact eight-field block to `$spellcraft`, `$oathbind` and `$trial-loop`, and approval already
-  binds the exclusion set; a new field would need all three contracts changed and a second
-  approval binding, for the same information.
+- **Do nothing.** verified: issue #540 reports 3 of 61 audited campaign pull requests closing
+  their issues with part of the request undelivered under the current `Closes` convention.
+- **Record and show narrowing but keep `Closes`.** judgment: fixes disclosure but not the closure;
+  issue #540's Expected gates automatic closure on the list.
+- **A ninth charter field named `narrowed from issue`.** verified: `skills/quest/SKILL.md`
+  instructs "do not add a ninth charter field", and `$spellcraft`, `$oathbind` and `$trial-loop`
+  take an exact eight-field block; approval already binds the exclusion set.
 - **Block delivery until every narrowed entry has an owner.** judgment: a follow-up owner needs a
-  filed issue, and automatic follow-up creation is an approved exclusion of #540; work that
-  passed review would then wait on a manual filing.
+  filed issue, and automatic follow-up creation is an approved exclusion of #540.
 - **Bind `Refs` pull requests by branch name alone.** verified: `skills/seek-quest/SKILL.md`
-  already treats the `feat/<slug>-<issue>` suffix only as an occupancy hint, and
-  `skills/deliver/scripts/deliver-write` compares `headRefName` to the checkout, not to the
-  issue, so a branch name corroborates nothing about the destination issue.
+  treats the `feat/<slug>-<issue>` suffix only as an occupancy hint, and
+  `skills/deliver/scripts/deliver-write` compares `headRefName` to the checkout, not to the issue.
 - **Keep `Closes` and reopen the issue after merge.** judgment: auto-close fires on merge and
   releases dependents before any reopen, and readers then see a closed-then-reopened issue.

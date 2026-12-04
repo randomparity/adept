@@ -18,7 +18,9 @@ version bump.
 - Bash 3.2 floor; tab indentation; `set -euo pipefail`; `rg --no-config` in gates.
 - No test asserts on prose (anatomy rule 4).
 - `.claude-plugin/plugin.json` version is exactly `7.21.0`.
-- Do not reflow `skills/quest/SKILL.md` near lines 287–293 or 411 (sibling campaign rows).
+- Sibling campaign rows #543 (quest's tracking-metadata/denominator paragraph after the exclusion
+  approval rules) and #545 (quest step 3, the `$spellcraft` invocation paragraph) edit
+  `skills/quest/SKILL.md`; do not reflow those paragraphs.
 - Guardrails: `just test <pattern>` while iterating; `just verify` via the pre-push hook.
 
 ## File map
@@ -50,7 +52,8 @@ a `gh pr view` object with `closingIssuesReferences` and `body`. Tasks 2–4 con
 
 Verification:
 - `pr-edit` binding — Mode: focused-test. Cases in `deliver-write-test.sh`: `refs` accepted,
-  other/multiple/absent trailer refused. Red: the `Refs #101` case exits 1 before the script
+  other/multiple/absent/embedded/leading-zero trailer and a closing reference to another issue
+  refused. Red: the `Refs #101` case exits 1 before the script
   change. Green: `just test deliver-write`.
 
 Steps:
@@ -67,6 +70,7 @@ Steps:
    CLOSING_NONE=1 PR_BODY='See Refs #101 above' run_case 1 '' pr-edit 42 "$SCRATCH/body"
    CLOSING_NONE=1 PR_BODY='Refs #0101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
    CLOSING_NONE=1 run_case 1 '' pr-edit 42 "$SCRATCH/body"
+   CLOSING_ISSUE=999 PR_BODY='Refs #101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
    ```
 2. Run `just test deliver-write`; expect failure at the first `Refs` case.
 3. Append to `review-evidence.jq`:
@@ -87,7 +91,10 @@ Steps:
 4. In `deliver-write` `pr-edit`, request `body` in `--json` and replace the `jq -e` binding with
    `.number==$pr and .headRefName==$branch and .isCrossRepository==false and
    (pr_issue_binding($issue; $repo) != "none")`, run as
-   `jq -e -L "$ROOT/skills/quest-log/assets" ... 'include "review-evidence"; ...'`.
+   `jq -e -L "$ROOT/skills/quest-log/assets" ... 'include "review-evidence"; ...'`. Before the
+   read, fail `review evidence module unreadable` unless `$ROOT/skills/quest-log/assets/review-evidence.jq`
+   is a readable regular file. Capture jq's status: 0 proceeds, 1 fails
+   `PR does not match checkout and issue`, anything else fails `cannot evaluate PR binding`.
 5. Run `just test deliver-write`; expect `ok`. Commit.
 
 ## Task 2 — `publish-forge-review`
@@ -194,19 +201,25 @@ Verification:
 Steps:
 1. `skills/quest/SKILL.md` `exclusions` bullet: append "including every `narrowed from issue`
    entry below". After the eight-field list add a paragraph **Disclose what the charter narrows**
-   with the derivation, entry form, explicit `none`, and owner meaning from the spec's Scope, and
-   that the entries join the exclusion/owner set approved and reused below.
+   with the derivation, entry form (`narrowed from issue: <issue section>: <item> — owner: …`),
+   explicit `none`, owner meaning, and ADR 0101 decision 1's verbatim-adoption and delta rule;
+   the entries join the exclusion/owner set approved and reused below.
 2. `skills/campaign/SKILL.md`: second plan table lists each row's `narrowed from issue` entries
    among its non-goals, derived under quest's rule, with owner-`none` entries marked as leaving the
-   issue open after merge. Step 6 first bullet: "must bind its assigned issue" under quest-log's
+   issue open after merge; workers receive the manifest's recorded entry text. Step 6 first bullet: "must bind its assigned issue" under quest-log's
    predicate; a `Refs` binding is expected, needs no closure grant, and is not a missing reference.
-   Auto-close paragraph: a `Refs`-bound PR applies quest-log's post-merge `Refs` rule instead.
-3. `skills/deliver/SKILL.md` trailer sentence: replace with the spec's deliver rule, citing
-   quest-log's convention.
+   Auto-close paragraph: a `Refs`-bound PR applies quest-log's post-merge `Refs` rule instead,
+   records the row `merged` with a `Refs` note (not a re-dispatch candidate), and holds the
+   issue's dependents for the operator.
+3. `skills/deliver/SKILL.md` trailer sentence: replace with ADR 0101 decision 2 — `$quest`
+   deliveries only; caller-fixed trailers (`$counterspell`) kept; entries in code spans; no
+   closing keyword in a `Refs` body; re-read after the write requiring `refs`; missing record
+   gives `Refs` with the reason stated; unreadable charter stops naming the read and its retry.
 4. `skills/quest-log/SKILL.md` *Cross-issue linking*: rewrite the PR → issue bullet to define both
-   trailers, the predicate and its file, and the post-merge `Refs` rule.
-5. `skills/return-to-town/SKILL.md`: hand-off default notes a `Refs`-bound PR leaves its issue
-   open; operator-merge path and post-merge reconciliation apply the `Refs` rule instead of
+   trailers, the predicate and its file, and the post-merge `Refs` rule with its owners (ADR 0101
+   decision 4) and its consequences for dependents and for re-running `$quest N`.
+5. `skills/return-to-town/SKILL.md`: hand-off default tells a human merger that a `Refs`-bound
+   PR leaves its issue open and names the rule; operator-merge path and post-merge reconciliation apply the `Refs` rule instead of
    `MERGED_ISSUE_OPEN` for a `Refs`-bound PR.
 6. `skills/resurrection/SKILL.md`: add a bullet for a merged `Refs`-bound PR → plan the `Refs`
    rule; never close.
