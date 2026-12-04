@@ -105,14 +105,17 @@ lint:
   }
   trap cleanup EXIT
   ./scripts/list-shell-sources.sh --all -z >"$sources"
-  files=()
-  while IFS= read -r -d '' file; do
-    files+=("$file")
-  done <"$sources"
-  # -x follows `# shellcheck source=` directives. Without it the suites that
-  # source scripts/test-fixture-helpers.sh pass here only because the batch
-  # happens to include the helper, while a per-file run reports SC1091.
-  shellcheck -x "${files[@]}"
+  # One shellcheck per file, as many at a time as there are CPUs: shellcheck is
+  # single-threaded and one batch over every source was most of commit-check.
+  # -x follows `# shellcheck source=` directives; a per-file run without it
+  # reports SC1091 for the suites that source scripts/test-fixture-helpers.sh.
+  # xargs reports 123 when any shellcheck found something; that is this gate's 1.
+  status=0
+  xargs -0 -n 1 -P "$(getconf _NPROCESSORS_ONLN)" shellcheck -x <"$sources" || status=$?
+  if ((status == 123)); then
+    exit 1
+  fi
+  exit "$status"
 
 format-check:
   #!/usr/bin/env bash
