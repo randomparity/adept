@@ -207,6 +207,17 @@ classifies each finding as `in` or `adjacent` by the change's correctness
 closure. The author's exclusions cannot make a correctness dependency
 `adjacent`, and the finding field never expands the permitted surface.
 
+**The diff-line check.** When the target is a diff, a finding whose cited lines
+(`line_start` through `line_end`) include any line the diff adds or modifies is
+`in` whatever its severity: the change introduced the defect, so it cannot be
+adjacent to it. The reviewer cites the faulty lines; the orchestrator checks that
+cited range against the diff. Every rule below that routes by `surface: adjacent`
+— step 4's approve-path routing, the step 6 dispositions, and step 7's
+`blocked` rule — applies this check first. It is a routing decision, not a
+repair of the artifact under step 2: the reviewer's label stays as recorded, a
+finding that fails the check is routed as `in`, and the transcript names the
+mismatch.
+
 **A verified deferral can join the exclusion list only when the frozen charter already
 authorizes that bookkeeping.** A verified owner proves the deferral exists; it does not
 authorize changing exclusions. When authorized, append the concern and owner and carry it
@@ -585,8 +596,10 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    an `approve` that suppressed a finding is exactly the over-suppression case the
    verdict alone hides, so it must not advance invisibly. The exit-disclosure rule under *Stop conditions*
    also applies here, as it does on every exit. Before exiting, route each
-   `surface: adjacent` note to the `follow-up-candidate` disposition defined in
-   step 6 and disclose its public-safe table row. Do not edit it. Then exit the
+   `surface: adjacent` note that passes the diff-line check to the
+   `follow-up-candidate` disposition defined in step 6 and disclose its public-safe
+   table row. Do not edit it. A note that fails the check is `in` and takes another
+   step 6 disposition, never `follow-up-candidate`. Then exit the
    loop **and immediately
    continue to the next workflow step** — do not pause or hand back control.
 5. If `verdict` is `needs-attention`, apply
@@ -614,7 +627,9 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
      table. Keep the private scratch findings path only in the local run report,
      outside that table. This routing is its one disposition; do not fix it
      here, invent an owner, or write to GitHub. A `critical` or `high` finding
-     can never take this disposition;
+     can never take this disposition, and neither can a finding that fails the
+     diff-line check: that finding is `in`, so it is fixed here or takes another
+     disposition, never this one;
    - `deferred-tracked` — valid but independent, and not a newly reported
      `surface: adjacent` finding (whose routing is fixed above): it predates or falls outside the
      charter, it has a verified owner, and the target neither depends on it nor
@@ -721,9 +736,10 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    Reserve `blocked` for what step 6 defines: correctness-required work you cannot do
    here. Do not route an ordinary out-of-charter note into it —
    `follow-up-candidate` carries that concern without halting the run. A
-   defensible `critical` or `high` finding carrying `surface: adjacent` is
-   different: the severity says the target cannot ship while the surface says
-   the correctness closure does not own the remedy, so the pair refutes the
+   defensible `critical` or `high` finding carrying `surface: adjacent` that passes
+   the diff-line check is different: the severity says the target cannot ship
+   while the surface says the correctness closure does not own the remedy, so the
+   pair refutes the
    frozen surface and takes the `blocked` disposition. Return `SCOPE CHECKPOINT`
    to an interactive root or park an unattended root; do not fix, defer,
    subtract, or iterate it. If any finding is `blocked`, stop and report the
