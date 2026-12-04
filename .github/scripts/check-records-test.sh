@@ -822,8 +822,8 @@ target: docs/debt|' "$d/docs/debt/0001-valid.md" >"$d/.tmp" && mv "$d/.tmp" "$d/
     stale=$(grep 'REVIEWBY-STALE' "$d/.err") || scan=$?
     case $scan in
     0 | 1)
-      if printf '%s\n' "$stale" | grep -q '0002-open\.md' &&
-        ! printf '%s\n' "$stale" | grep -q '0001-resolved\.md'; then
+      if grep -q '0002-open\.md' <<<"$stale" &&
+        ! grep -q '0001-resolved\.md' <<<"$stale"; then
         passed=$((passed + 1))
         printf 'ok   exit=0 warned for the open record only\n'
       else

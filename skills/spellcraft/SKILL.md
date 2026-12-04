@@ -171,10 +171,11 @@ cannot stay complete within both caps, or needs more than one implementation uni
 scope and assessment checkpoint. Re-derive complexity, hazards, and decomposition from the
 demonstrated change; artifact length alone never authorizes `full-spec`.
 
-For decisions with viable alternatives — layer
-boundaries, interface or ownership splits, concurrency invariants, failure
-contracts, migration sequencing, rollback strategy — write or update an ADR
-under `docs/adr/` with:
+Write or update an ADR under `docs/adr/` for a decision that meets two conditions: it has
+viable alternatives, **and** it governs a contract a later reader must not unknowingly
+reverse — a public or persisted interface, a security or failure policy, an ownership
+boundary across modules (layer boundaries, interface splits), or something costly to undo
+(migration sequencing, rollback strategy). The record carries:
 
 - Status
 - Context
@@ -182,10 +183,12 @@ under `docs/adr/` with:
 - Consequences
 - Considered & rejected
 
-That list selects on the **kind** of decision, never its size, and it stays that
-way: a decision with viable alternatives earns a record even when it is small,
-because a decision with no record is worse than a record that is too long. Never
-skip the ADR to keep it short — what scales to the decision is the record's length.
+Both conditions select on the **kind** of decision, never its size: a decision meeting
+both earns a record even when it is small, because a decision with no record is worse than
+a record that is too long. Never skip that ADR to keep it short — what scales to the
+decision is the record's length. A decision meeting only the first condition — such as a
+choice local to one function — is recorded in the spec, or in a code comment beside the
+code it governs, not in an ADR.
 
 Size the record to what the decision governs, not to how much could be said about
 it. The five sections above are the whole of it: enough context that a reader knows

@@ -408,9 +408,9 @@ surface: <frozen permitted surface>
 ambiguities: <frozen ambiguity list>
 
 Run `$spellcraft <issue-number>`. The `light-spec` lane writes and reviews one bounded
-spec, plus an ADR only when a decision has viable alternatives, and writes no plan. The
-`full-spec` lane writes the spec and any ADR, writes the implementation plan, then reviews the
-whole design set. A `no-spec` classification skips this step. The spec, any ADR (under
+spec, plus an ADR only when a decision meets `$spellcraft`'s ADR trigger, and writes no plan.
+The `full-spec` lane writes the spec and any ADR, writes the implementation plan, then reviews
+the whole design set. A `no-spec` classification skips this step. The spec, any ADR (under
 `docs/adr/`), and the full lane's plan are the durable design record; brainstorm transcripts
 and review payloads are droppable once they exist.
 

@@ -483,7 +483,12 @@ for ignore_file in .gitignore .ignore; do
 	git -C "$fixture" commit -qm 'tracked but ignored'
 
 	# The premise: git ships it. If this stops holding the case proves nothing.
-	if ! git -C "$fixture" ls-files | grep -qF sub/leak.txt; then
+	if ! tracked=$(git -C "$fixture" ls-files); then
+		printf 'public-safety-test: could not list the fixture index: %s\n' \
+			"$ignore_file" >&2
+		exit 1
+	fi
+	if ! grep -qF sub/leak.txt <<<"$tracked"; then
 		printf 'public-safety-test: fixture is not tracked, case is void: %s\n' \
 			"$ignore_file" >&2
 		exit 1
@@ -520,7 +525,11 @@ if [ -n "$(git -C "$missing_index" ls-files)" ]; then
 	printf 'public-safety-test: the index still lists files, case is void\n' >&2
 	exit 1
 fi
-if ! git -C "$missing_index" ls-tree -r --name-only HEAD | grep -qF sub/leak.txt; then
+if ! head_paths=$(git -C "$missing_index" ls-tree -r --name-only HEAD); then
+	printf 'public-safety-test: could not list the missing-index HEAD tree\n' >&2
+	exit 1
+fi
+if ! grep -qF sub/leak.txt <<<"$head_paths"; then
 	printf 'public-safety-test: HEAD no longer carries the secret, case is void\n' >&2
 	exit 1
 fi
@@ -556,7 +565,11 @@ printf '%s\n' "$hidden_secret" >"$staged_only/sub/leak.txt"
 git -C "$staged_only" add -f sub/leak.txt
 
 # The premise: HEAD does not carry it, only the index does.
-if git -C "$staged_only" ls-tree -r --name-only HEAD | grep -qF sub/leak.txt; then
+if ! head_paths=$(git -C "$staged_only" ls-tree -r --name-only HEAD); then
+	printf 'public-safety-test: could not list the staged-only HEAD tree\n' >&2
+	exit 1
+fi
+if grep -qF sub/leak.txt <<<"$head_paths"; then
 	printf 'public-safety-test: HEAD already carries the secret, case is void\n' >&2
 	exit 1
 fi
