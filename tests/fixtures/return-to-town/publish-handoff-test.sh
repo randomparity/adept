@@ -632,7 +632,7 @@ case_preflight() {
 
 case_publishes_the_required_shape() {
 	local label='the posted body carries both markers and a bare handshake line'
-	local expected first last
+	local expected first last dump
 	new_case
 	run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
 	expect_status "$label" 0 || return 0
@@ -655,7 +655,11 @@ case_publishes_the_required_shape() {
 		fail_case "$label" "the posted body ends with '$last', not the sentinel"
 		return 0
 	}
-	if LC_ALL=C od -An -v -t x1 "$STATE/comment-body" | grep -q ' 0d'; then
+	if ! dump=$(LC_ALL=C od -An -v -t x1 "$STATE/comment-body"); then
+		fail_case "$label" 'od could not read the posted body'
+		return 0
+	fi
+	if grep -q ' 0d' <<<"$dump"; then
 		fail_case "$label" 'the posted body contains a carriage return'
 		return 0
 	fi

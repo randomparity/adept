@@ -216,7 +216,7 @@ status_is_canonical() {
   done
   # shellcheck disable=SC2086
   for word in $MIGRATE_STATUS_DATED; do
-    if printf '%s' "$line" | grep -qE "^${word} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$"; then
+    if grep -qE "^${word} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" <<<"$line"; then
       return 0
     fi
   done
@@ -246,7 +246,7 @@ report_status_leftover() {
   # ADR 0032 decision 2 rather than left to migrate_profile's ambient `set -e` suppression.
   banner=$(printf '%s\n' "$body" | grep "$BANNER_PREFIX") || : # scan-fault: deliberate — in-memory input, ADR 0032 decision 4
   if [ -n "$banner" ]; then
-    if ! printf '%s' "$banner" | grep -qE "$BANNER_PATTERN"; then
+    if ! grep -qE "$BANNER_PATTERN" <<<"$banner"; then
       leftover "$label: the banner must read '$BANNER_HINT', and its date is not derivable from the text"
       return 0
     fi
