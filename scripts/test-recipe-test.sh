@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Fixture suite for the Justfile test recipe's modes: quiet default, verbose,
-# pattern selection with dedupe, and usage errors. Each case builds a disposable
+# pattern selection with dedupe, the worker pool, and usage errors. Each case builds a disposable
 # git repository holding fake *-test.sh suites and invokes this repository's own
 # Justfile against it, so discovery, capture, replay, and exit semantics are
 # exercised end to end without touching the real suites.
@@ -19,13 +19,16 @@ justfile="$(git rev-parse --show-toplevel)/Justfile"
 run_stdout=''
 run_stderr=''
 run_status=0
+# The serial run unless a case says otherwise: the recipe defaults to one job
+# per CPU, and the ordering cases below are properties of one job.
+recipe_jobs=1
 
 run_recipe() { # root [args...]
 	local root=$1
 	shift
 	local err_path="$SCRATCH/stderr.$$.$RANDOM"
 	run_status=0
-	run_stdout=$(just --justfile "$justfile" --working-directory "$root" \
+	run_stdout=$(ADEPT_TEST_JOBS=$recipe_jobs just --justfile "$justfile" --working-directory "$root" \
 		test "$@" 2>"$err_path") || run_status=$?
 	run_stderr=$(cat "$err_path")
 	rm -f -- "$err_path"
@@ -157,5 +160,46 @@ assert_contains "$run_stderr" 'test: empty pattern' 'empty pattern message'
 run_recipe "$verbose_root" -v alpha
 [[ $run_status -eq 0 ]] || fail "-v: expected exit 0, got $run_status"
 assert_contains "$run_stdout" '== scripts/alpha-test.sh' '-v short form'
+
+# Case 7: the pool runs suites concurrently. Each suite passes only once it has
+# seen the other's marker, so a serial run of the pair cannot pass; the wait is
+# bounded so a regression reads as a failure rather than a hang.
+pool_root=$(new_fixture_repo pool alpha=0 gamma=0)
+for pair in alpha:gamma gamma:alpha; do
+	cat >"$pool_root/scripts/${pair%%:*}-test.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+: >"${pair%%:*}.started"
+tries=0
+until [ -e "${pair##*:}.started" ]; do
+  tries=\$((tries + 1))
+  [ "\$tries" -le 100 ] || exit 9
+  sleep 0.1
+done
+EOF
+done
+git -C "$pool_root" commit -qam 'rendezvous suites'
+recipe_jobs=2
+run_recipe "$pool_root"
+[[ $run_status -eq 0 ]] || fail "pool: two jobs did not overlap two suites: $run_stderr"
+assert_contains "$run_stdout" 'test: 2 suites passed' 'pool summary'
+
+# Case 8: a failure under the pool still replays the failing suite and
+# propagates its status, with every passing suite that ran reported.
+recipe_jobs=3
+run_recipe "$fail_root"
+[[ $run_status -eq 3 ]] || fail "pool failure: expected exit 3, got $run_status"
+assert_contains "$run_stderr" '== scripts/beta-test.sh' 'pool failure names the suite'
+assert_contains "$run_stderr" 'stderr diagnostic from beta-test.sh' \
+	'pool failure replays the captured output'
+refuses "$run_stdout" 'suites passed' 'pool failure prints no summary'
+
+# Case 9: a job count that is not a positive integer is a usage error.
+for recipe_jobs in 0 two; do
+	run_recipe "$all_pass_root"
+	[[ $run_status -eq 64 ]] || fail "jobs=$recipe_jobs: expected exit 64, got $run_status"
+	assert_contains "$run_stderr" 'ADEPT_TEST_JOBS must be a positive integer' \
+		"jobs=$recipe_jobs message"
+done
 
 printf 'test-recipe-test: pass\n'

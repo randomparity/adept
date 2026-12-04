@@ -10,24 +10,29 @@ fixture_init git-fixture-isolation-test
 
 repo_root=$(cd "$script_dir/.." && pwd -P)
 
-ambient=$SCRATCH/ambient
-worktree_one=$SCRATCH/external-one
-worktree_two=$SCRATCH/external-two
+# Every suite below gets an ambient repository of its own, so the suites can run at the same
+# time and a mutation is still attributed to the suite that made it.
+build_ambient() { # root -- sets the globals snapshot_state and run_suite read
+	local root=$1
+	ambient=$root/ambient
+	worktree_one=$root/external-one
+	worktree_two=$root/external-two
 
-git init -q -b main "$ambient"
-git -C "$ambient" config user.name 'Ambient Developer'
-git -C "$ambient" config user.email ambient@example.invalid
-printf 'ambient seed\n' >"$ambient/README.md"
-git -C "$ambient" add README.md
-git -C "$ambient" commit -qm 'ambient seed'
-git -C "$ambient" worktree add -qb external-one "$worktree_one"
-git -C "$ambient" worktree add -qb external-two "$worktree_two"
+	git init -q -b main "$ambient"
+	git -C "$ambient" config user.name 'Ambient Developer'
+	git -C "$ambient" config user.email ambient@example.invalid
+	printf 'ambient seed\n' >"$ambient/README.md"
+	git -C "$ambient" add README.md
+	git -C "$ambient" commit -qm 'ambient seed'
+	git -C "$ambient" worktree add -qb external-one "$worktree_one"
+	git -C "$ambient" worktree add -qb external-two "$worktree_two"
 
-ambient_git_dir=$(git -C "$ambient" rev-parse --absolute-git-dir)
-common_dir=$ambient_git_dir
-worktree_one_git_dir=$(git -C "$worktree_one" rev-parse --absolute-git-dir)
-worktree_two_git_dir=$(git -C "$worktree_two" rev-parse --absolute-git-dir)
-worktree_one_index=$worktree_one_git_dir/index
+	ambient_git_dir=$(git -C "$ambient" rev-parse --absolute-git-dir)
+	common_dir=$ambient_git_dir
+	worktree_one_git_dir=$(git -C "$worktree_one" rev-parse --absolute-git-dir)
+	worktree_two_git_dir=$(git -C "$worktree_two" rev-parse --absolute-git-dir)
+	worktree_one_index=$worktree_one_git_dir/index
+}
 
 snapshot_worktree() {
 	local path=$1 git_dir=$2 destination=$3
@@ -55,16 +60,16 @@ snapshot_state() {
 }
 
 run_suite() {
-	local suite=$1 slug before after output state_diff status=0
-	slug=${suite//\//-}
-	before=$SCRATCH/before
-	after=$SCRATCH/after
-	output=$SCRATCH/$slug.output
-	state_diff=$SCRATCH/$slug.state-diff
+	local suite=$1 root before after output state_diff status=0
+	root=$SCRATCH/${suite//\//-}
+	before=$root/before
+	after=$root/after
+	output=$root/output
+	state_diff=$root/state-diff
 
-	if [ -d "$after" ]; then
-		rm -R -- "$after"
-	fi
+	mkdir -p "$root"
+	build_ambient "$root"
+	snapshot_state "$before"
 	env GIT_DIR="$worktree_one_git_dir" \
 		GIT_COMMON_DIR="$common_dir" \
 		GIT_WORK_TREE="$worktree_one" \
@@ -85,8 +90,6 @@ run_suite() {
 	printf '  ok   %s\n' "$suite"
 }
 
-snapshot_state "$SCRATCH/before"
-
 suites=(
 	tests/fixtures/forge/sdd-workspace-test.sh
 	tests/fixtures/forge/task-brief-test.sh
@@ -100,11 +103,37 @@ suites=(
 	scripts/list-shell-sources-test.sh
 )
 
-for suite in "${suites[@]}"; do
-	run_suite "$suite"
-done
+twins=(
+	.github/scripts/check-records-test.sh
+	skills/tome-of-lore/assets/check-records-test.sh
+)
 
-# The cases above prove each suite clears the selectors when git answers. These prove the
+run_twins() {
+	local suite
+	for suite in "${twins[@]}"; do
+		run_suite "$suite"
+	done
+}
+
+# Each suite runs in a background subshell; a subshell does not inherit the EXIT trap, so
+# none of them removes the scratch directory the others are using. The twins run one after
+# the other inside one subshell: their late-mktemp case counts calls in a fixed-name file
+# under TMPDIR, which two concurrent runs would share.
+suite_pids=()
+for suite in "${suites[@]}"; do
+	case " ${twins[*]} " in
+	*" $suite "*) continue ;;
+	esac
+	(run_suite "$suite") &
+	suite_pids+=("$!")
+done
+(run_twins) &
+suite_pids+=("$!")
+# The cases below run while those suites do. Whatever ends this script first, the trap
+# waits for every subshell before the scratch directory under them is removed.
+trap 'wait; fixture_cleanup' EXIT
+
+# The suites above prove each clears the selectors when git answers. These prove the
 # two that cannot use clear_git_env stop when it does not. Every other suite above sources
 # the helper, whose two failure shapes are pinned in test-fixture-helpers-test.sh; the
 # check-records-test.sh pair carries its own copy of the same clearing, because `just
@@ -112,11 +141,6 @@ done
 # the two sit at different depths, so no single relative source path resolves from both. A git
 # that cannot answer has to stop them rather than leave them building fixtures with the
 # ambient GIT_DIR still set.
-twins=(
-	.github/scripts/check-records-test.sh
-	skills/tome-of-lore/assets/check-records-test.sh
-)
-
 stub_bin=$SCRATCH/stub-bin
 mkdir -p "$stub_bin"
 
@@ -233,6 +257,14 @@ else
 		fail 'tracker-test.sh skipped the ownership case under a permissive git config'
 	fi
 	printf '  ok   tracker-test.sh runs the ownership case under a permissive git config\n'
+fi
+
+suites_failed=0
+for suite_pid in "${suite_pids[@]}"; do
+	wait "$suite_pid" || suites_failed=1
+done
+if [ "$suites_failed" -ne 0 ]; then
+	fail 'a suite failed under the hook-shaped environment; its output is above'
 fi
 
 printf 'git-fixture-isolation-test: all %s suites passed\n' "${#suites[@]}"

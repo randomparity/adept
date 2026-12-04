@@ -31,7 +31,7 @@ every target, so no rule here uses one.
 # merged capture once made a gh release notice part of a value a caller then
 # decided labels from.
 # Precondition: the caller has validated bound as decimal seconds with no leading
-# zeros (except 0), and a range safe for bound * 10, before invoking this function.
+# zeros (except 0), and a range safe for bound * 100, before invoking this function.
 bounded_call() { # seconds out-file err-file command...
 	# rc, not status: under zsh `status` is a read-only special parameter, and a
 	# `local status=0` in a sourced body once killed a caller's whole session --
@@ -40,10 +40,17 @@ bounded_call() { # seconds out-file err-file command...
 	shift 3
 	"$@" >"$out" 2>"$err" &
 	pid=$!
-	# Tenths, so the counter stays integer arithmetic on a Bash 3.2 floor.
-	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 10))" ]; do
-		sleep 0.1
-		waited=$((waited + 1))
+	# Hundredths, so the counter stays integer arithmetic on a Bash 3.2 floor.
+	# The first second polls every 10 ms, so a call that answers at once is not
+	# held for a tenth; after it the poll is a tenth.
+	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 100))" ]; do
+		if [ "$waited" -lt 100 ]; then
+			sleep 0.01
+			waited=$((waited + 1))
+		else
+			sleep 0.1
+			waited=$((waited + 10))
+		fi
 	done
 	if kill -0 "$pid" 2>/dev/null; then
 		# TERM, then KILL only if TERM does not land. Never a bare KILL.
@@ -98,7 +105,7 @@ Adapt it to the call site. Eight properties are not adaptable.
 - **Validate the bound before invoking the mechanism.** The caller must reject an empty
   value, non-decimal characters (including signs and arithmetic expressions), and leading
   zeros other than the single digit `0`, before arithmetic or child launch. Bound the digit
-  count without arithmetic before multiplying by ten: at most seven digits is a sufficient
+  count without arithmetic before multiplying by one hundred: at most seven digits is a sufficient
   cap even for signed 32-bit arithmetic. A caller may impose a stricter domain, such as
   positive seconds only. Reject invalid input through the site's existing error vocabulary;
   do not invoke `bounded_call` with it. Fixed `30` and `120` literals satisfy this prerequisite
@@ -175,16 +182,20 @@ seconds. Do not document it as a deadline.
 
 ### Measured poll overhead
 
-For the existing 30/120-second bounds, a child still running at the first liveness check
-pays a tick before the next observation; a child already reaped can skip it. There is no
-universal 100-ms per-call minimum.
+A child still running at a liveness check pays a tick before the next observation; a child
+already reaped can skip it. The tick is 10 ms for the first second of a call and 100 ms after
+it, so a call that answers in tens of milliseconds waits tens of milliseconds, and a call
+still running after a second costs what the uniform tenth did.
+
+The schedule was uniform at 100 ms until the fixture suites made its cost visible: their fake
+`gh` answers in about 20 ms, each read was held for the whole tick, and that hold was about two
+thirds of the two longest suites.
 In #406, 30 alternating-order paired fast-command trials on Bash 3.2.57/macOS arm64 used
 identical shell parsing, child, separate captures and readback, excluding file allocation.
 Mean bounded/unbounded times were 132.35/26.19 ms; paired added mean 106.16 ms, median
 106.60 ms, range 91.83–128.10 ms. No network requests were measured.
 
-This modest absolute cost is accepted for the existing portable 30/120-second bounded
-network-call convention; the uniform polling schedule is retained. Six times the mean is
+Those figures describe the uniform schedule and are kept as its record. Six times the mean is
 an illustrative 0.637-second estimate, not a telemetry benchmark. Host, scheduling and
 workload differences may change the cost; this is an acceptability judgment, not a workload
 latency guarantee. The [measurement record](../docs/workflow/specs/2026-09-29-poll-cost-determination-design.md)
