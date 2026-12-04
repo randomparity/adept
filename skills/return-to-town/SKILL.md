@@ -136,7 +136,8 @@ notes file must contain none of the three, and it is refused if it does. It read
 from `git ls-remote origin` — never `headRefOid`, never an abbreviation — requires GitHub's
 `headRefOid` to agree with it, and refuses when they disagree, because that is the moment the
 SHA a handshake would bind has already gone stale. It binds the destination to the pull
-request, requiring the issue to be one the pull request closes. It asserts every byte-level
+request, requiring the pull request to bind the issue under quest-log's `pr_issue_binding` (a
+closing reference or a whole-line `Refs #N`). It asserts every byte-level
 condition the merge gate checks, first on the body it composed and again on the copy GitHub
 stored, and prints the verified comment URL.
 
