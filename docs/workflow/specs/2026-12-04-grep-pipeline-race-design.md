@@ -14,7 +14,8 @@ Rewrite only those 44 sites so `grep` reads no pipe:
 
 - In-memory text (`printf '%s' "$x" | grep …` or `printf '%s\n' "$x" | grep …`) becomes
   `grep … <<<"$x"`. Grep flags, patterns and the surrounding `if`, `!`, `&&`, `||` stay as
-  they are. The here-string's trailing newline does not change a line-oriented match.
+  they are. At the four `printf '%s'` sites the value is non-empty or the pattern cannot
+  match an empty line, so the here-string's added newline cannot change a match.
 - A command producer (`git ls-files`, `git ls-tree`, `od`) is captured into a variable in its
   own statement, guarded so a producer failure takes the site's own failure path (`fail`,
   `fail_case`, `exit 1`) rather than reading as "no match"; then matched with a here-string.
@@ -42,7 +43,7 @@ Version: `.claude-plugin/plugin.json` to `7.24.1` (campaign assignment). No owne
 
 1. ShellCheck 0.12.0 over the `just lint` inventory reports no finding at all.
 2. `just verify` passes on ShellCheck 0.11.0 locally, and CI `suite` passes on 0.12.0.
-3. Every rewritten test assertion still goes red when its expected behaviour is broken.
+3. In each touched suite, one mutated site per rewrite form it contains turns the suite red.
 4. `just records` reports the twins identical.
 
 ## Validation
@@ -51,9 +52,9 @@ Version: `.claude-plugin/plugin.json` to `7.24.1` (campaign assignment). No owne
   `shellcheck -x` over `scripts/list-shell-sources.sh --all -z`. Red now: 44 SC2337. Green:
   exit 0.
 - Contract: unchanged match decisions in gate scripts and tests (Success 2, 3). Mode:
-  focused-test. `just test list-shell-sources check-public-safety check-records
-  publish-handoff` passes. Mutation: for a sample covering each rewrite form (here-string with
-  `-q`, `-qxF`, `-qE`, negated, and captured producer), invert the pattern temporarily
-  and confirm the owning suite fails, then restore.
-- Contract: twin identity (Success 4). Mode: focused-test. `just records` passes; a deliberate
-  one-byte twin difference makes it fail.
+  focused-test. `just test list-shell-sources check-public-safety publish-handoff` and
+  `just records` (the only runner of both `check-records-test.sh` copies) pass. Mutation per
+  Success 3 forms (`-q`, `-qxF`, `-qE`, negated, captured producer): invert the pattern, or
+  replace a producer with `false`; the owning suite goes red; restore.
+- Contract: twin identity (Success 4). Mode: focused-test. `just records` passes; a one-byte
+  twin difference makes it fail.
