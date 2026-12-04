@@ -24,7 +24,9 @@ Verification:
 - Spellcraft trigger prose — `Mode: task-test-not-applicable`: instruction prose with no
   executable consumer; rule 4 forbids prose assertions.
 - Quest restatement — `Mode: task-test-not-applicable`: same reason.
-- Version — covered by `just version-check` (expected: passes, reports `7.19.5`).
+- Version `7.19.5` — `Mode: task-test-not-applicable`: the strictly-greater rule needs
+  `BASE_SHA`, which only CI sets, so `just version-check` passes locally at both `7.19.3`
+  and `7.19.5`; CI's required version check covers it.
 
 Steps:
 
