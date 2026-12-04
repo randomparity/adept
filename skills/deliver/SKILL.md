@@ -92,6 +92,7 @@ what is in the diff, in plain factual language. Avoid inflated words such as
 "critical", "crucial", "essential", "significant",
 "comprehensive", "robust", or "elegant". Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
+Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
 
 On a `$quest` delivery, choose the trailer from the charter
 ([ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)). Read the issue's
