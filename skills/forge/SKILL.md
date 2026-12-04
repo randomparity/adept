@@ -110,10 +110,12 @@ bounds do not, a binary entry counts 0 and is named, and the remote-tracking bas
 stale local base from counting upstream commits. Above `4 × denominator`, compared as
 integers — the smallest multiple at which every band reaches the next band's mapped
 denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) — append
-and read back `overrun-checkpoint: <measured> lines > 4 × <denominator>` in the ledger and
-stop before the result record. Return the measured size, the denominator, the ratio, and a
-split proposal: the built changes grouped into independently shippable units, each naming
-its commits or files and the completion criteria it serves, and the unit this issue keeps.
+and read back `overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>`
+for the measured range and stop before the result record; for Party this precedes step 6
+retention, and step 1's closed-without-retained resume passes through it first. Return the
+measured size, the denominator, the ratio, and a split proposal: the built changes grouped
+into independently shippable units, each naming its commits or files and the completion
+criteria it serves, and the unit this issue keeps.
 Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to continue
 as one PR or split; a continue decision recorded in `WORK:SCOPE` provenance changes no other
 charter field and does not restart design. On split the operator names each split-off
@@ -122,10 +124,12 @@ under their owners and starts a new design cycle, in which those whole units are
 work the frozen scope no longer requires. Under an `unattended` charter the caller records
 the overrun and split proposal in a `WORK:TRAJECTORY` and continues as one unit. On
 continue the caller passes back the URL of the `WORK:SCOPE` or `WORK:TRAJECTORY` comment
-recording it; append and read back `overrun-decision: <url>` and write the result record
-without measuring again. A ledger holding `overrun-checkpoint:` without `overrun-decision:`
-resumes at this stop, where the caller first reads the issue for an already-recorded
-decision before asking again. The check removes no lines and resizes no denominator.
+recording it; append and read back `overrun-decision <base-sha>..<head-sha>: continue <url>`
+and write the result record without measuring again. Both records bind only their exact
+range: a range holding a checkpoint without a decision resumes at this stop, where the caller
+first reads the issue for an already-recorded decision before asking again, and any other
+range, including a split's new build, is measured afresh. The check removes no lines and
+resizes no denominator.
 
 **Caller contract.** If invoked inside `$quest`, completing the build and
 guardrails means proceed to the next step — do not end your turn. Stop only on
