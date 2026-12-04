@@ -209,7 +209,10 @@ closure. The author's exclusions cannot make a correctness dependency
 target is a diff, a finding whose faulty lines the diff adds or modifies is `in`
 whatever its severity: the change introduced the defect, so it cannot be adjacent
 to it. Before accepting `adjacent` on a diff target, check the finding's cited
-lines against the diff and reclassify any that it added or modified.
+lines against the diff. That check is part of the step 6 disposition, not a
+repair of the artifact under step 2: the reviewer's label stays as recorded, and
+a finding whose cited lines the diff added or modified is dispositioned as `in`,
+with the mismatch named in the transcript.
 
 **A verified deferral can join the exclusion list only when the frozen charter already
 authorizes that bookkeeping.** A verified owner proves the deferral exists; it does not
