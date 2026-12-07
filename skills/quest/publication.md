@@ -73,17 +73,37 @@ run that reaches this field with nothing to write.
 
 ADR 0053 is the authority for this field's values, amending ADR 0021, which
 remains the authority for the original field set; ADR 0093 appends the five evidence fields.
-A run's payload — the lists step 6 carries:
+A run's payload — the design-size line below and the lists step 6 carries:
 deferrals with their owning paths or tracker issues, follow-up candidates, rejected findings,
 outstanding notes, and a budget stop's remaining-findings summary — stays out of
 the summary and out of every field: ADR 0028 sends it through the helper's payload
 slot into `WORK:REVIEW` and through this step's named write moment into the PR body,
 which is where `$trial-loop`'s own report obligation sends it.
 
-If step 6 carried any of the lists it specifies — a deferral list, follow-up-candidates table,
-rejected findings, outstanding notes, or a budget stop's remaining-findings summary — compose
-the run's payload file once, immediately after the summary: write only the lists step 6
-specifies into a `mktemp` file beside the ledger — no headings; each destination adds
+A `light-spec` or `full-spec` run also carries one report-only design-size line, so the
+built change's size can be read against its design on every PR (#542). Measure it at the
+delivered head with [forge's overrun-checkpoint](../forge/SKILL.md) `git diff --numstat`
+from `git merge-base HEAD origin/<BASE_BRANCH>`: added plus deleted lines, a binary entry
+counting 0. `<d>` sums the paths that measurement excludes — `docs/adr/`,
+`docs/workflow/specs/` and `docs/workflow/plans/` — so ADR index rows and edits to existing
+records count, and `<d>` can differ from `$spellcraft`'s `wc -l` design size. `<p>` sums the
+files of the [production diff](SKILL.md#1-scope-the-issue); that definition's all-files
+fallback governs only the file limit, so `<p>` is 0 when no production file changed. `<N>` is
+the `design denominator:` recorded in `WORK:SCOPE`. Write, on one line:
+
+```text
+design size: <d> design lines / <p> production diff lines = <r>x (<lane>, denominator <N>, <base-sha>..<head-sha>)
+```
+
+`<r>` is `<d>/<p>` to one decimal, or `n/a` when `<p>` is 0; the SHAs are the full merge-base
+and delivered head. Nothing gates on the line, and the pre-build proportionality gate is
+unchanged. A `no-spec` run writes no such line.
+
+If the run carries the design-size line or step 6 carried any of the lists it specifies — a
+deferral list, follow-up-candidates table, rejected findings, outstanding notes, or a budget
+stop's remaining-findings summary — compose the run's payload file once, immediately after the
+summary: write the design-size line first, then only the lists step 6 specifies, into a
+`mktemp` file beside the ledger — no headings; each destination adds
 its own — atomically rename it only after the write, reject carriage return, NUL, and
 outer annotation markers, and keep the temporary and installed payload in mode 0600.
 A run with nothing to carry creates no payload file and skips every payload step below.
