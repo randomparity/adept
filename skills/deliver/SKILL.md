@@ -96,8 +96,8 @@ Every PR body carries a `## Behavior changes` section, placed above any `Narrowe
 heading and the trailer. List one bullet per observable behavior change — a change to output,
 exit code, accepted input, network behavior, a default, or an invocation's contract — or write
 the single line `none`. Draw it from the diff, and from the spec's Scope and the branch review's
-findings when the delivery has them. Keep the section current whenever `pr-edit` rewrites the
-body.
+findings when the delivery has them. Keep the section current with the diff: when a later push
+adds an observable behavior change, or `pr-edit` rewrites the body, update it.
 
 Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
