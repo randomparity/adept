@@ -23,9 +23,9 @@ code, accepted input, network behavior, a default, or an invocation's contract.
    stays the last line `$deliver` writes and `$quest`'s later `## Review exit payloads` append
    (ADR 0028) still follows it. On a `$quest` delivery the existing rule keeping closing
    keywords out of the body (ADR 0101) covers the section's text. The section stays current with
-   the diff: a later push that adds an observable change (such as a CI repair) or a `pr-edit`
-   body rewrite updates it in place, leaving the rest of the body, including any appended
-   `## Review exit payloads`, unchanged.
+   the diff: a later push that adds an observable change (such as a CI repair) updates the
+   section in place without altering the rest of the body, including any appended
+   `## Review exit payloads`; any `pr-edit` body rewrite keeps the section present and current.
 2. `skills/forge/SKILL.md` Guardrails: a commit containing an observable behavior change is not
    typed `refactor` or `style`, or any other type the repository's commit convention defines as
    excluding behavior change; it takes the convention's type for that change (`fix`, `feat`).
