@@ -24,18 +24,17 @@ code, accepted input, network behavior, a default, or an invocation's contract.
    (ADR 0028) still follows it. On a `$quest` delivery the existing rule keeping closing
    keywords out of the body (ADR 0101) covers the section's text. A `pr-edit` that rewrites the
    body keeps the section current with the diff.
-2. Same paragraph, PR title: a title in a typed commit convention does not use a type asserting
-   no behavior change when the section lists one.
-3. `skills/forge/SKILL.md` Guardrails: a commit containing an observable behavior change is not
+2. `skills/forge/SKILL.md` Guardrails: a commit containing an observable behavior change is not
    typed `refactor` or `style`, or any other type the repository's commit convention defines as
    excluding behavior change; it takes the convention's type for that change (`fix`, `feat`).
    A repository convention that defines its types differently governs; a repository with no
    typed convention is unaffected.
-4. `skills/forge/implementer-prompt.md` step 5: the same rule in one sentence, because dispatched
+3. `skills/forge/implementer-prompt.md` step 5: the same rule in one sentence, because dispatched
    implementers make the commits and read only their prompt.
 
 Out of scope (operator-approved exclusions): an enforcing gate or script (CLAUDE.md rule 4),
-rewriting past PR titles, automatic behavior-change detection.
+rewriting past PR titles, automatic behavior-change detection. A rule for PR title types was
+cut at scope audit: no completion criterion covers titles.
 
 Considered and rejected: a GitHub label instead of a body section (needs label bootstrap in every
 target repository and is invisible in `git log`); a `!` breaking-change marker (marks breakage,
@@ -64,7 +63,7 @@ not every observable change).
 
 ## Validation
 
-- Contract: deliver PR-body section and title rule. Mode: task-test-not-applicable — the
+- Contract: deliver PR-body section. Mode: task-test-not-applicable — the
   contract is instruction prose with no executable consumer; CLAUDE.md rule 4 forbids asserting
   on it. `just verify` keeps the structural gates green.
 - Contract: forge commit-type rule and implementer prompt. Mode: task-test-not-applicable — same

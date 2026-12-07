@@ -1,7 +1,7 @@
 # Label observable behavior changes — plan
 
-Goal: `$deliver` PRs carry a `## Behavior changes` section and an honest title type, and `$forge`
-commits that change observable behavior are not typed as behavior-preserving.
+Goal: `$deliver` PRs carry a `## Behavior changes` section, and `$forge` commits that change
+observable behavior are not typed as behavior-preserving.
 
 Architecture: two prose edits to existing skill paragraphs and one sentence in forge's
 implementer prompt. No script, no new file outside the design records.
@@ -22,7 +22,7 @@ version bump.
   "comprehensive", "robust", "elegant". Lines at most 100 characters.
 - No test or gate asserts on the new prose (CLAUDE.md rule 4).
 
-## Task 1: Deliver section, title rule; forge commit-type rule
+## Task 1: Deliver section; forge commit-type rule
 
 Files: modify `skills/deliver/SKILL.md` (step 2, the paragraph ending "Avoid inflated words
 such as ..."), `skills/forge/SKILL.md` (`## Guardrails`, end of section),
@@ -36,7 +36,7 @@ network behavior, a default, an invocation's contract).
 Verification:
 
 - Contract: deliver PR-body section, its placement above `Narrowed from issue` and the trailer,
-  keep-current on `pr-edit`, and the title rule. Mode:
+  and keep-current on `pr-edit`. Mode:
   task-test-not-applicable — instruction prose with no executable consumer; rule 4 forbids
   asserting on it.
 - Contract: forge commit-type rule with repository-convention precedence, mirrored in the
@@ -55,9 +55,7 @@ Steps:
    > to output, exit code, accepted input, network behavior, a default, or an invocation's
    > contract — or write the single line `none`. Draw it from the diff, and from the spec's
    > Scope and the branch review's findings when the delivery has them. Keep the section
-   > current whenever `pr-edit` rewrites the body. When the section lists a change,
-   > a title in a typed commit convention does not use a type asserting no behavior change,
-   > such as `refactor` or `style`.
+   > current whenever `pr-edit` rewrites the body.
 
 2. In `skills/forge/SKILL.md` `## Guardrails`, after the flaky-test paragraph ending "a red
    guardrail blocks the commit, where a flaked task test does not." and before
