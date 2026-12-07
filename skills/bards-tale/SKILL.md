@@ -90,8 +90,12 @@ collection that is never parsed as partial output.
   reopens genuinely reports `0`). All ride the same reads as the label-anchored
   metrics — widened `--json` lists, no additional round trips — and their
   coverage equals the selected population minus fetch errors and genuinely
-  absent anchors (open issues, issues with no closing PR, PRs without
-  timestamps or commits) — far wider than the label-anchored samples.
+  absent anchors (open issues, issues with no bound PR, PRs without
+  timestamps or commits) — far wider than the label-anchored samples. An
+  issue's **bound PR** is the merged PR bound to it by a closing keyword or
+  by a whole-line `Refs #N` trailer. A `Refs`-bound PR does not close its
+  issue, so a bound PR can sit on an issue that is still open: a bound PR
+  does not imply a closed issue.
 - **Queue and rework spans** — five label-anchored per-issue fields computed
   from the already-fetched timeline stream in the issue-side group:
   `triage_latency_hours` (filed → first `status:ready`),
@@ -212,11 +216,11 @@ Sections:
    it as one number is the dishonesty this structure exists to prevent.
 2. **Metrics** — two tables, one aggregate block per cohort:
    - **Instrumented cohort table** — full rows for every issue with
-     `scope_complete` true: cycle, phases, closing PR, review iterations,
+     `scope_complete` true: cycle, phases, bound PR, review iterations,
      verdict/exit/security, scope estimate vs actual LOC, the GitHub-native
      spans, the queue/rework spans, drift, trajectory and divination fields.
    - **Legacy cohort table** — compact rows for every other issue: issue,
-     cycle, closing PR, LOC. The remaining columns are structurally
+     cycle, bound PR, LOC. The remaining columns are structurally
      `unknown` for these issues, and printing that word seventy times
      communicates nothing; the compact shape is the honesty, not a loss.
    - **Aggregates** — `metrics.cohorts.instrumented` and
