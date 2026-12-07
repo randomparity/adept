@@ -22,7 +22,7 @@ the fix.
 - `skills/spellcraft/SKILL.md` skip rule and `skills/divination/SKILL.md` complexity `S`: say
   "one or two production files" and link to `$quest` step 1 rather than restating the sentence.
 - Every hazard exclusion in the three statements is unchanged.
-- Version: `.claude-plugin/plugin.json` to `7.26.1` (campaign assignment). No ownership moves:
+- Version: `.claude-plugin/plugin.json` to `7.29.2` (campaign reassignment). No ownership moves:
   `$quest` already owns classification, and the other two statements already mirror it.
 
 ### Failure model
