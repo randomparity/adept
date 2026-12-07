@@ -41,7 +41,8 @@ trigger (#545).
 1. Actors and deployments — a `$campaign` orchestrator session (interactive or unattended)
    on a repository with a hand-maintained, ungated ADR index; its dispatched quest workers.
 2. Invariants and assets at stake — every merged ADR's row eventually reaches the index; no
-   duplicate publication PR; the manifest is the only record of pending rows across a resume.
+   duplicate publication PR; pending rows survive a resume through the manifest's Outcomes log
+   plus merged ADR files absent from the index on `BASE_BRANCH`.
 3. Accepted failure classes —
    - the index lags merged ADRs until drain (bounded: the drained campaign publishes; ADR
      0102 Consequences);

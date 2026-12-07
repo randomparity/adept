@@ -806,7 +806,8 @@ The end of run does not by itself hand you the branch. The worker never removes 
   publishes them under the next number. A row that merges after the branch is cut stays
   pending for the next drain. Eligible worker refill never waits for publication. At
   finalization account for every remaining pending row and name any publication blocker
-  instead of claiming publication complete.
+  instead of claiming publication complete. Publication entries are not merge entries for
+  step 7's deferral reset.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
 Verify auto-close: `gh issue view <n> --json state` after merge. A `Refs`-bound PR is the
