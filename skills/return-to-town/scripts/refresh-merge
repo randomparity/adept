@@ -184,10 +184,10 @@ verify_claim() {
 	case $rc in 0) ;; 2 | 6) finish "$rc" 'canonical claim no longer held' ;; *) finish 4 'canonical claim verification did not answer' ;; esac
 }
 pr_read() {
-	read_call 30 gh pr view "$pr" --repo "github.com/$repo" --json number,state,headRefName,headRefOid,baseRefName,isCrossRepository,author,closingIssuesReferences
+	read_call 30 gh pr view "$pr" --repo "github.com/$repo" --json number,state,headRefName,headRefOid,baseRefName,isCrossRepository,author,closingIssuesReferences,body
 	cp "$scratch/out" "$scratch/pr" || finish 4 'cannot retain PR response'
-	jq -e --argjson pr "$pr" --argjson issue "$issue" --arg repo "$repo" --arg branch "$branch" --arg base "$base" \
-		'.number==$pr and .headRefName==$branch and .baseRefName==$base and .isCrossRepository==false and (.headRefOid|test("^[0-9a-f]{40}$")) and (.author.login|type)=="string" and (.closingIssuesReferences|length)==1 and (.closingIssuesReferences[0]|.number==$issue and (((.repository.owner.login // "")+"/"+(.repository.name // ""))|ascii_downcase)==($repo|ascii_downcase))' "$scratch/pr" >/dev/null || finish 1 'PR binding or ownership differs'
+	jq -e -L "$ROOT/skills/quest-log/assets" --argjson pr "$pr" --argjson issue "$issue" --arg repo "$repo" --arg branch "$branch" --arg base "$base" \
+		'include "review-evidence"; .number==$pr and .headRefName==$branch and .baseRefName==$base and .isCrossRepository==false and (.headRefOid|test("^[0-9a-f]{40}$")) and (.author.login|type)=="string" and (pr_issue_binding($issue; $repo) as $binding | $binding=="refs" or ($binding=="closes" and (.closingIssuesReferences|length)==1))' "$scratch/pr" >/dev/null || finish 1 'PR binding or ownership differs'
 }
 terminal_readback() {
 	pr_read

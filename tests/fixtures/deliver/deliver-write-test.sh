@@ -39,7 +39,8 @@ api:repos/acme/widgets/labels/quest-claim%2F101)
  esac ;;
 pr:view)
  [ "${HANG_READ:-0}" -eq 0 ] || exec sleep 20
- jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" '{number:42,headRefName:"feat/claim-101",isCrossRepository:false,closingIssuesReferences:[{number:$issue,repository:{name:$name,owner:{login:"acme"}}}]}' ;;
+ if [ -n "${PR_VIEW_RAW:-}" ]; then printf '%s\n' "$PR_VIEW_RAW"; exit 0; fi
+ jq -n --argjson issue "${CLOSING_ISSUE:-101}" --arg name "${CLOSING_REPO_NAME:-widgets}" --arg body "${PR_BODY:-}" --arg none "${CLOSING_NONE:-0}" '{number:42,headRefName:"feat/claim-101",isCrossRepository:false,body:$body,closingIssuesReferences:(if $none=="1" then [] else [{number:$issue,repository:{name:$name,owner:{login:"acme"}}}] end)}' ;;
 pr:create | pr:edit)
  if [ "${HANG_WRITE:-0}" -eq 1 ]; then printf partial; exec sleep 20; fi
  printf '%s\n' "$2" >>"$FAKE_STATE/writes"
@@ -87,6 +88,14 @@ ORIGIN_URL=$'https://github.com/acme/widgets.git\nhttps://github.com/other/repo.
 ORIGIN_URL=https://github.com/other/repo.git run_case 1 '' push
 CLOSING_ISSUE=999 run_case 1 '' pr-edit 42 "$SCRATCH/body"
 CLOSING_REPO_NAME=other run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Summary\n\nRefs #101' run_case 0 edit pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Refs #101\r' run_case 0 edit pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='Refs #102' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY=$'Refs #101\nRefs #102' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='See Refs #101 above' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 PR_BODY='Refs #0101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_NONE=1 run_case 1 '' pr-edit 42 "$SCRATCH/body"
+CLOSING_ISSUE=999 PR_BODY='Refs #101' run_case 1 '' pr-edit 42 "$SCRATCH/body"
 run_case 1 '' push --no-verify
 run_case 1 '' unsupported
 EXPECTED_TOKEN=q999-12345678 run_case 1 '' push
@@ -119,6 +128,15 @@ rg --no-config -q 'exceeded 1s bound' "$FAKE_STATE/err"
 HANG_WRITE=1 run_case 5 '' pr-create main title "$SCRATCH/body"
 [ ! -s "$FAKE_STATE/out" ]
 rg --no-config -q 'may have landed' "$FAKE_STATE/err"
+# A PR view jq cannot parse is a fault, reported apart from a binding mismatch.
+PR_VIEW_RAW='not json' run_case 1 '' pr-edit 42 "$SCRATCH/body"
+rg --no-config -q 'cannot evaluate PR binding' "$FAKE_STATE/err"
+# A bundle missing the shared binding module refuses before any GitHub read.
+mv "$SCRATCH/plugin/skills/quest-log/assets/review-evidence.jq" "$SCRATCH/review-evidence.jq.moved"
+run_case 1 '' pr-edit 42 "$SCRATCH/body"
+rg --no-config -q 'review evidence module unreadable' "$FAKE_STATE/err"
+[ ! -s "$FAKE_STATE/calls" ]
+mv "$SCRATCH/review-evidence.jq.moved" "$SCRATCH/plugin/skills/quest-log/assets/review-evidence.jq"
 SCRIPT=$original_script
 # Preserve a prior valid push while the next independently gated phase refuses.
 run_case 0 push push

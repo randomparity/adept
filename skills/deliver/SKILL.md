@@ -90,9 +90,36 @@ inspect it before a separately claim-verified metadata repair; the body helper c
 establish the missing binding. Verify before other issue metadata writes. Its body describes only
 what is in the diff, in plain factual language. Avoid inflated words such as
 "critical", "crucial", "essential", "significant",
-"comprehensive", "robust", or "elegant". End with `Closes #<issue-number>` only if
-an issue number was supplied; omit the trailer for standalone use with no
-linked issue.
+"comprehensive", "robust", or "elegant". Omit the trailer for standalone use with no
+linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
+Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
+
+On a `$quest` delivery, choose the trailer from the charter
+([ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)). Read the issue's
+latest complete `WORK:SCOPE` whose token equals the claim token and whose comment author is the
+claim's producer login; a matching block from any other author is not the charter. If it cannot
+be read, stop, naming the read and its retry, rather than guessing. Repeat its `narrowed from
+issue` entries under a `Narrowed from issue` heading, each item's text in a code span whose
+backtick fence is longer than any backtick run in the text, and keep every closing keyword
+(`close`, `fix`, `resolve` and their forms before `#N`) out of the body apart from the trailer.
+
+- End with `Closes #<issue-number>` when the record says `narrowed from issue: none` or every
+  entry names an owner other than `none`. After the create or edit, re-read the PR and require
+  `closingIssuesReferences` to name this issue alone.
+- Otherwise end with a whole line `Refs #<issue-number>`. List the unowned entries as follow-up
+  candidates; when the charter has no narrowing record, say so as the reason the issue stays
+  open. After the create or edit, re-read the PR and require quest-log's `pr_issue_binding` to
+  return `refs`. Commit messages close issues too: merge and rebase merging carry every branch
+  commit onto the base, so before writing the PR read `git log --format=%B
+  origin/<BASE_BRANCH>..HEAD` after fetching, and stop on any message where a closing keyword is
+  followed directly by an optional colon and whitespace and then `#N`, `<owner>/<repo>#N` or the
+  issue's URL — GitHub's own rule; a keyword elsewhere in the subject closes nothing. The
+  pushed history cannot be rewritten, so the remedy is the operator's: give the unowned entries
+  owners and deliver with `Closes`, or accept that the merge will close the issue and record
+  that in the PR body.
+
+A failed re-read check is a defect to fix before anything else is written.
+
 At hand-back, report the actual number of full local runs, including failed
 attempts, why each ran, and their observed total duration from the verification
 record. Keep unknown durations unknown; do not benchmark solely to fill the

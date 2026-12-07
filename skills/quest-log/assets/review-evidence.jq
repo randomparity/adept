@@ -52,3 +52,15 @@ def quest_review($repo; $pr; $token):
   select((.html_url|ascii_downcase) ==
     ("https://github.com/"+($repo|ascii_downcase)+"/pull/"+$pr+"#issuecomment-"+(.id|tostring))) |
   {url:$comment.html_url, author:$comment.user.login, head:$summary["reviewed-head-sha"]};
+def issue_in_repo($repo):
+  (((.repository.owner.login // "") + "/" + (.repository.name // "")) | ascii_downcase)
+    == ($repo | ascii_downcase);
+def refs_trailers:
+  [(.body // "") | split("\n")[] | rtrimstr("\r")
+   | select(test("^Refs #[1-9][0-9]*$")) | ltrimstr("Refs #") | tonumber] | unique;
+def pr_issue_binding($issue; $repo):
+  if (.closingIssuesReferences | length) > 0 then
+    if any(.closingIssuesReferences[]; .number == $issue and issue_in_repo($repo))
+    then "closes" else "none" end
+  elif refs_trailers == [$issue] then "refs"
+  else "none" end;
