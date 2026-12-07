@@ -27,11 +27,11 @@ Outcomes log entry before the push. The campaign's merge authority covers issue-
 requests only, so the orchestrator does not merge this one: it names the open pull request in
 the final report for the operator, and its rows stay pending, with the manifest `active`, until
 a later run verifies the merge and clears them. Any interrupted or ambiguous publication is
-reconciled before another write; a resume looks the recorded branch up (`gh pr list --head
-<branch> --state all`) first, and an open publication pull request gains only rows not already
-on its branch rather than a second pull request. A row that merges after the branch is cut stays
-pending for the next drain. Planned `wN` groups stay approval groups only. This amends ADR
-0087's uncoupled-index clause; the rest of 0087 stands.
+reconciled before another write; every drain and resume looks the recorded branch up (`gh pr
+list --head <branch> --state all`) first, and an open publication pull request gains only rows
+not already on its branch rather than a second pull request. A row that merges after the branch
+is cut stays pending for the next drain. Planned `wN` groups stay approval groups only. This
+amends ADR 0087's uncoupled-index clause; the rest of 0087 stands.
 
 ## Consequences
 

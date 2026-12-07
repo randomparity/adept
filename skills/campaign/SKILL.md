@@ -783,31 +783,31 @@ The end of run does not by itself hand you the branch. The worker never removes 
 - **`no index`**: skip row handling entirely
 - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
   `index row pending`. Publish once per drain, not per planned group or per row, rather than
-  asking the repository to generate or gate its index (adept ADR 0102). Record each
-  `index row pending` report in the row's Outcomes log entry when you reconcile the worker;
-  the row becomes publishable when its PR merges. Those entries are a cache, not the only
-  record: at drain and before the `Status: complete` check, also treat as publishable any
-  merged queue row whose PR added an ADR file that has no row in the index on `BASE_BRANCH`,
-  so a report lost before its entry was written still publishes. While a logged publication PR
-  is open, a drain adds its missing rows to that PR and cuts no branch. Otherwise, when the
-  queue drains (step 8) with at least one publishable row, append a dated Outcomes log entry
-  naming a publication branch built from the campaign identity and a drain number one greater
-  than the publication branches already logged there, then append every publishable row in one
-  commit on that branch and open one pull request whose body names the campaign identity and
-  says a resume after its merge completes the campaign; with none, open nothing. Your merge
-  authority covers issue-backed PRs only, so do not merge it: name it in the final report for
-  the operator, and keep its rows pending until a later run verifies its merge and clears
-  them. Reconcile an interrupted or ambiguous publication before another write; on resume,
-  first look each logged branch up with `gh pr list --head <branch> --state all`. Merged:
-  clear its rows before anything else by appending an `index rows published via <PR>` entry.
-  Open: push only the publishable rows it lacks, never a second PR. No PR but the branch is
-  pushed (`git ls-remote`): open the PR from it now as that drain's publication, with no new
-  drain number. Closed unmerged, or never pushed: its rows stay pending, and this run's drain
-  publishes them under the next number. A row that merges after the branch is cut stays
-  pending for the next drain. Eligible worker refill never waits for publication. At
-  finalization account for every remaining pending row and name any publication blocker
-  instead of claiming publication complete. Publication entries are not merge entries for
-  step 7's deferral reset.
+  asking the repository to generate or gate its index (adept ADR 0102). Record each `index row
+  pending` report in the row's Outcomes log entry when you reconcile the worker; the row becomes
+  publishable when its PR merges. Those entries are a cache, not the only record: at drain and
+  before the `Status: complete` check, fetch and also treat as publishable any merged queue row
+  whose PR added an ADR file that has no row in the index on `origin/<BASE_BRANCH>`; a cached
+  row is publishable only while that index lacks it, so a report lost before its entry was
+  written still publishes. While a logged publication PR is open, a drain adds its missing rows
+  to that PR and cuts no branch. Otherwise, when the queue drains (step 8) with at least one
+  publishable row, append a dated Outcomes log entry naming a publication branch built from the
+  campaign identity and a drain number one greater than the publication branches already logged
+  there, then append every publishable row in one commit on that branch and open one pull
+  request whose body names the campaign identity and says a resume after its merge completes the
+  campaign; with none, open nothing. Your merge authority covers issue-backed PRs only, so do
+  not merge it: name it in the final report for the operator, and keep its rows pending until a
+  later run verifies its merge and clears them. Reconcile an interrupted or ambiguous
+  publication before another write; at every drain and on resume, first look each logged branch
+  up with `gh pr list --head <branch> --state all`. Merged: clear its rows before anything else
+  by appending an `index rows published via <PR>` entry. Open: push only the publishable rows it
+  lacks, never a second PR. No PR but the branch is pushed (`git ls-remote`): open the PR from
+  it now as that drain's publication, with no new drain number. Closed unmerged, or never
+  pushed: its rows stay pending, and this run's drain publishes them under the next number. A
+  row that merges after the branch is cut stays pending for the next drain. Eligible worker
+  refill never waits for publication. At finalization account for every remaining pending row
+  and name any publication blocker instead of claiming publication complete. Publication entries
+  are not merge entries for step 7's deferral reset.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
 Verify auto-close: `gh issue view <n> --json state` after merge. A `Refs`-bound PR is the
