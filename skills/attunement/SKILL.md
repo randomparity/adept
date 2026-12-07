@@ -150,7 +150,7 @@ the two — an ADR file requiring a matching index row, or the reverse. Read the
 recipe rather than trusting its name; the guard is often a script the recipe
 calls. Record a `coupled` / `not coupled` verdict beside the commands, and report
 it to the orchestrator under `$campaign`. Step 7, `$spellcraft`, and `$campaign`
-step 7 all branch on that coupling verdict.
+step 6 all branch on that coupling verdict.
 
 Beside each command, record three facts the command line alone does not carry:
 
@@ -287,8 +287,8 @@ concurrently, honor what the orchestrator handed you:
   counts — whether CI hard-gates it or a local hook such as pre-commit does — not one
   reachable solely through an umbrella recipe. Where such a check enforces "one index row per ADR
   file", withholding the row puts your own stop condition out of reach: the
-  check stays red until the row exists, and the orchestrator appends rows only
-  after the wave's last PR merges — the merge that check is blocking. Add your own
+  check stays red until the row exists, and the orchestrator appends only
+  rows whose PRs have merged — the merge that check is blocking. Add your own
   single row in your own PR then, matching the length and tone of the rows around
   it; where the table carries a `Status` column, give its cell the same value as your
   record's own `## Status` — such a guard often compares the two. Touch no other row
