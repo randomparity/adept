@@ -11,7 +11,7 @@ version line.
 
 ## Global Constraints
 
-- Plugin version in `.claude-plugin/plugin.json` is exactly `7.29.0` (campaign assignment).
+- Plugin version in `.claude-plugin/plugin.json` is exactly `7.32.0` (campaign assignment).
 - Lines at most 100 characters; no absolute host paths (`scripts/check-public-safety.sh`).
 - No gate or test asserts on prose (repository rule 4).
 - ADR 0087 is merged: only a `## Status` amendment banner may be added.
@@ -30,7 +30,7 @@ Verification:
 - Attunement and spellcraft pointers — `Mode: task-test-not-applicable`: same reason.
 - ADR 0087 banner — `Mode: task-test-not-applicable` for its wording; its record shape is held
   by the existing `just records` gate, expected to pass.
-- Version `7.29.0` — `Mode: task-test-not-applicable`: the strictly-greater rule needs
+- Version `7.32.0` — `Mode: task-test-not-applicable`: the strictly-greater rule needs
   `BASE_SHA`, which only CI sets; CI's required version check covers it.
 
 Steps:
@@ -86,6 +86,6 @@ Steps:
    and planned groups are approval groups only. Everything else in this record stands. Where
    this text and 0102 disagree on index publication, 0102 governs.
    ```
-8. Set `"version": "7.29.0"` in `.claude-plugin/plugin.json`.
+8. Set `"version": "7.32.0"` in `.claude-plugin/plugin.json`.
 9. Run `just records`, `just plugin-check`, `just version-check`, `just commit-check`; expect
    each to exit 0. Commit.

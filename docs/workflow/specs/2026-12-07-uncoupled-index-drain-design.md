@@ -30,7 +30,7 @@ Changes, all prose in skill instructions:
    campaign drain rather than after the wave's last merge.
 6. `skills/spellcraft/SKILL.md` index paragraph: "post-wave append" becomes "drain-time append".
 7. ADR 0087: an `Amended by [0102]` banner in `## Status`; body untouched.
-8. `.claude-plugin/plugin.json` version `7.29.0` (campaign assignment).
+8. `.claude-plugin/plugin.json` version `7.32.0` (campaign assignment).
 
 No ownership transition: campaign step 6 remains the sole owner of the uncoupled cadence.
 Unchanged: the `coupled` and `no index` paths, worker `index row pending` reporting, and the ADR
