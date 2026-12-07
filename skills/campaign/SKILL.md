@@ -180,7 +180,7 @@ Manifest schema:
 - Campaign identity: <collision-resolved manifest stem>-<run UUID>
 - Completion notes: <text or "none">
 - Public-safe notes: <derived summary or "none">
-- Completion condition: every queued issue closed or merged, pending occurrence dispositions empty, and no Deferrals row pending
+- Completion condition: every queued issue closed or merged, pending occurrence dispositions empty, no Deferrals row pending, and no ADR index row pending
 - BASE_BRANCH: <filled by step 2>
 - Guardrail commands: <filled by step 2>
 - ADR-index coupling: <filled by step 2>
@@ -789,12 +789,15 @@ The end of run does not by itself hand you the branch. The worker never removes 
   (step 8) with at least one publishable row, write a publication branch name to the
   manifest, built from the campaign identity and a drain number one greater than the
   publication branches already recorded there, then append every publishable row in one
-  commit on that branch and open one pull request; with none, open nothing. Your merge
+  commit on that branch and open one pull request whose body names the campaign identity and
+  says a resume after its merge completes the campaign; with none, open nothing. Your merge
   authority covers issue-backed PRs only, so do not merge it: name it in the final report for
   the operator, and keep its rows pending until a later run verifies its merge and clears
   them. Reconcile an interrupted or ambiguous publication before another write; on resume,
-  first look the recorded branch up with `gh pr list --head <branch> --state all`, and add
-  only rows not already on an open publication branch rather than opening a second PR.
+  first look each recorded branch up with `gh pr list --head <branch> --state all`. Merged:
+  clear its rows before anything else. Open: push only the publishable rows it lacks, never a
+  second PR. Closed unmerged, or no PR (check `git ls-remote` for a pushed branch to reuse):
+  its rows stay pending for the next drain.
   A row that merges after the branch is cut stays pending for the next drain. Eligible worker
   refill never waits for publication. At finalization account for every remaining pending
   row and name any publication blocker instead of claiming publication complete.
