@@ -180,7 +180,7 @@ Manifest schema:
 - Campaign identity: <collision-resolved manifest stem>-<run UUID>
 - Completion notes: <text or "none">
 - Public-safe notes: <derived summary or "none">
-- Completion condition: every queued issue closed or merged, pending occurrence dispositions empty, and no Deferrals row pending
+- Completion condition: every queued issue closed or merged, pending occurrence dispositions empty, no Deferrals row pending, and no ADR index row pending
 - BASE_BRANCH: <filled by step 2>
 - Guardrail commands: <filled by step 2>
 - ADR-index coupling: <filled by step 2>
@@ -379,7 +379,7 @@ Count issues needing fixes. **Every fix runs in a worker** — never inline.
   task, campaign and available harness concurrency limit, including one.
 
 Keep the existing `Wave` column: `s1`, `s2`... retain serial merge order; `w1`, `w2`...
-name finite planned approval/publication groups, not execution barriers. Fix each group's
+name finite planned approval groups, not execution barriers. Fix each group's
 membership in the plan before dispatch; do not extend it as capacity becomes available.
 Independent eligible rows may execute across `wN` boundaries. Scope conflicts and dependencies
 still determine serial work; shared mandatory edits and coupled ADR-index rows retain only
@@ -596,7 +596,7 @@ After each worker completion is received, emit the worker-completed progress upd
 3. Apply the claim/binding checks above and dispatch into the vacated slot within the lowest
    applicable cap. Repeat while capacity and eligible rows remain. A held row is skipped for
    this selection, not reclassified as independent or stripped of its claim/reservation.
-   Refill precedes a wait for another worker, pending merge, or uncoupled index publication;
+   Refill precedes a wait for another worker or pending merge;
    none is a whole-group barrier for otherwise eligible execution.
 
 On resume, reconcile existing manifest statuses, attempts, worker/claim bindings and artifacts
@@ -688,7 +688,7 @@ hold the affected replacement until reconciled, while independent rows may drain
 
 Immediately before a potentially long PR verification, branch-refresh guardrail/CI run, or merge operation, emit the before-wait progress update required by the top-level contract. The update reports only evidence already read for that operation; it performs no extra read, retry, probe, dispatch, or state change.
 
-**Verify each issue's PR before merging it.** Green + mergeable says CI passed and Git can fast-forward — neither says the PR contains the work you dispatched. Two `gh` queries answer that; if either fails twice, hold rather than merge, since the merge is the irreversible half. (Your own ADR-index PR below has no issue and no manifest row, so none of this applies to it.)
+**Verify each issue's PR before merging it.** Green + mergeable says CI passed and Git can fast-forward — neither says the PR contains the work you dispatched. Two `gh` queries answer that; if either fails twice, hold rather than merge, since the merge is the irreversible half. (Your own ADR-index PR below has no issue and no manifest row, and you do not merge it, so none of this applies to it.)
 
 - **The PR must bind its assigned issue** — `gh pr view <PR> --json closingIssuesReferences,body`, read with quest-log's `pr_issue_binding` (*Cross-issue linking*). A closing reference to any *other* issue takes the hold below: merging closes a row the campaign may still have queued, and a later resume reads that close as already-fixed. A `refs` binding is the expected result for a row whose charter left a narrowed entry unowned; it closes nothing and needs no closure grant. A missing reference is recorded and left to the post-merge auto-close check below. For an unattended policy-authorized merge, a missing assigned-issue reference holds **before merge** unless an issue-specific operator closure grant exists; policy authority cannot supply that grant.
 - **List its changed files** — `gh pr diff <PR> --name-only`, on every PR, including a row step 3 adopted with no scope assigned; that PR has no worker report behind it, so the list is worth more there, not less. Never `gh pr view --json files`: that field returns the first 100 paths and says nothing about the rest, so it reports a clean prefix of the largest PRs. A diff that succeeded and listed nothing blocks — nothing was changed, so nothing can be carrying the fix. `--name-only` is deliberate here, not `--patch`: a serial-merge campaign is exactly the branch shape — several base merges — where `--patch` is unreliable for reading content; see [true-seeing](../../references/true-seeing.md), *A patch stream is not the file*.
@@ -782,16 +782,33 @@ The end of run does not by itself hand you the branch. The worker never removes 
 **ADR index handling** (three states: `coupled` | `not coupled` | `no index`):
 - **`no index`**: skip row handling entirely
 - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
-  `index row pending`. Use the fixed finite planned groups from step 4. Close a group when
-  its members have merged or are explicitly blocked/skipped; a quiet in-flight worker does
-  not qualify. Append that group's merged pending rows once on a separate branch. A blocked
-  member that later lands belongs to a later finite publication group, recorded before its
-  publication; do not reopen or indefinitely extend the earlier group. Keep membership,
-  pending rows, publication branch/PR and verified outcome in existing manifest notes/outcomes.
-  Reconcile an interrupted or ambiguous publication before another write, and clear pending
-  rows only after verified publication. Eligible worker refill does not wait for this branch.
-  Publish closed groups while draining; at finalization account for every remaining pending
-  row and name any publication blocker instead of claiming publication complete.
+  `index row pending`. Publish once per drain, not per planned group or per row, rather than
+  asking the repository to generate or gate its index (adept ADR 0102). Record each `index row
+  pending` report in the row's Outcomes log entry when you reconcile the worker; the row becomes
+  publishable when its PR merges. If its queue row ends with that PR closed unmerged, drop the
+  cached row with a dated Outcomes entry; it is no longer pending. Those entries are a cache,
+  not the only record: at drain and before the `Status: complete` check, fetch and also treat as
+  publishable any merged queue row whose PR added an ADR file that has no row in the index on
+  `origin/<BASE_BRANCH>`; a cached row is publishable only while that index lacks it, so a
+  report lost before its entry was written still publishes. While a logged publication PR is
+  open, a drain adds its missing rows to that PR and cuts no branch. Otherwise, when the queue
+  drains (step 8) with at least one publishable row, append a dated Outcomes log entry naming a
+  publication branch built from the campaign identity and a drain number one greater than the
+  publication branches already logged there, then append every publishable row in one commit on
+  that branch and open one pull request whose body names the campaign identity and says a resume
+  after its merge completes the campaign; with none, open nothing. Your merge authority covers
+  issue-backed PRs only, so do not merge it: name it in the final report for the operator, and
+  keep its rows pending until a later run verifies its merge and clears them. Reconcile an
+  interrupted or ambiguous publication before another write; at every drain and on resume, first
+  look each logged branch up with `gh pr list --head <branch> --state all`. Merged: clear its
+  rows before anything else by appending an `index rows published via <PR>` entry. Open: push
+  only the publishable rows it lacks, never a second PR. No PR but the branch is pushed (`git
+  ls-remote`): open the PR from it now as that drain's publication, with no new drain number.
+  Closed unmerged, or never pushed: its rows stay pending, and this run's drain publishes them
+  under the next number. A row that merges after the branch is cut stays pending for the next
+  drain. Eligible worker refill never waits for publication. At finalization account for every
+  remaining pending row and name any publication blocker instead of claiming publication
+  complete. Publication entries are not merge entries for step 7's deferral reset.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
 Verify auto-close: `gh issue view <n> --json state` after merge. A `Refs`-bound PR is the
@@ -925,7 +942,8 @@ resume reconciliation produces one Outcomes entry and one final-report row.
 **Drained** means every queue row is `closed`, `merged`, or `blocked`, Pending occurrence
 dispositions is empty, **and** no Deferrals row is `pending`. End your turn when drained,
 leaving manifest `active` if any blocked row, pending occurrence, or pending deferral rescore
-remains.
+remains. Under a `not coupled` ADR index, run step 6's drain publication first; a pending
+index row also leaves the manifest `active`.
 
 A `merged` row is drained whether or not its branch and worktree have been cleaned (step 6). Deferred cleanup never holds a row, never reopens one, and never keeps the manifest `active` — it is reported, not tracked.
 
@@ -940,8 +958,9 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 Ensure manifest row and GitHub state agree before moving on.
 
 Flip manifest to `Status: complete` only when every queue row is `closed` or `merged`, Pending
-occurrence dispositions is empty, and no Deferrals row is `pending`. Campaigns containing
-blocked rows, pending occurrences, or pending deferral rescores stay `active`.
+occurrence dispositions is empty, no Deferrals row is `pending`, and no ADR index row is
+pending. Campaigns containing blocked rows, pending occurrences, or pending deferral rescores
+stay `active`.
 
 Report final table: issue → outcome (`closed-already-fixed` / `closed-not-planned` /
 `closed-not-planned: occurrence of sweep #N` / `merged-PR#` / `blocked: reason`) → notes.
