@@ -100,7 +100,7 @@ Classify the work:
 
 - **Trivial bugfix** -- clear acceptance criteria; no API, schema, auth,
   permission, concurrency, migration, dependency, persistence, or
-  external-service change; one or two files; no new public contract.
+  external-service change; one or two production files; no new public contract.
 - **Governed small change (`governed-small-change`)** -- one accepted decision
   governs every changed
   contract and normative behavior; the criteria are explicit and testable; no
@@ -111,6 +111,12 @@ Classify the work:
   can check independently -- a label or caller-supplied subtype name is not
   evidence.
 - **Non-trivial** -- anything else.
+
+A change's **production diff** is its edits to files whose content ships as the behavior the
+issue changes -- source code, and instruction files an agent follows, such as a skill's
+`SKILL.md` or a reference it consults -- excluding the companions the repository's own rules
+require alongside that change: tests, functional-test scripts, generated artifacts, mandated
+documentation, and version bumps. The file limit above counts only the production diff's files.
 
 Only the first two use the no-spec lane, and a governed small change only after you
 record the decision's reference, kind, authoritative accepted status, and the
