@@ -274,8 +274,8 @@ merge, whether CI hard-gates it or a local hook such as pre-commit does, from on
 reachable only through an umbrella recipe, since only the former can block a PR. Under
 `$campaign` the verdict reaches you in your dispatch prompt rather than being yours to
 rediscover. Where such a check enforces one index row per ADR file, the
-withheld row keeps the PR red and the orchestrator's post-wave append never runs,
-because the gate blocks the merge that would trigger it. Add your own single row
+withheld row keeps the PR red, and the orchestrator's drain-time append, which takes only
+merged rows, never reaches it because the gate blocks that merge. Add your own single row
 there, dispatched or solo, and say so in your completion report instead of reporting
 `index row pending`. Match neighbouring rows in length and tone and touch no other
 row — where the table carries a `Status` column, give it the same value as the record's

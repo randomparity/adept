@@ -379,7 +379,7 @@ Count issues needing fixes. **Every fix runs in a worker** — never inline.
   task, campaign and available harness concurrency limit, including one.
 
 Keep the existing `Wave` column: `s1`, `s2`... retain serial merge order; `w1`, `w2`...
-name finite planned approval/publication groups, not execution barriers. Fix each group's
+name finite planned approval groups, not execution barriers. Fix each group's
 membership in the plan before dispatch; do not extend it as capacity becomes available.
 Independent eligible rows may execute across `wN` boundaries. Scope conflicts and dependencies
 still determine serial work; shared mandatory edits and coupled ADR-index rows retain only
@@ -596,7 +596,7 @@ After each worker completion is received, emit the worker-completed progress upd
 3. Apply the claim/binding checks above and dispatch into the vacated slot within the lowest
    applicable cap. Repeat while capacity and eligible rows remain. A held row is skipped for
    this selection, not reclassified as independent or stripped of its claim/reservation.
-   Refill precedes a wait for another worker, pending merge, or uncoupled index publication;
+   Refill precedes a wait for another worker or pending merge;
    none is a whole-group barrier for otherwise eligible execution.
 
 On resume, reconcile existing manifest statuses, attempts, worker/claim bindings and artifacts
@@ -782,15 +782,21 @@ The end of run does not by itself hand you the branch. The worker never removes 
 **ADR index handling** (three states: `coupled` | `not coupled` | `no index`):
 - **`no index`**: skip row handling entirely
 - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
-  `index row pending`. Use the fixed finite planned groups from step 4. Close a group when
-  its members have merged or are explicitly blocked/skipped; a quiet in-flight worker does
-  not qualify. Append that group's merged pending rows once on a separate branch. A blocked
-  member that later lands belongs to a later finite publication group, recorded before its
-  publication; do not reopen or indefinitely extend the earlier group. Keep membership,
-  pending rows, publication branch/PR and verified outcome in existing manifest notes/outcomes.
-  Reconcile an interrupted or ambiguous publication before another write, and clear pending
-  rows only after verified publication. Eligible worker refill does not wait for this branch.
-  Publish closed groups while draining; at finalization account for every remaining pending
+  `index row pending`. This is approach (a) of issue #544 (ADR 0102): publish once per
+  drain, not per planned group or per row, and do not ask the repository to generate or gate
+  its index. Record each `index row pending` report in existing manifest notes when you
+  reconcile the worker; the row becomes publishable when its PR merges. When the queue drains
+  (step 8) with at least one publishable row, write a publication branch name to the
+  manifest, built from the campaign identity and a drain number one greater than the
+  publication branches already recorded there, then append every publishable row in one
+  commit on that branch and open one pull request; with none, open nothing. Your merge
+  authority covers issue-backed PRs only, so do not merge it: name it in the final report for
+  the operator, and keep its rows pending until a later run verifies its merge and clears
+  them. Reconcile an interrupted or ambiguous publication before another write; on resume,
+  first look the recorded branch up with `gh pr list --head <branch> --state all`, and add
+  only rows not already on an open publication branch rather than opening a second PR.
+  A row that merges after the branch is cut stays pending for the next drain. Eligible worker
+  refill never waits for publication. At finalization account for every remaining pending
   row and name any publication blocker instead of claiming publication complete.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
@@ -925,7 +931,8 @@ resume reconciliation produces one Outcomes entry and one final-report row.
 **Drained** means every queue row is `closed`, `merged`, or `blocked`, Pending occurrence
 dispositions is empty, **and** no Deferrals row is `pending`. End your turn when drained,
 leaving manifest `active` if any blocked row, pending occurrence, or pending deferral rescore
-remains.
+remains. Under a `not coupled` ADR index, run step 6's drain publication first; a pending
+index row also leaves the manifest `active`.
 
 A `merged` row is drained whether or not its branch and worktree have been cleaned (step 6). Deferred cleanup never holds a row, never reopens one, and never keeps the manifest `active` — it is reported, not tracked.
 
@@ -940,7 +947,8 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 Ensure manifest row and GitHub state agree before moving on.
 
 Flip manifest to `Status: complete` only when every queue row is `closed` or `merged`, Pending
-occurrence dispositions is empty, and no Deferrals row is `pending`. Campaigns containing
+occurrence dispositions is empty, no Deferrals row is `pending`, and no ADR index row is
+pending. Campaigns containing
 blocked rows, pending occurrences, or pending deferral rescores stay `active`.
 
 Report final table: issue → outcome (`closed-already-fixed` / `closed-not-planned` /
