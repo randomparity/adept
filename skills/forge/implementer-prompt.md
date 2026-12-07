@@ -94,7 +94,12 @@ Worker (implementer):
        red test. An omitted caller or unjustified independent duplicate is unresolved,
        not DONE.
     4. Confirm the implementation actually works.
-    5. Commit to [BRANCH_NAME] — the branch you verified in Placement.
+    5. Commit to [BRANCH_NAME] — the branch you verified in Placement. A commit that
+       changes observable behavior — output, exit code, accepted input, network behavior,
+       a default, or an invocation's contract — is not typed `refactor`, `style`, or
+       another type the repository's convention defines as excluding behavior change; it
+       takes the convention's type for that change. The repository's own type definitions
+       govern, and a repository with no typed convention is unaffected.
     6. Review your own work, as set out below.
     7. Report back.
 
