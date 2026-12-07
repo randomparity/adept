@@ -783,12 +783,13 @@ The end of run does not by itself hand you the branch. The worker never removes 
 - **`no index`**: skip row handling entirely
 - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
   `index row pending`. Publish once per drain, not per planned group or per row, rather than
-  asking the repository to generate or gate its index (adept ADR 0102). Record each `index row pending` report in the row's Outcomes log entry when you
-  reconcile the worker; the row becomes publishable when its PR merges. Those entries are a
-  cache, not the only record: at drain and before the `Status: complete` check, also treat as
-  publishable any merged queue row whose PR added an ADR file that has no row in the index on
-  `BASE_BRANCH`, so a report lost before its entry was written still publishes. When the
-  queue drains (step 8) with at least one publishable row, write a publication branch name to the
+  asking the repository to generate or gate its index (adept ADR 0102). Record each
+  `index row pending` report in the row's Outcomes log entry when you reconcile the worker;
+  the row becomes publishable when its PR merges. Those entries are a cache, not the only
+  record: at drain and before the `Status: complete` check, also treat as publishable any
+  merged queue row whose PR added an ADR file that has no row in the index on `BASE_BRANCH`,
+  so a report lost before its entry was written still publishes. When the queue drains
+  (step 8) with at least one publishable row, write a publication branch name to the
   manifest, built from the campaign identity and a drain number one greater than the
   publication branches already recorded there, then append every publishable row in one
   commit on that branch and open one pull request whose body names the campaign identity and
