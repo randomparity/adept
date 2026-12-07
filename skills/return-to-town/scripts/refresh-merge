@@ -60,9 +60,14 @@ bounded_call() {
 	shift 3
 	"$@" >"$out" 2>"$err" &
 	pid=$!
-	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 10))" ]; do
-		sleep 0.1
-		waited=$((waited + 1))
+	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 100))" ]; do
+		if [ "$waited" -lt 100 ]; then
+			sleep 0.01
+			waited=$((waited + 1))
+		else
+			sleep 0.1
+			waited=$((waited + 10))
+		fi
 	done
 	if kill -0 "$pid" 2>/dev/null; then
 		kill -TERM "$pid" 2>/dev/null || :

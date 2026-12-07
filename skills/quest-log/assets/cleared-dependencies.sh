@@ -63,10 +63,17 @@ cleared_dependency_bounded_call() { # seconds out-file err-file command...
 	shift 3
 	"$@" >"$out" 2>"$err" &
 	pid=$!
-	# Tenths, so the counter stays integer arithmetic on a Bash 3.2 floor.
-	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 10))" ]; do
-		sleep 0.1
-		waited=$((waited + 1))
+	# Hundredths, so the counter stays integer arithmetic on a Bash 3.2 floor.
+	# The first second polls every 10 ms, so a call that answers at once is not
+	# held for a tenth; after it the poll is a tenth.
+	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$((bound * 100))" ]; do
+		if [ "$waited" -lt 100 ]; then
+			sleep 0.01
+			waited=$((waited + 1))
+		else
+			sleep 0.1
+			waited=$((waited + 10))
+		fi
 	done
 	if kill -0 "$pid" 2>/dev/null; then
 		# TERM, then KILL only if TERM does not land. Never a bare KILL.
@@ -120,7 +127,7 @@ cleared_dependency_run() { # bound gh-args...
 	cleared_dependency_out=
 	cleared_dependency_err=
 	shift
-	# Validated before it reaches $((bound * 10)): bash evaluates an arithmetic
+	# Validated before it reaches $((bound * 100)): bash evaluates an arithmetic
 	# operand as an expression, so a value carrying a command substitution would
 	# run it. Digits alone are not enough for that destination -- bash reads 010
 	# as octal 8, so a site would run under a bound nobody chose, and 08 is an
