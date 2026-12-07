@@ -96,10 +96,12 @@ Every PR body carries a `## Behavior changes` section, placed above any `Narrowe
 heading and the trailer. List one bullet per observable behavior change — a change to output,
 exit code, accepted input, network behavior, a default, or an invocation's contract — or write
 the single line `none`. Draw it from the diff, and from the spec's Scope and the branch review's
-findings when the delivery has them. Keep the section current with the diff: when a later push
-adds an observable behavior change, update the section in place without altering the rest of the
-body, including any appended `## Review exit payloads`; any `pr-edit` body rewrite keeps the
-section present and current.
+findings when the delivery has them. On every delivery, a bullet never places a closing keyword
+(`close`, `fix`, `resolve` and their forms) before an issue reference: GitHub closes that issue
+on merge, and the trailer is the only part of the body that may name an issue to close. Keep the
+section current with the diff: when a later push adds an observable behavior change, update the
+section in place without altering the rest of the body, including any appended `## Review exit
+payloads`; any `pr-edit` body rewrite keeps the section present and current.
 
 Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
