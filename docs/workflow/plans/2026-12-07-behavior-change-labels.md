@@ -1,0 +1,80 @@
+# Label observable behavior changes — plan
+
+Goal: `$deliver` PRs carry a `## Behavior changes` section and an honest title type, and `$forge`
+commits that change observable behavior are not typed as behavior-preserving.
+
+Architecture: two prose edits to existing skill paragraphs and one sentence in forge's
+implementer prompt. No script, no new file outside the design records.
+
+Tech stack: Markdown skills; `just` guardrails.
+
+Spec: [design](../specs/2026-12-07-behavior-change-labels-design.md).
+
+Expected implementation size: 15–30 changed lines (S) — two paragraph edits, one sentence and a
+version bump.
+
+## Global Constraints
+
+- Plugin version: `.claude-plugin/plugin.json` `version` set to exactly `7.27.0`.
+- Edit only `skills/deliver/SKILL.md`, `skills/forge/SKILL.md`,
+  `skills/forge/implementer-prompt.md` and `.claude-plugin/plugin.json` (campaign file scope).
+- Plain factual wording; none of "critical", "crucial", "essential", "significant",
+  "comprehensive", "robust", "elegant". Lines at most 100 characters.
+- No test or gate asserts on the new prose (CLAUDE.md rule 4).
+
+## Task 1: Deliver section, title rule; forge commit-type rule
+
+Files: modify `skills/deliver/SKILL.md` (step 2, the paragraph ending "Avoid inflated words
+such as ..."), `skills/forge/SKILL.md` (`## Guardrails`, after "Do not commit with red
+guardrails."), `skills/forge/implementer-prompt.md` (step 5 "Commit to [BRANCH_NAME]"),
+`.claude-plugin/plugin.json`.
+
+Interfaces: consumes nothing; later readers rely on the heading text `## Behavior changes`, the
+`none` line, and the definition "observable behavior change" (output, exit code, accepted input,
+network behavior, a default, an invocation's contract).
+
+Verification:
+
+- Contract: deliver PR-body section, its placement above `Narrowed from issue` and the trailer,
+  template precedence, keep-current on `pr-edit`, and the title rule. Mode:
+  task-test-not-applicable — instruction prose with no executable consumer; rule 4 forbids
+  asserting on it.
+- Contract: forge commit-type rule with repository-convention precedence, mirrored in the
+  implementer prompt. Mode: task-test-not-applicable — same reason.
+- Contract: plugin version `7.27.0`. Mode: focused-test — `just version-check`; red before the
+  bump only against a base ref, so green locally is the observation: expect exit 0.
+
+Steps:
+
+1. In `skills/deliver/SKILL.md`, after the sentence ending `"elegant".`, insert (rewrapped to
+   the paragraph's width):
+
+   > Every PR body carries a `## Behavior changes` section, placed above any `Narrowed from
+   > issue` heading and the trailer. List one bullet per observable behavior change — a change
+   > to output, exit code, accepted input, network behavior, a default, or an invocation's
+   > contract — or write the single line `none`. Draw it from the diff, and from the spec's
+   > Scope and the branch review's findings when the delivery has them. Where the repository's
+   > PR template has an equivalent section, fill that one instead of adding a second, and keep
+   > the section current whenever `pr-edit` rewrites the body. When the section lists a change,
+   > a title in a typed commit convention does not use a type asserting no behavior change,
+   > such as `refactor` or `style`.
+
+2. In `skills/forge/SKILL.md` `## Guardrails`, after "Do not commit with red guardrails.", add
+   the paragraph:
+
+   > A commit containing an observable behavior change — output, exit code, accepted input,
+   > network behavior, a default, or an invocation's contract, as `$deliver`'s `Behavior
+   > changes` section lists them — is not typed `refactor`, `style`, or any other type the
+   > repository's commit convention defines as excluding behavior change; it takes the
+   > convention's type for that change, such as `fix` or `feat`. The repository's own type
+   > definitions govern, and a repository with no typed convention is unaffected.
+
+3. In `skills/forge/implementer-prompt.md`, under step 5 "Commit to [BRANCH_NAME]", add at the
+   list's indentation: "A commit that changes observable behavior — output, exit code, accepted
+   input, network behavior, a default, or an invocation's contract — is not typed `refactor`,
+   `style`, or another type the repository's convention defines as excluding behavior change."
+4. Set `.claude-plugin/plugin.json` `version` to `7.27.0`.
+5. Run `just verify`; expect exit 0. Commit as `feat(deliver): label observable behavior
+   changes` (it changes the skills' contract, so it is not typed `refactor` or `docs`).
+
+Rollback: revert the commit; nothing persists outside the four files.
