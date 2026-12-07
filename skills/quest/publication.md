@@ -81,15 +81,15 @@ slot into `WORK:REVIEW` and through this step's named write moment into the PR b
 which is where `$trial-loop`'s own report obligation sends it.
 
 A `light-spec` or `full-spec` run also carries one report-only design-size line, so the
-built change's size can be read against its design on every PR (#542). Measure it at the
-delivered head with [forge's overrun-checkpoint](../forge/SKILL.md) `git diff --numstat`
-from `git merge-base HEAD origin/<BASE_BRANCH>`: added plus deleted lines, a binary entry
-counting 0. `<d>` sums the paths that measurement excludes — `docs/adr/`,
-`docs/workflow/specs/` and `docs/workflow/plans/` — so ADR index rows and edits to existing
-records count, and `<d>` can differ from `$spellcraft`'s `wc -l` design size. `<p>` sums the
-files of the [production diff](SKILL.md#1-scope-the-issue); that definition's all-files
-fallback governs only the file limit, so `<p>` is 0 when no production file changed. `<N>` is
-the `design denominator:` recorded in `WORK:SCOPE`. Write, on one line:
+built change's size can be read against its design on every PR (#542). Count lines at the
+delivered head exactly as [forge's](../forge/SKILL.md) **Overrun checkpoint** paragraph
+measures the built branch. `<d>` sums the design-record paths that measurement excludes, so
+ADR index rows and edits to existing records count, and `<d>` can differ from `$spellcraft`'s
+`wc -l` design size. `<p>` sums the files of the
+[production diff](SKILL.md#1-scope-the-issue); that definition's all-files fallback governs
+only the file limit, so `<p>` is 0 when no production file changed. `<N>` is the number alone
+— 100, 250 or 1000 — from the `design denominator:` recorded in `WORK:SCOPE`. Write, on one
+line:
 
 ```text
 design size: <d> design lines / <p> production diff lines = <r>x (<lane>, denominator <N>, <base-sha>..<head-sha>)
