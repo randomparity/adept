@@ -323,7 +323,7 @@ annotation_field() { # block-text field-name
 		| first // [] | (first // "")'
 }
 
-# Closing-PR tie-break: a standalone closing keyword anchored on both sides,
+# Bound-PR tie-break: a standalone closing keyword anchored on both sides,
 # or a whole-line `Refs #N` trailer (ADR 0101's binding for a narrowed
 # delivery); one match wins, zero or several stay unknown. A Refs-bound PR
 # and a later closing PR for the same issue are therefore ambiguous. The Refs
