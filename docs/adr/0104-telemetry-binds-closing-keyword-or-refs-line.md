@@ -4,6 +4,10 @@
 
 Accepted (2026-12-07)
 
+> **Amended by [0105](0105-telemetry-bounds-pr-candidates-at-one-page.md)** (2026-12-07): the
+candidate list is the first 100 merged pull requests, not gh's default 30, and a list that
+reaches 100 reports `unknown(candidates-truncated)` instead of applying the binding rule.
+
 ## Context
 
 ADR 0101's Consequences say `$bards-tale` telemetry attributes pull requests by closing keyword
