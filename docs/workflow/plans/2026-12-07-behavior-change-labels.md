@@ -15,7 +15,8 @@ version bump.
 
 ## Global Constraints
 
-- Plugin version: `.claude-plugin/plugin.json` `version` set to exactly `7.27.0`.
+- Plugin version: `.claude-plugin/plugin.json` `version` set to exactly `7.30.0`
+  (orchestrator reassignment; `7.27.0` was consumed when the base moved).
 - Edit only `skills/deliver/SKILL.md`, `skills/forge/SKILL.md`,
   `skills/forge/implementer-prompt.md` and `.claude-plugin/plugin.json` (campaign file scope).
 - Plain factual wording; none of "critical", "crucial", "essential", "significant",
@@ -41,7 +42,7 @@ Verification:
   asserting on it.
 - Contract: forge commit-type rule with repository-convention precedence, mirrored in the
   implementer prompt. Mode: task-test-not-applicable — same reason.
-- Contract: plugin version `7.27.0`. Mode: focused-test — `BASE_SHA=$(git merge-base HEAD
+- Contract: plugin version `7.30.0`. Mode: focused-test — `BASE_SHA=$(git merge-base HEAD
   origin/main) just version-check`: non-zero before the bump (tree differs, version unchanged),
   exit 0 after it.
 
@@ -75,7 +76,7 @@ Steps:
    `style`, or another type the repository's convention defines as excluding behavior change;
    it takes the convention's type for that change. The repository's own type definitions
    govern, and a repository with no typed convention is unaffected."
-4. Set `.claude-plugin/plugin.json` `version` to `7.27.0`.
+4. Set `.claude-plugin/plugin.json` `version` to `7.30.0`.
 5. Run `just verify`; expect exit 0. Commit as `feat(deliver): label observable behavior
    changes` (it changes the skills' contract, so it is not typed `refactor` or `docs`).
 
