@@ -17,8 +17,9 @@ into one append at drain, or (b) have `$attunement` recommend generating or gati
 ## Decision
 
 Take approach (a). Under `not coupled`, the orchestrator records each `index row pending`
-report in the existing manifest notes when it reconciles the worker, and publishes nothing
-until the queue drains (every row `closed`, `merged` or `blocked`). At drain it appends the
+report in the row's manifest Outcomes log entry when it reconciles the worker, treating those
+entries as a cache of what merged queue PRs' added ADR files already show, and publishes
+nothing until the queue drains (every row `closed`, `merged` or `blocked`). At drain it appends the
 pending rows of merged rows in one commit on one separate branch and opens one pull request;
 with no such row it opens nothing. The branch is named for the campaign identity and a drain
 number one greater than the publication branches already in the manifest notes, and the name
