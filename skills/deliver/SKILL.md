@@ -97,8 +97,9 @@ heading and the trailer. List one bullet per observable behavior change — a ch
 exit code, accepted input, network behavior, a default, or an invocation's contract — or write
 the single line `none`. Draw it from the diff, and from the spec's Scope and the branch review's
 findings when the delivery has them. Keep the section current with the diff: when a later push
-adds an observable behavior change, or `pr-edit` rewrites the body, update it in place and leave
-the rest of the existing body, including any appended `## Review exit payloads`, unchanged.
+adds an observable behavior change, update the section in place without altering the rest of the
+body, including any appended `## Review exit payloads`; any `pr-edit` body rewrite keeps the
+section present and current.
 
 Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
