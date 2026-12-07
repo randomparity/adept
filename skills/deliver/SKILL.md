@@ -90,7 +90,18 @@ inspect it before a separately claim-verified metadata repair; the body helper c
 establish the missing binding. Verify before other issue metadata writes. Its body describes only
 what is in the diff, in plain factual language. Avoid inflated words such as
 "critical", "crucial", "essential", "significant",
-"comprehensive", "robust", or "elegant". Omit the trailer for standalone use with no
+"comprehensive", "robust", or "elegant".
+
+Every PR body carries a `## Behavior changes` section, placed above any `Narrowed from issue`
+heading and the trailer. List one bullet per observable behavior change — a change to output,
+exit code, accepted input, network behavior, a default, or an invocation's contract — or write
+the single line `none`. Draw it from the diff, and from the spec's Scope and the branch review's
+findings when the delivery has them. Keep the section current with the diff: when a later push
+adds an observable behavior change, update the section in place without altering the rest of the
+body, including any appended `## Review exit payloads`; any `pr-edit` body rewrite keeps the
+section present and current.
+
+Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
 Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
 

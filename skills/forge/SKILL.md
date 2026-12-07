@@ -1004,6 +1004,13 @@ with the issue reference. Filing does not turn a red guardrail into a green one.
 That is stricter than a flake inside a task's own suite, and deliberately: a red
 guardrail blocks the commit, where a flaked task test does not.
 
+A commit containing an observable behavior change — output, exit code, accepted input,
+network behavior, a default, or an invocation's contract, as `$deliver`'s `Behavior
+changes` section lists them — is not typed `refactor`, `style`, or any other type the
+repository's commit convention defines as excluding behavior change; it takes the
+convention's type for that change, such as `fix` or `feat`. The repository's own type
+definitions govern, and a repository with no typed convention is unaffected.
+
 ## Context checkpoint
 
 The **durable artifacts** of this phase are the committed implementation, selected verification
