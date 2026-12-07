@@ -788,10 +788,11 @@ The end of run does not by itself hand you the branch. The worker never removes 
   the row becomes publishable when its PR merges. Those entries are a cache, not the only
   record: at drain and before the `Status: complete` check, also treat as publishable any
   merged queue row whose PR added an ADR file that has no row in the index on `BASE_BRANCH`,
-  so a report lost before its entry was written still publishes. When the queue drains
-  (step 8) with at least one publishable row, append a dated Outcomes log entry naming a
-  publication branch built from the campaign identity and a drain number one greater than the
-  publication branches already logged there, then append every publishable row in one
+  so a report lost before its entry was written still publishes. While a logged publication PR
+  is open, a drain adds its missing rows to that PR and cuts no branch. Otherwise, when the
+  queue drains (step 8) with at least one publishable row, append a dated Outcomes log entry
+  naming a publication branch built from the campaign identity and a drain number one greater
+  than the publication branches already logged there, then append every publishable row in one
   commit on that branch and open one pull request whose body names the campaign identity and
   says a resume after its merge completes the campaign; with none, open nothing. Your merge
   authority covers issue-backed PRs only, so do not merge it: name it in the final report for
