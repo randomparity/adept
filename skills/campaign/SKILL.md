@@ -782,9 +782,8 @@ The end of run does not by itself hand you the branch. The worker never removes 
 **ADR index handling** (three states: `coupled` | `not coupled` | `no index`):
 - **`no index`**: skip row handling entirely
 - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
-  `index row pending`. This is approach (a) of issue #544 (ADR 0102): publish once per
-  drain, not per planned group or per row, and do not ask the repository to generate or gate
-  its index. Record each `index row pending` report in the row's Outcomes log entry when you
+  `index row pending`. Publish once per drain, not per planned group or per row, rather than
+  asking the repository to generate or gate its index (adept ADR 0102). Record each `index row pending` report in the row's Outcomes log entry when you
   reconcile the worker; the row becomes publishable when its PR merges. Those entries are a
   cache, not the only record: at drain and before the `Status: complete` check, also treat as
   publishable any merged queue row whose PR added an ADR file that has no row in the index on
@@ -800,10 +799,10 @@ The end of run does not by itself hand you the branch. The worker never removes 
   first look each recorded branch up with `gh pr list --head <branch> --state all`. Merged:
   clear its rows before anything else. Open: push only the publishable rows it lacks, never a
   second PR. Closed unmerged, or no PR (check `git ls-remote` for a pushed branch to reuse):
-  its rows stay pending for the next drain.
-  A row that merges after the branch is cut stays pending for the next drain. Eligible worker
-  refill never waits for publication. At finalization account for every remaining pending
-  row and name any publication blocker instead of claiming publication complete.
+  its rows stay pending for the next drain. A row that merges after the branch is cut stays
+  pending for the next drain. Eligible worker refill never waits for publication. At
+  finalization account for every remaining pending row and name any publication blocker
+  instead of claiming publication complete.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
 Verify auto-close: `gh issue view <n> --json state` after merge. A `Refs`-bound PR is the
@@ -954,8 +953,8 @@ Ensure manifest row and GitHub state agree before moving on.
 
 Flip manifest to `Status: complete` only when every queue row is `closed` or `merged`, Pending
 occurrence dispositions is empty, no Deferrals row is `pending`, and no ADR index row is
-pending. Campaigns containing
-blocked rows, pending occurrences, or pending deferral rescores stay `active`.
+pending. Campaigns containing blocked rows, pending occurrences, or pending deferral rescores
+stay `active`.
 
 Report final table: issue → outcome (`closed-already-fixed` / `closed-not-planned` /
 `closed-not-planned: occurrence of sweep #N` / `merged-PR#` / `blocked: reason`) → notes.
