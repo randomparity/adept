@@ -65,7 +65,7 @@ handshake=''
 head_sha=''
 issue_html_url=''
 pr_closing_refs=''
-claim_issue_bound=''
+pr_binding=''
 response_file=''
 call_out=''
 call_err=''
@@ -407,24 +407,29 @@ resolve_destination() {
 	# Note the ground is this script's own requirement -- references/merge-gate.md
 	# imposes no closing-reference rule, and claiming it did would be inventing a
 	# contract the reference does not contain.
-	[ -n "$pr_closing_refs" ] ||
-		fail "pull request $repo#$pr declares no closing issue, so the hand-off destination cannot be corroborated; add a 'Closes #$issue' trailer to the pull request body and re-run"
-	matched=no
-	# An if, not `[ ... ] && matched=yes`: under `set -e` a failing && list as the
-	# last command in the loop body exits the shell, so the common case -- a
-	# closing reference that is not this issue -- would abort mid-check.
-	while IFS= read -r number; do
-		case $number in
-		'' | *[!0123456789]*)
-			fault "the pull request reported an unparseable closing-issue number: $number"
-			;;
-		esac
-		if [ "$number" = "$issue" ]; then
-			matched=yes
-		fi
-	done <<<"$pr_closing_refs"
-	[ "$matched" = yes ] ||
-		fail "pull request $repo#$pr closes $(printf '%s' "$pr_closing_refs" | tr '\n' ' ')but the hand-off names issue $issue; one of the two is wrong"
+	# With no closing reference the binding is the Refs trailer or nothing
+	# (pr_issue_binding in review-evidence.jq, ADR 0101).
+	if [ -z "$pr_closing_refs" ]; then
+		[ "$pr_binding" = refs ] ||
+			fail "pull request $repo#$pr declares no closing issue and no whole-line 'Refs #$issue' trailer naming only this issue, so the hand-off destination cannot be corroborated; add a 'Closes #$issue' or 'Refs #$issue' trailer to the pull request body and re-run"
+	else
+		matched=no
+		# An if, not `[ ... ] && matched=yes`: under `set -e` a failing && list as the
+		# last command in the loop body exits the shell, so the common case -- a
+		# closing reference that is not this issue -- would abort mid-check.
+		while IFS= read -r number; do
+			case $number in
+			'' | *[!0123456789]*)
+				fault "the pull request reported an unparseable closing-issue number: $number"
+				;;
+			esac
+			if [ "$number" = "$issue" ]; then
+				matched=yes
+			fi
+		done <<<"$pr_closing_refs"
+		[ "$matched" = yes ] ||
+			fail "pull request $repo#$pr closes $(printf '%s' "$pr_closing_refs" | tr '\n' ' ')but the hand-off names issue $issue; one of the two is wrong"
+	fi
 	bounded_network_call issue-read gh api --hostname github.com "/repos/$repo/issues/$issue" ||
 		rc=$?
 	[ "$rc" -ne 124 ] ||
@@ -467,7 +472,7 @@ resolve_destination() {
 resolve_head() {
 	local number state head_branch head_ref_oid cross pr_out ls_output line_count rc=0
 	bounded_network_call pr-view gh pr view "$pr" --repo "github.com/$repo" \
-		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,author,baseRefName ||
+		--json number,state,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,body,author,baseRefName ||
 		rc=$?
 	[ "$rc" -ne 124 ] ||
 		timed_out "reading pull request $repo#$pr" 'nothing was posted'
@@ -481,8 +486,8 @@ resolve_head() {
 	# pull request body carries no Closes trailer.
 	pr_closing_refs=$(jq -r '.closingIssuesReferences[].number' "$pr_out") ||
 		fault 'the pull request response could not be parsed'
-	claim_issue_bound=$(jq -r --argjson issue "$issue" --arg repo "$repo" \
-		'any(.closingIssuesReferences[]; .number==$issue and (((.repository.owner.login // "")+"/"+(.repository.name // ""))|ascii_downcase)==($repo|ascii_downcase))' \
+	pr_binding=$(jq -r -L "$ROOT/skills/quest-log/assets" --argjson issue "$issue" --arg repo "$repo" \
+		'include "review-evidence"; pr_issue_binding($issue; $repo)' \
 		"$pr_out") || fault 'the claim destination could not be parsed'
 	number=$(jq -r '.number' "$pr_out") ||
 		fault 'the pull request response could not be parsed'
@@ -754,7 +759,10 @@ if [ "$operation" = preflight ]; then
 	printf 'preflight-ok\n'
 	exit 0
 fi
-[ "$claim_issue_bound" = true ] || fail 'claim issue does not match PR repository and closing reference'
+case $pr_binding in
+closes | refs) ;;
+*) fail 'claim issue does not match PR repository and closing reference or Refs trailer' ;;
+esac
 claim_rc=0
 GH_HOST=github.com bash "$ROOT/skills/quest-log/assets/tracker.sh" claim-verify \
 	--profile github --target "$repo" "$claim_issue" --token "$claim_token" >&2 || claim_rc=$?

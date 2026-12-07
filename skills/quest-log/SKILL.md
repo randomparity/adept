@@ -615,7 +615,30 @@ Empty result = **stale-unknown**: do not act on age; surface for a human.
 ## Cross-issue linking
 
 - **PR → issue:** `Closes #N` in the PR body. On a non-default base branch (no auto-close),
-  the merging command closes the issue explicitly.
+  the merging command closes the issue explicitly. A `$quest` PR whose charter narrowed the
+  issue with an unowned entry ends instead with a whole line `Refs #N` and carries no closing
+  keyword, so its merge does not close the issue (`$deliver` chooses;
+  [ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)).
+- **Binding:** a PR binds issue N when its `closingIssuesReferences` names N in the same
+  repository, or when that list is empty and its body's whole-line `Refs #<n>` trailers name
+  exactly N. `pr_issue_binding($issue; $repo)` in `assets/review-evidence.jq` is the one
+  implementation, returning `closes`, `refs` or `none`; the delivery, publication, hand-off and
+  merge helpers all call it. To check a PR by hand:
+
+  ```bash
+  gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences,body |
+    jq -r -L "<plugin root>/skills/quest-log/assets" --argjson issue "$N" --arg repo "$REPO" \
+      'include "review-evidence"; pr_issue_binding($issue; $repo)'
+  ```
+- **After a `Refs`-bound merge** the issue stays open and nothing closes it. Post a
+  `WORK:TRAJECTORY` naming the merged PR and its unowned narrowed entries (or the missing
+  narrowing record), then set `status:needs-human`. The merging skill writes it when a skill
+  merges; after a human merge, the next `$return-to-town` reconciliation or `$resurrection`
+  pass does. Dependents stay blocked until an owner closes or re-scopes the issue; once an owner
+  decides, re-running `$quest N` is the route to the remaining entries. If the issue is closed
+  anyway — a closing keyword reached the base in a commit message — reopen it, post the same
+  `WORK:TRAJECTORY` saying it closed despite the `Refs` binding and naming any dependents the
+  close may already have released, then set `status:needs-human`.
 - **Decomposition:** native GitHub sub-issues, not comment-emulated parent/child links.
   File a new child directly with `gh issue create --parent <N>` (needs `gh` ≥ 2.94.0, which
   added sub-issue/hierarchy support). On older `gh`, or to link a pre-existing issue, use

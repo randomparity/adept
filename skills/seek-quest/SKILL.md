@@ -74,6 +74,8 @@ Input: an optional caller-supplied risk allowlist and/or effort allowlist
      end of string. The optional whitespace matches `$deliver`'s own
      `Closes #<issue-number>` convention, and the trailing boundary keeps
      `#5` from matching a body that says `closes #56`. Also drop it if any
+     open PR's body has a whole line `Refs #N` — `$deliver`'s trailer for a
+     PR that does not close its issue. Also drop it if any
      PR's `headRefName` matches the same anchored branch-suffix rule as
      above.
    - For each surviving candidate, scan its `body` line by line for the

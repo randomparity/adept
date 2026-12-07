@@ -104,9 +104,10 @@ pr)
 		--arg base "$(cat "$state/pr-base")" \
 		--argjson cross "${FAKE_CROSS:-false}" \
 		--argjson closes "${FAKE_CLOSES:-[]}" \
+		--arg body "${FAKE_BODY:-}" \
 		'{number: $number, state: $state, headRefName: $branch,
 		  headRefOid: $oid, baseRefName: $base, isCrossRepository: $cross,
-		  closingIssuesReferences: $closes, author:{login:"author"}}'
+		  closingIssuesReferences: $closes, body: $body, author:{login:"author"}}'
 	;;
 issue)
 	shift
@@ -312,6 +313,7 @@ run_helper() { # [args...] -- sets RUN_STATUS, RUN_OUT, RUN_ERR
 			FAKE_STATE=$STATE FAKE_BRANCH=${FAKE_BRANCH:-$BRANCH} \
 			FAKE_CROSS=${FAKE_CROSS:-false} \
 			FAKE_CLOSES="$closes" \
+			FAKE_BODY="${FAKE_BODY:-}" \
 			FAKE_ISSUE_MODE="${FAKE_ISSUE_MODE:-present}" \
 			FAKE_CANONICAL_REPO="${FAKE_CANONICAL_REPO:-}" \
 			"${HELPER_PATH:-$SCRIPT}" ${mode_args[@]+"${mode_args[@]}"} ${refresh_args[@]+"${refresh_args[@]}"} --claim-token "${CLAIM_TOKEN-q308-12345678}" "$@"
@@ -1035,6 +1037,36 @@ case_pr_no_closing_issue() {
 	ok "$label"
 }
 
+case_pr_refs_trailer_binds() {
+	local label='a pull request whose only binding is a Refs trailer for the issue is accepted'
+	new_case
+	FAKE_CLOSES='[]' FAKE_BODY=$'Summary\n\nRefs #'"$ISSUE" run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	expect_status "$label" 0 || return 0
+	case $(cat "$STATE/events" 2>/dev/null || true) in
+	*post*) ;;
+	*)
+		fail_case "$label" 'the helper did not post for a Refs-bound pull request'
+		return 0
+		;;
+	esac
+	ok "$label"
+}
+
+case_pr_refs_other_issue_refused() {
+	local label='a Refs trailer naming another issue does not corroborate the destination'
+	new_case
+	FAKE_CLOSES='[]' FAKE_BODY='Refs #999' run_helper "$REPO" "$ISSUE" "$PR" "$NOTES"
+	expect_status "$label" 1 || return 0
+	expect_stderr "$label" 'Refs #' || return 0
+	case $(cat "$STATE/events" 2>/dev/null || true) in
+	*post*)
+		fail_case "$label" 'the helper posted for a Refs trailer naming another issue'
+		return 0
+		;;
+	esac
+	ok "$label"
+}
+
 case_issue_not_corroborated() {
 	local label='an unreadable destination is a fault and a mismatched one is a finding'
 	new_case
@@ -1508,6 +1540,8 @@ case_missing_sleep
 case_rerun_is_safe
 case_issue_not_closed_by_pr
 case_pr_no_closing_issue
+case_pr_refs_trailer_binds
+case_pr_refs_other_issue_refused
 case_issue_not_corroborated
 case_issue_is_pull_request
 case_stray_git_env_is_cleared

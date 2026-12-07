@@ -27,6 +27,9 @@ actively working the same repo. Read → plan → one confirmation → apply.
    `awaiting-merge`). For each, check reality:
    - **merged PR with `Closes #N`** (`gh pr list --repo <owner/name> --state merged --search
      "N in:body"` — verify the `Closes` link) → plan: close issue, strip `status:` labels.
+   - **merged PR bound by `Refs #N`** (quest-log's `pr_issue_binding` returns `refs`) → plan:
+     apply quest-log's post-merge `Refs` rule (`WORK:TRAJECTORY`, then `status:needs-human`);
+     never close the issue.
    - **open PR** → plan: correct the label to match the PR's actual state.
    - **no PR, no matching branch, and stale** (gate below), with no claim → plan: reset to
      `status:ready`. If `claim-list` showed a claim, age alone is insufficient to clear it;
@@ -66,7 +69,10 @@ actively working the same repo. Read → plan → one confirmation → apply.
    population as possibly truncated at the limit and carry that named warning into the
    reconciliation plan; do not describe the closed sweep as complete.
    keep those still carrying any `status:` value → plan: remove the residual `status:` label
-   (closed-state is authoritative).
+   (closed-state is authoritative). The one exception is an issue whose merged PR is
+   `Refs`-bound (quest-log's `pr_issue_binding` returns `refs`) and which has no complete
+   `WORK:TRAJECTORY` after that merge: plan quest-log's post-merge `Refs` rule for an issue that
+   closed anyway (reopen, trajectory, `status:needs-human`) instead of stripping.
 6. **Plan → confirm → apply.** Present the full reconciliation table (`#issue → action`).
    List any branch before touching it. After one explicit confirmation, apply per issue;
    pass all and only the confirmed cleared-dependency issue numbers to

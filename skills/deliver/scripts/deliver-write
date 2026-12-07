@@ -117,9 +117,16 @@ pr-edit)
 	body=$2
 	case $pr in '' | *[!0123456789]* | 0*) fail 'invalid PR' ;; esac
 	rc=0
-	info=$(run_gh 30 pr view "$pr" --repo "github.com/$repo" --json number,headRefName,isCrossRepository,closingIssuesReferences) || rc=$?
+	evidence="$ROOT/skills/quest-log/assets/review-evidence.jq"
+	[ -f "$evidence" ] && [ -r "$evidence" ] || fail 'review evidence module unreadable; reinstall the plugin'
+	info=$(run_gh 30 pr view "$pr" --repo "github.com/$repo" --json number,headRefName,isCrossRepository,closingIssuesReferences,body) || rc=$?
 	[ "$rc" -eq 0 ] || fail 'cannot establish PR destination'
-	jq -e --argjson pr "$pr" --arg branch "$branch" --argjson issue "$issue" --arg repo "$repo" '.number==$pr and .headRefName==$branch and .isCrossRepository==false and any(.closingIssuesReferences[]; .number==$issue and (((.repository.owner.login // "")+"/"+(.repository.name // ""))|ascii_downcase)==($repo|ascii_downcase))' <<<"$info" >/dev/null || fail 'PR does not match checkout and issue'
+	jq -e -L "$ROOT/skills/quest-log/assets" --argjson pr "$pr" --arg branch "$branch" --argjson issue "$issue" --arg repo "$repo" 'include "review-evidence"; .number==$pr and .headRefName==$branch and .isCrossRepository==false and pr_issue_binding($issue; $repo) != "none"' <<<"$info" >/dev/null || rc=$?
+	case $rc in
+	0) ;;
+	1) fail 'PR does not match checkout and issue' ;;
+	*) fail 'cannot evaluate PR binding' ;;
+	esac
 	verify_claim
 	rc=0
 	run_gh 120 pr edit "$pr" --repo "github.com/$repo" --body-file "$body" || rc=$?

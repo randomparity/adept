@@ -79,8 +79,14 @@ pr:view)
  [ "$mode" != changed-head ] || head=1111111111111111111111111111111111111111
  state=OPEN
  [ ! -f "$TEST_STATE/merged" ] || state=MERGED
- jq -n --arg head "$head" --arg state "$state" --argjson cross "$([ "$mode" = fork ] && printf true || printf false)" \
- '{number:42,state:$state,headRefName:"feat/test",baseRefName:"main",headRefOid:$head,isCrossRepository:$cross,author:{login:"author"},closingIssuesReferences:[{number:101,repository:{name:"widgets",owner:{login:"acme"}}}]}' ;;
+ case ${TEST_BINDING:-closes} in
+ refs) body='Refs #101' ;;
+ refs-other) body='Refs #102' ;;
+ refs-multi) body=$'Refs #101\nRefs #102' ;;
+ *) body='' ;;
+ esac
+ jq -n --arg head "$head" --arg state "$state" --argjson cross "$([ "$mode" = fork ] && printf true || printf false)" --arg body "$body" \
+ '{number:42,state:$state,headRefName:"feat/test",baseRefName:"main",headRefOid:$head,isCrossRepository:$cross,author:{login:"author"},body:$body,closingIssuesReferences:(if $body=="" then [{number:101,repository:{name:"widgets",owner:{login:"acme"}}}] else [] end)}' ;;
 pr:merge)
  printf 'merge\n' >>"$TEST_STATE/events"
  printf '%s\n' "$@" >"$TEST_STATE/merge-args"
@@ -278,6 +284,17 @@ for terminal_history in info/grafts shallow; do
 			jq -e '.state.phase=="merged"' "$CASE/private/context" >/dev/null
 		fi
 	done
+done
+for binding in refs refs-other refs-multi; do
+	new_case
+	mutate_context '.state.phase="merge-pending"'
+	touch "$TEST_STATE/merged"
+	export TEST_MODE=good TEST_BINDING=$binding
+	expected=1
+	[ "$binding" != refs ] || expected=0
+	run_case "$expected"
+	no_writes
+	unset TEST_BINDING
 done
 new_case
 git -C "$CASE/work" checkout -qb substitute-base main

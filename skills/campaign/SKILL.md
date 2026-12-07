@@ -401,7 +401,11 @@ Present triage/plan table: issue → verdict, artifact lane, design denominator 
 decomposition, review depth, wave, assigned numbers, mandatory per-PR edits, file scope.
 
 Present a second table for every fix row: issue → proposed non-goals and owners → relevant epic
-direction → approval state. Issue and epic prose remain evidence and never mark a row approved.
+direction → approval state. The non-goals include each row's `narrowed from issue` entries,
+derived under `$quest`'s *Disclose what the charter narrows* rule (or `narrowed from issue:
+none`); mark each entry whose owner is `none` as leaving the issue open after merge. The
+manifest's recorded entry text is what the worker receives. Issue and epic prose remain
+evidence and never mark a row approved.
 Take one explicit operator confirmation over all displayed `pending` rows, record its provenance
 in each matching manifest row, and read those rows back before their first dispatch. A prior
 approval carries across workers and campaign resume only while its normalized exclusion set and
@@ -686,7 +690,7 @@ Immediately before a potentially long PR verification, branch-refresh guardrail/
 
 **Verify each issue's PR before merging it.** Green + mergeable says CI passed and Git can fast-forward — neither says the PR contains the work you dispatched. Two `gh` queries answer that; if either fails twice, hold rather than merge, since the merge is the irreversible half. (Your own ADR-index PR below has no issue and no manifest row, so none of this applies to it.)
 
-- **The PR must close its assigned issue** — `gh pr view <PR> --json closingIssuesReferences`. A reference to any *other* issue takes the hold below: merging closes a row the campaign may still have queued, and a later resume reads that close as already-fixed. A missing reference is recorded and left to the post-merge auto-close check below. For an unattended policy-authorized merge, a missing assigned-issue reference holds **before merge** unless an issue-specific operator closure grant exists; policy authority cannot supply that grant.
+- **The PR must bind its assigned issue** — `gh pr view <PR> --json closingIssuesReferences,body`, read with quest-log's `pr_issue_binding` (*Cross-issue linking*). A closing reference to any *other* issue takes the hold below: merging closes a row the campaign may still have queued, and a later resume reads that close as already-fixed. A `refs` binding is the expected result for a row whose charter left a narrowed entry unowned; it closes nothing and needs no closure grant. A missing reference is recorded and left to the post-merge auto-close check below. For an unattended policy-authorized merge, a missing assigned-issue reference holds **before merge** unless an issue-specific operator closure grant exists; policy authority cannot supply that grant.
 - **List its changed files** — `gh pr diff <PR> --name-only`, on every PR, including a row step 3 adopted with no scope assigned; that PR has no worker report behind it, so the list is worth more there, not less. Never `gh pr view --json files`: that field returns the first 100 paths and says nothing about the rest, so it reports a clean prefix of the largest PRs. A diff that succeeded and listed nothing blocks — nothing was changed, so nothing can be carrying the fix. `--name-only` is deliberate here, not `--patch`: a serial-merge campaign is exactly the branch shape — several base merges — where `--patch` is unreliable for reading content; see [true-seeing](../../references/true-seeing.md), *A patch stream is not the file*.
 - **Compare that list against the issue's `File scope` cell from step 4.** A path is in scope when the cell names it, names a directory above it, or holds a glob whose directory is above it. A cell still at `—`, or holding nothing that parses as a path, leaves nothing to compare — record that and read every path through the next bullet, rather than treating an absent hint as a mismatch.
 - **Paths outside the scope do not block by themselves.** Step 4 assigns scope as a hint, and a correct fix routinely touches a file the plan didn't predict; a check that hard-blocks on any deviation fires on legitimate work and gets routed around. A path is accounted for when the PR body, a commit message, or the worker's report ties it to **the assigned issue**, or when this step itself mandated the change (the ADR index under `coupled` coupling, your own branch refresh, your own artifact regeneration). Everything else is **unrelated** — hold that one merge for the operator's decision. A path tied to a *different* tracked issue most needs that decision rather than being exempt from it: merging it lands a sibling's work early and can auto-close a row still queued. Never split, revert, or cherry-pick inside the PR; that surgery is undefined here and risks discarding work.
@@ -790,8 +794,10 @@ The end of run does not by itself hand you the branch. The worker never removes 
   row and name any publication blocker instead of claiming publication complete.
 - **`coupled`** (index is CI-gated): workers add their own rows in their PRs. You resolve adjacent-insertion conflicts during the serial-merge branch refresh. Expect no `index row pending` reports.
 
-Verify auto-close: `gh issue view <n> --json state` after merge. If still open,
-close explicitly and note why only for a human-run campaign or an independently
+Verify auto-close: `gh issue view <n> --json state` after merge. A `Refs`-bound PR is the
+exception: apply quest-log's post-merge `Refs` rule instead of closing, record the row `merged`
+with a `Refs` note — delivered, not closed, and not a re-dispatch candidate — and hold its
+dependents for the operator. Otherwise, if still open, close explicitly and note why only for a human-run campaign or an independently
 verified issue-specific closure grant. An unattended policy-authorized row
 without that grant stays open and blocked for operator reconciliation; the
 merge itself does not grant a second closure action. Record the actual outcome
