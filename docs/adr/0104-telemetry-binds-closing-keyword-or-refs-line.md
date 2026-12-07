@@ -18,8 +18,9 @@ report, and it had a viable alternative, so it meets ADR 0100's trigger.
 
 ## Decision
 
-For issue N, telemetry takes as candidates the merged pull requests that GitHub's search returns
-for `N in:body`. A candidate binds N when its body carries either:
+For issue N, telemetry takes as candidates the first 30 merged pull requests that GitHub's search
+returns for `N in:body` (`gh pr list`'s default limit; `pr_side_candidates` sets none). A binding
+pull request outside those 30 is not seen. A candidate binds N when its body carries either:
 
 - a closing keyword before `#N` — the stem `clos`, `fix` or `resolv` in any case, not preceded
   by a letter and followed only by the letters `e`, `d` or `s` (`Closes`, `fixed`, `resolve`),
@@ -36,9 +37,10 @@ This rule deliberately differs from quest-log's `pr_issue_binding`
 `closingIssuesReferences` and binds through `Refs` only when that list is empty and the body's
 whole-line `Refs` trailers are exactly {N}. Telemetry matches the body text and accepts a
 `Refs #N` line beside other references, so the two can disagree on a body carrying several
-references. ADR 0101's decision 3, which makes `pr_issue_binding` the
-only binding implementation for the delivery and merge helpers, is unchanged; this record
-governs only the telemetry miner.
+references. They can also disagree on a closing keyword alone, because the text pattern accepts
+forms GitHub does not parse as closing keywords, such as `closeds`. ADR 0101's decision 3, which makes
+`pr_issue_binding` the only binding implementation for the delivery and merge helpers, is
+unchanged; this record governs only the telemetry miner.
 
 ## Consequences
 
