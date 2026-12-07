@@ -21,10 +21,9 @@ code, accepted input, network behavior, a default, or an invocation's contract.
    `none`. Its sources are the diff, plus the spec's Scope and the branch review's findings when
    the delivery has them. It sits above `Narrowed from issue` and the trailer, so the trailer
    stays the last line `$deliver` writes and `$quest`'s later `## Review exit payloads` append
-   (ADR 0028) still follows it. The existing rule keeping closing keywords out of the body
-   (ADR 0101) covers the section's text. Where the repository's PR template already has an
-   equivalent section, that section is filled instead of adding a second one. A `pr-edit` that
-   rewrites the body keeps the section current with the diff.
+   (ADR 0028) still follows it. On a `$quest` delivery the existing rule keeping closing
+   keywords out of the body (ADR 0101) covers the section's text. A `pr-edit` that rewrites the
+   body keeps the section current with the diff.
 2. Same paragraph, PR title: a title in a typed commit convention does not use a type asserting
    no behavior change when the section lists one.
 3. `skills/forge/SKILL.md` Guardrails: a commit containing an observable behavior change is not
@@ -58,8 +57,8 @@ not every observable change).
 
 ## Success
 
-- A `$deliver` PR body contains exactly one `## Behavior changes` section (or the template's
-  equivalent), above any `Narrowed from issue` heading and the trailer.
+- A `$deliver` PR body contains exactly one `## Behavior changes` section, above any
+  `Narrowed from issue` heading and the trailer.
 - `$forge` and its implementer prompt both state the commit-type rule with the repository
   convention precedence.
 

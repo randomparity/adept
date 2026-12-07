@@ -25,8 +25,8 @@ version bump.
 ## Task 1: Deliver section, title rule; forge commit-type rule
 
 Files: modify `skills/deliver/SKILL.md` (step 2, the paragraph ending "Avoid inflated words
-such as ..."), `skills/forge/SKILL.md` (`## Guardrails`, after "Do not commit with red
-guardrails."), `skills/forge/implementer-prompt.md` (step 5 "Commit to [BRANCH_NAME]"),
+such as ..."), `skills/forge/SKILL.md` (`## Guardrails`, end of section),
+`skills/forge/implementer-prompt.md` (step 5 "Commit to [BRANCH_NAME]"),
 `.claude-plugin/plugin.json`.
 
 Interfaces: consumes nothing; later readers rely on the heading text `## Behavior changes`, the
@@ -36,13 +36,14 @@ network behavior, a default, an invocation's contract).
 Verification:
 
 - Contract: deliver PR-body section, its placement above `Narrowed from issue` and the trailer,
-  template precedence, keep-current on `pr-edit`, and the title rule. Mode:
+  keep-current on `pr-edit`, and the title rule. Mode:
   task-test-not-applicable — instruction prose with no executable consumer; rule 4 forbids
   asserting on it.
 - Contract: forge commit-type rule with repository-convention precedence, mirrored in the
   implementer prompt. Mode: task-test-not-applicable — same reason.
-- Contract: plugin version `7.27.0`. Mode: focused-test — `just version-check`; red before the
-  bump only against a base ref, so green locally is the observation: expect exit 0.
+- Contract: plugin version `7.27.0`. Mode: focused-test — `BASE_SHA=$(git merge-base HEAD
+  origin/main) just version-check`: non-zero before the bump (tree differs, version unchanged),
+  exit 0 after it.
 
 Steps:
 
@@ -53,14 +54,15 @@ Steps:
    > issue` heading and the trailer. List one bullet per observable behavior change — a change
    > to output, exit code, accepted input, network behavior, a default, or an invocation's
    > contract — or write the single line `none`. Draw it from the diff, and from the spec's
-   > Scope and the branch review's findings when the delivery has them. Where the repository's
-   > PR template has an equivalent section, fill that one instead of adding a second, and keep
-   > the section current whenever `pr-edit` rewrites the body. When the section lists a change,
+   > Scope and the branch review's findings when the delivery has them. Keep the section
+   > current whenever `pr-edit` rewrites the body. When the section lists a change,
    > a title in a typed commit convention does not use a type asserting no behavior change,
    > such as `refactor` or `style`.
 
-2. In `skills/forge/SKILL.md` `## Guardrails`, after "Do not commit with red guardrails.", add
-   the paragraph:
+2. In `skills/forge/SKILL.md` `## Guardrails`, after the flaky-test paragraph ending "a red
+   guardrail blocks the commit, where a flaked task test does not." and before
+   `## Context checkpoint` (so that paragraph's "The rule above" still means the red-guardrail
+   rule), add the paragraph:
 
    > A commit containing an observable behavior change — output, exit code, accepted input,
    > network behavior, a default, or an invocation's contract, as `$deliver`'s `Behavior
@@ -72,7 +74,9 @@ Steps:
 3. In `skills/forge/implementer-prompt.md`, under step 5 "Commit to [BRANCH_NAME]", add at the
    list's indentation: "A commit that changes observable behavior — output, exit code, accepted
    input, network behavior, a default, or an invocation's contract — is not typed `refactor`,
-   `style`, or another type the repository's convention defines as excluding behavior change."
+   `style`, or another type the repository's convention defines as excluding behavior change;
+   it takes the convention's type for that change. The repository's own type definitions
+   govern, and a repository with no typed convention is unaffected."
 4. Set `.claude-plugin/plugin.json` `version` to `7.27.0`.
 5. Run `just verify`; expect exit 0. Commit as `feat(deliver): label observable behavior
    changes` (it changes the skills' contract, so it is not typed `refactor` or `docs`).
