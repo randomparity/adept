@@ -21,7 +21,7 @@ amending [ADR 0104](../../adr/0104-telemetry-binds-closing-keyword-or-refs-line.
    the candidate bound, replacing the ADR 0101 citation.
 4. In the test suite, the fake `gh pr list` serves the first `--limit` entries, defaulting to 30.
 5. ADR 0105 is new, and ADR 0104 gains an `Amended by [0105]` banner under `## Status`.
-6. After #572 merges, the bound-PR sentence in `skills/bards-tale/SKILL.md` gains one clause
+6. With #572 merged in from main, the bound-PR sentence in `skills/bards-tale/SKILL.md` gains one clause
    naming `unknown(candidates-truncated)`.
 7. `.claude-plugin/plugin.json` is set to `7.32.6`.
 
@@ -45,7 +45,7 @@ Binding rule and resolver name unchanged; no ownership transition.
   resolves to that PR.
 - A list of exactly 100 candidates reports `unknown(candidates-truncated)` for `pr` and for the
   PR-side metrics, and makes no `gh pr view` call.
-- Lists of fewer than 100 candidates keep today's results.
+- Lists of at most 30 candidates keep today's results.
 
 ## Validation
 

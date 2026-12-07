@@ -29,6 +29,9 @@ applied. Below 100, ADR 0104's binding rule applies unchanged to the whole list.
 - The read is still one search request, so the 30-second `BOUND_ONE_REQUEST` still applies.
 - A new `unknown(...)` reason appears in the persisted report. It sits inside ADR 0030's
   existing tri-state, so the schema version does not change.
+- Because the schema version is unchanged, the first movement comparison against a sidecar
+  written before this rule still runs. Its PR-side medians mix the old and new candidate rules,
+  and that one comparison is accepted as noisy.
 
 ## Considered & rejected
 
