@@ -323,12 +323,15 @@ annotation_field() { # block-text field-name
 		| first // [] | (first // "")'
 }
 
-# Closing-PR tie-break, verbatim from the resolver spec: standalone closing
-# keyword anchored on both sides; one match wins, zero or several stay unknown.
+# Closing-PR tie-break: a standalone closing keyword anchored on both sides,
+# or a whole-line `Refs #N` trailer (ADR 0101's binding for a narrowed
+# delivery); one match wins, zero or several stay unknown.
 resolve_closing_pr() { # candidates-file issue-number
 	jq -r --argjson n "$2" '
-		[.[] | select((.body // "") |
-			test("(?i)(?<![a-z])(clos|fix|resolv)[eds]*:? +#" + ($n | tostring) + "(?![0-9])"))]
+		($n | tostring) as $num
+		| [.[] | select((.body // "") |
+			test("(?i)(?<![a-z])(clos|fix|resolv)[eds]*:? +#" + $num + "(?![0-9])")
+			or test("(?m)^Refs #" + $num + "\r?$"))]
 		| if length == 1 then (first.number | tostring)
 		elif length == 0 then "unknown(no-closer)"
 		else "unknown(ambiguous)" end' "$1"

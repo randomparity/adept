@@ -564,7 +564,11 @@ cat >"$SCRATCH/fake/search.json" <<'JSON'
  {"number":301,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
   "closedAt":"2026-07-01T14:00:00Z","labels":[]},
  {"number":302,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
-  "closedAt":"2026-07-02T20:00:00Z","labels":[]}
+  "closedAt":"2026-07-02T20:00:00Z","labels":[]},
+ {"number":303,"state":"open","createdAt":"2026-07-01T06:00:00Z",
+  "closedAt":null,"labels":[]},
+ {"number":304,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
+  "closedAt":"2026-07-01T14:00:00Z","labels":[]}
 ]
 JSON
 # 301: never in progress; two closing PRs -> ambiguous.
@@ -574,6 +578,30 @@ cat >"$SCRATCH/fake/prlist-301.json" <<'JSON'
 [
  {"number":401,"body":"Fixes #301"},
  {"number":402,"body":"Resolves #301"}
+]
+JSON
+# 303: the only binding PR ends with a whole-line Refs trailer (CRLF body);
+# a mid-line Refs and a longer issue number bind nothing. 304: one closing
+# PR and one Refs-bound PR are two candidates -> ambiguous.
+for n in 303 304; do
+	printf '%s\n' '[]' >"$SCRATCH/fake/tl-$n.json"
+	printf '%s\n' '{"comments":[]}' >"$SCRATCH/fake/issue-$n.json"
+done
+cat >"$SCRATCH/fake/prlist-303.json" <<'JSON'
+[
+ {"number":403,"body":"Follow-up to Refs #303 in a sentence"},
+ {"number":404,"body":"Narrowed delivery.\r\n\r\nRefs #303\r\n"},
+ {"number":405,"body":"Refs #3030"}
+]
+JSON
+jq -n '{comments:[],additions:20,deletions:5,changedFiles:2,
+	createdAt:"2026-07-01T10:00:00Z",mergedAt:"2026-07-01T11:00:00Z",
+	commits:[{committedDate:"2026-07-01T09:30:00Z"}],
+	statusCheckRollup:[]}' >"$SCRATCH/fake/pr-404.json"
+cat >"$SCRATCH/fake/prlist-304.json" <<'JSON'
+[
+ {"number":406,"body":"Closes #304"},
+ {"number":407,"body":"Narrowed delivery.\n\nRefs #304"}
 ]
 JSON
 # 302: timeline ok, but the pr-list read fails (missing prlist file).
@@ -596,6 +624,11 @@ assert_doc 'ambiguous closers stay unknown, never guessed' \
 	and .loc_actual == "unknown(ambiguous)"
 	and .pr_lifespan_hours == "unknown(ambiguous)"
 	and .ci_wall_hours == "unknown(ambiguous)"'
+assert_doc 'a whole-line Refs trailer binds the PR like a closing keyword' \
+	'([.metrics.issues[] | select(.number == 303)][0]) |
+	.pr == 404 and .loc_actual == 25'
+assert_doc 'a closing PR and a Refs-bound PR stay ambiguous' \
+	'([.metrics.issues[] | select(.number == 304)][0].pr) == "unknown(ambiguous)"'
 assert_doc 'never-instrumented issue reports queue-metric data gaps' \
 	'([.metrics.issues[] | select(.number == 301)][0]) |
 	.triage_latency_hours == "unknown(never-ready)"
