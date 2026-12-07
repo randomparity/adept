@@ -116,7 +116,8 @@ A change's **production diff** is its edits to files whose content ships as the 
 issue changes -- source code, and instruction files an agent follows, such as a skill's
 `SKILL.md` or a reference it consults -- excluding the companions the repository's own rules
 require alongside that change: tests, functional-test scripts, generated artifacts, mandated
-documentation, and version bumps. The file limit above counts only the production diff's files.
+documentation, and version bumps. The file limit above counts only the production diff's files;
+a change with no production file, such as a test-only or CI-only fix, counts all of its files.
 
 Only the first two use the no-spec lane, and a governed small change only after you
 record the decision's reference, kind, authoritative accepted status, and the
