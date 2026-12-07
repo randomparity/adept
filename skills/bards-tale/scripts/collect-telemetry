@@ -288,10 +288,15 @@ issue_side_comments() { # number destination
 
 # --- PR-side reads --------------------------------------------------------------
 
+# One search page: gh serves up to 100 results from a single search request
+# and pages above that, so 100 keeps this read under BOUND_ONE_REQUEST. A list
+# that reaches the bound may be cut short (ADR 0105).
+PR_CANDIDATE_LIMIT=100
+
 pr_side_candidates() { # number destination
 	bounded_read "$BOUND_ONE_REQUEST" "$2" \
 		gh pr list --repo "$repo" --search "$1 in:body" --state merged \
-		--json number,body
+		--json number,body --limit "$PR_CANDIDATE_LIMIT"
 }
 
 pr_side_view() { # pr-number destination
@@ -323,9 +328,10 @@ annotation_field() { # block-text field-name
 		| first // [] | (first // "")'
 }
 
-# Bound-PR tie-break: a standalone closing keyword anchored on both sides,
-# or a whole-line `Refs #N` trailer (ADR 0101's binding for a narrowed
-# delivery); one match wins, zero or several stay unknown. A Refs-bound PR
+# Bound-PR tie-break (ADR 0104): a standalone closing keyword anchored on both
+# sides, or a whole-line `Refs #N` trailer; one match wins, zero or several stay
+# unknown. The caller applies it only to a candidate list below the bound
+# (ADR 0105). A Refs-bound PR
 # and a later closing PR for the same issue are therefore ambiguous. The Refs
 # test is a line match, not quest-log's exactly-{N} `pr_issue_binding`, so the
 # two can disagree on a body carrying several references.
@@ -495,6 +501,9 @@ collect_issue() { # number state created closed risk-band
 		ISSUE_ERRORED=1
 		pr='error'
 		pr_ok=0
+	elif (($(jq length "$cand") >= PR_CANDIDATE_LIMIT)); then
+		pr='unknown(candidates-truncated)'
+		pr_ok=1
 	else
 		pr=$(resolve_closing_pr "$cand" "$n")
 		pr_ok=1

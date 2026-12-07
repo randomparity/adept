@@ -141,13 +141,24 @@ pr)
 	case $1 in
 	list)
 		# gh pr list --search "<N> in:body" --state merged --json number,body
+		# [--limit L]. Serves the first L entries, 30 when --limit is absent,
+		# as real gh does.
 		number=
+		limit=30
+		expect_limit=0
 		for arg in "$@"; do
+			if ((expect_limit)); then
+				limit=$arg
+				expect_limit=0
+				continue
+			fi
 			case $arg in
+			--limit) expect_limit=1 ;;
 			*" in:body") number=${arg%% *} ;;
 			esac
 		done
-		serve "${FAKE_DIR:?}/prlist-$number.json"
+		[[ -e ${FAKE_DIR:?}/prlist-$number.json ]] || exit 1
+		jq --argjson limit "$limit" '.[:$limit]' "$FAKE_DIR/prlist-$number.json"
 		;;
 	view)
 		# gh pr view <P> --repo ... --json ...
@@ -568,6 +579,10 @@ cat >"$SCRATCH/fake/search.json" <<'JSON'
  {"number":303,"state":"open","createdAt":"2026-07-01T06:00:00Z",
   "closedAt":null,"labels":[]},
  {"number":304,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
+  "closedAt":"2026-07-01T14:00:00Z","labels":[]},
+ {"number":305,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
+  "closedAt":"2026-07-01T14:00:00Z","labels":[]},
+ {"number":306,"state":"closed","createdAt":"2026-07-01T06:00:00Z",
   "closedAt":"2026-07-01T14:00:00Z","labels":[]}
 ]
 JSON
@@ -604,6 +619,26 @@ cat >"$SCRATCH/fake/prlist-304.json" <<'JSON'
  {"number":407,"body":"Narrowed delivery.\n\nRefs #304"}
 ]
 JSON
+# 305: 35 candidates that merely mention #305; the only binder is the 35th,
+# past gh's default 30. 306: 100 candidates -- the collector's bound -- with
+# a binder among them; a list at the bound may be cut, so it stays unknown.
+for n in 305 306; do
+	printf '%s\n' '[]' >"$SCRATCH/fake/tl-$n.json"
+	printf '%s\n' '{"comments":[]}' >"$SCRATCH/fake/issue-$n.json"
+done
+jq -n '[range(1; 35) | {number: (3500 + .), body: "Mentions #305 in passing"}]
+	+ [{number: 3535, body: "Closes #305"}]' >"$SCRATCH/fake/prlist-305.json"
+jq -n '{comments:[],additions:7,deletions:3,changedFiles:1,
+	createdAt:"2026-07-01T10:00:00Z",mergedAt:"2026-07-01T11:00:00Z",
+	commits:[{committedDate:"2026-07-01T09:30:00Z"}],
+	statusCheckRollup:[]}' >"$SCRATCH/fake/pr-3535.json"
+jq -n '[{number: 3600, body: "Closes #306"}]
+	+ [range(1; 100) | {number: (3600 + .), body: "Mentions #306 in passing"}]' \
+	>"$SCRATCH/fake/prlist-306.json"
+jq -n '{comments:[],additions:7,deletions:3,changedFiles:1,
+	createdAt:"2026-07-01T10:00:00Z",mergedAt:"2026-07-01T11:00:00Z",
+	commits:[{committedDate:"2026-07-01T09:30:00Z"}],
+	statusCheckRollup:[]}' >"$SCRATCH/fake/pr-3600.json"
 # 302: timeline ok, but the pr-list read fails (missing prlist file).
 cat >"$SCRATCH/fake/tl-302.json" <<'JSON'
 [
@@ -629,6 +664,16 @@ assert_doc 'a whole-line Refs trailer binds the PR like a closing keyword' \
 	.pr == 404 and .loc_actual == 25'
 assert_doc 'a closing PR and a Refs-bound PR stay ambiguous' \
 	'([.metrics.issues[] | select(.number == 304)][0].pr) == "unknown(ambiguous)"'
+assert_doc 'a binder past the 30th candidate is still found' \
+	'([.metrics.issues[] | select(.number == 305)][0]) |
+	.pr == 3535 and .loc_actual == 10'
+assert_doc 'a candidate list at the bound is a data gap, never resolved' \
+	'([.metrics.issues[] | select(.number == 306)][0]) |
+	.pr == "unknown(candidates-truncated)"
+	and .loc_actual == "unknown(candidates-truncated)"
+	and .pr_lifespan_hours == "unknown(candidates-truncated)"'
+assert_count 'a truncated candidate list fetches no PR' \
+	'^gh pr view 3600 ' "$CALL_LOG" 0
 assert_doc 'never-instrumented issue reports queue-metric data gaps' \
 	'([.metrics.issues[] | select(.number == 301)][0]) |
 	.triage_latency_hours == "unknown(never-ready)"
