@@ -43,14 +43,15 @@ Steps:
      drain, not per planned group or per row, and do not ask the repository to generate or gate
      its index. Record each `index row pending` report in existing manifest notes when you
      reconcile the worker; the row becomes publishable when its PR merges. When the queue drains
-     (step 8) with at least one publishable row, write a publication branch name built from the
-     campaign identity and the drain number to the manifest, then append every publishable row
-     in one commit on that branch and open one pull request; with none, open nothing. Drive it
-     green and merge it under your campaign merge authority (the issue checks above do not
-     apply), then clear its rows and record the outcome. If you cannot merge it in this run,
-     name the open pull request as the publication blocker. Before any other write on resume,
-     look the recorded branch up with `gh pr list --head <branch> --state all` and reconcile it:
-     add only rows not already on an open branch rather than opening a second pull request.
+     (step 8) with at least one publishable row, write a publication branch name to the
+     manifest, built from the campaign identity and a drain number one greater than the
+     publication branches already recorded there, then append every publishable row in one
+     commit on that branch and open one pull request; with none, open nothing. Your merge
+     authority covers issue-backed PRs only, so do not merge it: name it in the final report for
+     the operator, and keep its rows pending until a later run verifies its merge and clears
+     them. Reconcile an interrupted or ambiguous publication before another write; on resume,
+     first look the recorded branch up with `gh pr list --head <branch> --state all`, and add
+     only rows not already on an open publication branch rather than opening a second PR.
      A row that merges after the branch is cut stays pending for the next drain. Eligible worker
      refill never waits for publication. At finalization account for every remaining pending
      row and name any publication blocker instead of claiming publication complete.
