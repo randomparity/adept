@@ -56,7 +56,9 @@ Steps:
    > to output, exit code, accepted input, network behavior, a default, or an invocation's
    > contract — or write the single line `none`. Draw it from the diff, and from the spec's
    > Scope and the branch review's findings when the delivery has them. Keep the section
-   > current whenever `pr-edit` rewrites the body.
+   > current with the diff: when a later push adds an observable behavior change, or
+   > `pr-edit` rewrites the body, update it in place and leave the rest of the existing body,
+   > including any appended `## Review exit payloads`, unchanged.
 
 2. In `skills/forge/SKILL.md` `## Guardrails`, after the flaky-test paragraph ending "a red
    guardrail blocks the commit, where a flaked task test does not." and before
