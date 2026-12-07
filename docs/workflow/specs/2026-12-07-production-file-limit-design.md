@@ -6,17 +6,18 @@ Issue: #541. Scope: q541-e2d567a7. No ADR: no decision here changes a contract w
 
 `$quest` step 1 admits a trivial bugfix only when it touches "one or two files", and
 `$spellcraft`'s skip rule and `$divination`'s complexity `S` repeat that wording. A repository
-whose rules require a sibling test, a functional-test script and a reference update makes a
-ten-line fix touch four files, so it loses the no-spec lane and gets a spec longer than the fix.
+whose rules require a sibling test, a functional-test script and a CLI reference-doc update
+makes a ten-line fix touch four files, so it loses the no-spec lane and gets a spec longer than the fix.
 
 ## Scope
 
 - `skills/quest/SKILL.md` step 1: the trivial-bugfix bullet reads "one or two production files",
   and one paragraph after the classification list defines the **production diff** in a single
   sentence: the changes to files whose content ships as the behavior the issue changes (source
-  code, and instruction files such as a skill's `SKILL.md`), excluding companions the
-  repository's own rules require alongside it (tests, functional-test scripts, generated
-  artifacts, mandated documentation, version bumps). No per-language list. #542 points at it.
+  code, and instruction files an agent follows, such as a skill's `SKILL.md` or a reference it
+  consults), excluding companions the repository's own rules require alongside it (tests,
+  functional-test scripts, generated artifacts, mandated documentation, version bumps). No
+  per-language list. #542 points at it.
 - `skills/spellcraft/SKILL.md` skip rule and `skills/divination/SKILL.md` complexity `S`: say
   "one or two production files" and link to `$quest` step 1 rather than restating the sentence.
 - Every hazard exclusion in the three statements is unchanged.
@@ -31,7 +32,8 @@ ten-line fix touch four files, so it loses the no-spec lane and gets a spec long
    - Hazard exclusions still force design; a SKILL.md edit is not discounted as documentation.
 3. **Accepted failure classes**
    - A borderline file (a doc that is the product) is judged by the sentence's "ships as the
-     behavior" test; no list settles it. Cost is one lane choice, reviewed at step 6.
+     behavior" test; no list settles it. Cost is one lane choice; step 6 re-examines it only
+     when a blocking finding survives the review budget.
 4. **Covered elsewhere**
    - Light-spec lane and denominators: #542. Hazard wording: excluded, owner none.
 
