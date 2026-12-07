@@ -95,9 +95,10 @@ collection that is never parsed as partial output.
   samples. An issue's **bound PR** is the merged PR bound to it by a closing
   keyword or by a whole-line `Refs #N` trailer, when exactly one merged PR
   matches; zero matches leave it `unknown(no-closer)` and several leave it
-  `unknown(ambiguous)`. A `Refs`-bound PR does not close its issue, so a bound
-  PR can sit on an issue that is still open: a bound PR does not imply a closed
-  issue.
+  `unknown(ambiguous)`, while 100 or more candidates — the search's bound, past
+  which a binder may be hidden — leave it `unknown(candidates-truncated)`. A
+  `Refs`-bound PR does not close its issue, so a bound PR can sit on an issue
+  that is still open: a bound PR does not imply a closed issue.
 - **Queue and rework spans** — five label-anchored per-issue fields computed
   from the already-fetched timeline stream in the issue-side group:
   `triage_latency_hours` (filed → first `status:ready`),
