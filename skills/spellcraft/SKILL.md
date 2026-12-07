@@ -11,8 +11,9 @@ with any warranted ADR and one adversarial review over the whole design set.
 
 Skip this entire command only for a trivial bugfix (all acceptance criteria
 clear; no API, schema, auth, permission, concurrency, migration, dependency,
-persistence, or external-service behavior changes; touches one or two files;
-no new public contract), or a caller-revalidated `governed-small-change`.
+persistence, or external-service behavior changes; touches one or two production files, as
+[`$quest` step 1](../quest/SKILL.md#1-scope-the-issue) defines its production diff; no new
+public contract), or a caller-revalidated `governed-small-change`.
 
 If the user supplies an issue number, read it with `gh issue view <issue-number>
 --json title,body,labels,parent` for requirements and acceptance criteria. When it has a native

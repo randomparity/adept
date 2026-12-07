@@ -30,8 +30,9 @@ is read-only; the sole mutation is one bounded public `WORK:DIVINATION` issue co
      cross-cutting.
    - **Change hazards** — call out any of: migrations, auth/permissions, public API/contract,
      concurrency, data loss/irreversibility, external services. "none" is a valid result.
-   - **Complexity** — `S` (one or two files, no contract change), `M`, or `L` (broad or
-     cross-cutting).
+   - **Complexity** — `S` (one or two production files, as
+     [`$quest` step 1](../quest/SKILL.md#1-scope-the-issue) defines its production diff, no
+     contract change), `M`, or `L` (broad or cross-cutting).
    - **Decompose verdict** — "one PR" or "split", and if split, a proposed sub-issue
      breakdown a human can act on.
    Give every field one or more source references using only the quest-log divination evidence
