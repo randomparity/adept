@@ -26,7 +26,8 @@ Changes, by owner:
 - **`skills/deliver/SKILL.md`.** ADR 0101 decision 2: on a `$quest` delivery read the latest
   complete `WORK:SCOPE` whose token equals the claim token, repeat the entries under `Narrowed
   from issue` (item text in code spans), and choose the trailer. A `Refs` body carries no closing
-  keyword; after the create or edit, re-read the PR and require `pr_issue_binding` = `refs`.
+  keyword, and neither does any branch commit message (checked before the PR write); after the
+  create or edit, re-read the PR and require `pr_issue_binding` = `refs`.
 - **`skills/quest-log/assets/review-evidence.jq`.** New `pr_issue_binding($issue; $repo)`
   returning `closes`, `refs` or `none` (ADR 0101 decision 3). A `Refs` trailer is a whole line
   `Refs #<n>` with no leading zero, optionally ending in a carriage return.

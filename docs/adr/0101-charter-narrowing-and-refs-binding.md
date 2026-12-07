@@ -26,8 +26,10 @@ the campaign merge gate bind a pull request to its issue through GitHub's
 2. On a `$quest` delivery, `$deliver` repeats the entries in the PR body and ends with
    `Closes #N` only when the bound charter records `narrowed from issue: none` or every entry
    names an owner other than `none`. Otherwise it ends with a whole-line `Refs #N`, lists the
-   unowned entries as follow-up candidates, keeps every closing keyword out of the body, and
-   confirms after the write that the PR binds as `refs`. A charter without the record gets `Refs`
+   unowned entries as follow-up candidates, keeps every closing keyword out of the body,
+   confirms after the write that the PR binds as `refs`, and stops before the PR write when a branch
+   commit message carries a closing keyword, because merge and rebase merging land those
+   messages on the base. A charter without the record gets `Refs`
    with that reason stated; an unreadable charter stops delivery. A caller whose own skill fixes
    the trailer, such as `$counterspell`, keeps it.
 3. A pull request binds issue N when its `closingIssuesReferences` names N in the same
@@ -38,7 +40,8 @@ the campaign merge gate bind a pull request to its issue through GitHub's
 4. After a `Refs`-bound pull request merges, the issue stays open. A `WORK:TRAJECTORY` naming the
    pull request and the unowned entries (or the missing record) is posted and the issue set to
    `status:needs-human`, by the merging skill when a skill merges, otherwise by the next
-   `$return-to-town` reconciliation or `$resurrection` pass. No workflow closes it.
+   `$return-to-town` reconciliation or `$resurrection` pass. No workflow closes it; an issue that
+   closed anyway is reopened and gets the same record and label (operator decision, 2026-12-07).
 
 ## Consequences
 

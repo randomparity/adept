@@ -109,7 +109,11 @@ backtick fence is longer than any backtick run in the text, and keep every closi
 - Otherwise end with a whole line `Refs #<issue-number>`. List the unowned entries as follow-up
   candidates; when the charter has no narrowing record, say so as the reason the issue stays
   open. After the create or edit, re-read the PR and require quest-log's `pr_issue_binding` to
-  return `refs`.
+  return `refs`. Commit messages close issues too: merge and rebase merging carry every branch
+  commit onto the base, so before writing the PR read `git log --format=%B <BASE_BRANCH>..HEAD` and
+  stop if any message holds a closing keyword before `#N`. The pushed history cannot be
+  rewritten, so the remedy is the operator's: give the unowned entries owners and deliver with
+  `Closes`, or accept that the merge will close the issue and record that in the PR body.
 
 A failed re-read check is a defect to fix before anything else is written.
 

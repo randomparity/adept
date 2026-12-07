@@ -635,7 +635,10 @@ Empty result = **stale-unknown**: do not act on age; surface for a human.
   narrowing record), then set `status:needs-human`. The merging skill writes it when a skill
   merges; after a human merge, the next `$return-to-town` reconciliation or `$resurrection`
   pass does. Dependents stay blocked until an owner closes or re-scopes the issue; once an owner
-  decides, re-running `$quest N` is the route to the remaining entries.
+  decides, re-running `$quest N` is the route to the remaining entries. If the issue is closed
+  anyway — a closing keyword reached the base in a commit message — reopen it, post the same
+  `WORK:TRAJECTORY` saying it closed despite the `Refs` binding and naming any dependents the
+  close may already have released, then set `status:needs-human`.
 - **Decomposition:** native GitHub sub-issues, not comment-emulated parent/child links.
   File a new child directly with `gh issue create --parent <N>` (needs `gh` ≥ 2.94.0, which
   added sub-issue/hierarchy support). On older `gh`, or to link a pre-existing issue, use

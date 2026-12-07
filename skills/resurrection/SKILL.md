@@ -69,7 +69,10 @@ actively working the same repo. Read → plan → one confirmation → apply.
    population as possibly truncated at the limit and carry that named warning into the
    reconciliation plan; do not describe the closed sweep as complete.
    keep those still carrying any `status:` value → plan: remove the residual `status:` label
-   (closed-state is authoritative).
+   (closed-state is authoritative). The one exception is an issue whose merged PR is
+   `Refs`-bound (quest-log's `pr_issue_binding` returns `refs`) and which has no complete
+   `WORK:TRAJECTORY` after that merge: plan quest-log's post-merge `Refs` rule for an issue that
+   closed anyway (reopen, trajectory, `status:needs-human`) instead of stripping.
 6. **Plan → confirm → apply.** Present the full reconciliation table (`#issue → action`).
    List any branch before touching it. After one explicit confirmation, apply per issue;
    pass all and only the confirmed cleared-dependency issue numbers to
