@@ -5,7 +5,7 @@ Architecture: prose edits to three skills, an amendment banner on ADR 0087, a ve
 no code.
 Tech stack: Markdown skills; gates via `just`.
 
-Expected implementation size: 40–60 changed lines (M) — one replaced bullet (~15 lines), four
+Expected implementation size: 45–65 changed lines (M) — one replaced bullet (~17 lines), four
 one-to-three-line edits in campaign, two in attunement, one in spellcraft, a 6-line banner, one
 version line.
 
@@ -39,18 +39,21 @@ Steps:
 
    ```markdown
    - **`not coupled`** (index exists, not CI-gated): workers write only the ADR file and report
-     `index row pending`. This is approach (a) of issue #544 (ADR 0102):
-     publish once per drain, not per planned group or per row, and do not ask the repository to
-     generate or gate its index. Record each merged row's pending index row in existing manifest
-     notes/outcomes when the row merges. When the queue drains (step 8) with at least one
-     pending row, append every pending row in one commit on one separate branch and pull
-     request; with none, open nothing. Record the publication branch/PR and verified outcome in
-     the manifest. Reconcile an interrupted or ambiguous publication before another write, and
-     update an open publication pull request rather than opening a second. Clear pending rows
-     only after verified publication. A row that merges after the publication branch is cut
-     stays pending for the next drain. Eligible worker refill never waits for publication. At
-     finalization account for every remaining pending row and name any publication blocker
-     instead of claiming publication complete.
+     `index row pending`. This is approach (a) of issue #544 (ADR 0102): publish once per
+     drain, not per planned group or per row, and do not ask the repository to generate or gate
+     its index. Record each `index row pending` report in existing manifest notes when you
+     reconcile the worker; the row becomes publishable when its PR merges. When the queue drains
+     (step 8) with at least one publishable row, write a publication branch name built from the
+     campaign identity and the drain number to the manifest, then append every publishable row
+     in one commit on that branch and open one pull request; with none, open nothing. Drive it
+     green and merge it under your campaign merge authority (the issue checks above do not
+     apply), then clear its rows and record the outcome. If you cannot merge it in this run,
+     name the open pull request as the publication blocker. Before any other write on resume,
+     look the recorded branch up with `gh pr list --head <branch> --state all` and reconcile it:
+     add only rows not already on an open branch rather than opening a second pull request.
+     A row that merges after the branch is cut stays pending for the next drain. Eligible worker
+     refill never waits for publication. At finalization account for every remaining pending
+     row and name any publication blocker instead of claiming publication complete.
    ```
 
    Campaign cites no ADR by link elsewhere, so name ADR 0102 in plain text.
@@ -63,11 +66,16 @@ Steps:
    index, run step 6's drain publication first; a pending index row also leaves the manifest
    `active`." In the `Status: complete` sentence add ", and no ADR index row is pending" after
    "no Deferrals row is `pending`".
-5. In `skills/attunement/SKILL.md` step 5, change "`$campaign` step 7 all branch" to
-   "`$campaign` step 6 all branch". In step 7, change "the orchestrator appends rows only after
-   the wave's last PR merges" to "the orchestrator appends rows only once the campaign drains".
-6. In `skills/spellcraft/SKILL.md`, change "the orchestrator's post-wave append never runs" to
-   "the orchestrator's drain-time append never runs".
+5. In `skills/attunement/SKILL.md` step 5, change "`$campaign`\nstep 7 all branch" (wrapped
+   across lines 152–153) to "`$campaign` step 6 all branch". In step 7, change "the
+   orchestrator appends rows only after the wave's last PR merges" (wrapped) to "the
+   orchestrator appends only rows whose PRs have merged" so the following "— the merge that
+   check is blocking" still refers to a merge.
+6. In `skills/spellcraft/SKILL.md`, change "the withheld row keeps the PR red and the
+   orchestrator's post-wave append never runs, because the gate blocks the merge that would
+   trigger it" (wrapped) to "the withheld row keeps the PR red, and the orchestrator's
+   drain-time append, which takes only merged rows, never reaches it because the gate blocks
+   that merge".
 7. In `docs/adr/0087-completion-driven-campaign-refill.md`, after the `Accepted (2026-10-07)`
    line add a blank line and:
 

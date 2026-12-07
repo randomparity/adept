@@ -45,8 +45,10 @@ trigger (#545).
 3. Accepted failure classes —
    - the index lags merged ADRs until drain (bounded: the drained campaign publishes; ADR
      0102 Consequences);
-   - a second publication PR when a blocked row lands after a resume (the only source; bounded
-     to one per drain).
+   - a second publication PR when a blocked row lands after a resume, or when a publication PR
+     closes unmerged (bounded: one per drain);
+   - a publication PR left open when the run cannot merge it (named as the publication
+     blocker; the manifest stays `active` and a resume reconciles it first).
 4. Covered elsewhere — index merge conflicts between parallel ADR PRs: workers never edit the
    index (unchanged attunement step 7 rule); the coupled path: step 6 `coupled` bullet.
 
@@ -55,9 +57,11 @@ trigger (#545).
 1. A campaign whose rows all reach a terminal state in one run opens at most one index-append
    PR, and none when no row reports `index row pending`.
 2. Campaign step 6 names approach (a).
-3. Pending rows stay in the manifest until the publication PR merges; an interrupted
-   publication is reconciled before another write; a late-landing row is pending for the next
-   drain; refill never waits on publication.
+3. Pending rows stay in the manifest until the publication PR merges; the publication branch
+   is named for the campaign and drain and recorded before its push, so a resume finds and
+   reconciles it before another write; the orchestrator merges the PR or names it as the
+   blocker; a late-landing row is pending for the next drain; step 5 refill never waits on
+   publication.
 4. Attunement and spellcraft descriptions of the uncoupled path agree with step 6.
 
 ## Validation
