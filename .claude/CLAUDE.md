@@ -66,8 +66,12 @@ Unit tests support two refinements while iterating:
   `scripts/check-plugin-version-test.sh` alone. Zero matches exits 1 naming the
   patterns; a suite matching several patterns still runs once. Output is quiet by
   default: a `run   <suite>` line on stderr as each suite starts, an `ok   <suite>`
-  line when it passes, and the first failing suite's complete output replayed on
-  stderr before the run stops with that suite's status.
+  line when it passes, and each failing suite's complete output replayed on stderr
+  once the running suites finish; the run exits with the first failing suite's
+  status and starts no suite after a failure.
+- Suites run concurrently, `ADEPT_TEST_JOBS` at a time (default: one per online
+  CPU), so `ok` lines arrive in completion order. `ADEPT_TEST_JOBS=1` is the serial
+  run: suites in order, stopping at the first failure. `--verbose` is always serial.
 - `just test -v|--verbose [<pattern>...]` restores the full streaming output — every
   assertion line — for inspecting a failure or a suspiciously quiet pass (the quiet
   default hides warnings a passing suite printed).

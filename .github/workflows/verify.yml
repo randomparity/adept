@@ -125,7 +125,7 @@ jobs:
       # credential in .git/config, and zizmor reads the environment. See ADR 0036.
       - name: Verify
         env:
-          ADEPT_CI_PARALLEL_TESTS: "1"
+          ADEPT_TEST_JOBS: "2"
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         # The guard asserts the one precondition CI's whole provenance coverage
