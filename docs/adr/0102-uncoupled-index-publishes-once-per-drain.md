@@ -16,22 +16,22 @@ into one append at drain, or (b) have `$attunement` recommend generating or gati
 
 ## Decision
 
-Take approach (a). Under `not coupled`, the orchestrator records each `index row pending`
-report in the row's manifest Outcomes log entry when it reconciles the worker, treating those
-entries as a cache of what merged queue PRs' added ADR files already show, and publishes
-nothing until the queue drains (every row `closed`, `merged` or `blocked`). At drain it appends the
-pending rows of merged rows in one commit on one separate branch and opens one pull request;
-with no such row it opens nothing. The branch is named for the campaign identity and a drain
-number one greater than the publication branches already in the manifest notes, and the name
-is written there before the push. The campaign's merge authority covers issue-backed pull
+Take approach (a). Under `not coupled`, the orchestrator records each `index row pending` report
+in the row's manifest Outcomes log entry when it reconciles the worker, treating those entries
+as a cache of what merged queue PRs' added ADR files already show, and publishes nothing until
+the queue drains (every row `closed`, `merged` or `blocked`). At drain it appends the pending
+rows of merged rows in one commit on one separate branch and opens one pull request; with no
+such row it opens nothing. The branch is named for the campaign identity and a drain number one
+greater than the publication branches already in the manifest, and the name is logged in a dated
+Outcomes log entry before the push. The campaign's merge authority covers issue-backed pull
 requests only, so the orchestrator does not merge this one: it names the open pull request in
 the final report for the operator, and its rows stay pending, with the manifest `active`, until
 a later run verifies the merge and clears them. Any interrupted or ambiguous publication is
-reconciled before another write; a resume looks the recorded branch up
-(`gh pr list --head <branch> --state all`) first, and an open publication pull request gains
-only rows not already on its branch rather than a second pull request. A row that merges after
-the branch is cut stays pending for the next drain. Planned `wN` groups stay approval groups
-only. This amends ADR 0087's uncoupled-index clause; the rest of 0087 stands.
+reconciled before another write; a resume looks the recorded branch up (`gh pr list --head
+<branch> --state all`) first, and an open publication pull request gains only rows not already
+on its branch rather than a second pull request. A row that merges after the branch is cut stays
+pending for the next drain. Planned `wN` groups stay approval groups only. This amends ADR
+0087's uncoupled-index clause; the rest of 0087 stands.
 
 ## Consequences
 
@@ -40,8 +40,8 @@ resume costs one more PR at that resume's drain, and a publication PR closed unm
 replaced at the next drain.
 The index lags every merged ADR until the operator merges the drain's pull request, longer
 than under per-group publication; the manifest's pending rows are the record of that lag, and a
-campaign with ADRs completes only on the resume that verifies that merge. `$attunement` keeps recording the coupling
-verdict without recommending a repository change.
+campaign with ADRs completes only on the resume that verifies that merge. `$attunement` keeps
+recording the coupling verdict without recommending a repository change.
 
 ## Considered & rejected
 
