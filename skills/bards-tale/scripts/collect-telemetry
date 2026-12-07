@@ -475,6 +475,7 @@ blocked_dwell_of() { # tl-file
 collect_issue() { # number state created closed risk-band
 	local n=$1 state=$2 created=$3 closed=$4 risk_band=$5
 	local tl="$work/tl-$n.jsonl" blob="$work/issue-$n.json" cand="$work/prlist-$n.json"
+	local cand_count
 	local cycle inflight=false build review tl_failed
 	local first_ip last_closed in_review awaiting_merge
 	local scope_complete closed_at
@@ -501,12 +502,14 @@ collect_issue() { # number state created closed risk-band
 		ISSUE_ERRORED=1
 		pr='error'
 		pr_ok=0
-	elif (($(jq length "$cand") >= PR_CANDIDATE_LIMIT)); then
-		pr='unknown(candidates-truncated)'
-		pr_ok=1
 	else
-		pr=$(resolve_closing_pr "$cand" "$n")
 		pr_ok=1
+		cand_count=$(jq length "$cand")
+		if ((cand_count >= PR_CANDIDATE_LIMIT)); then
+			pr='unknown(candidates-truncated)'
+		else
+			pr=$(resolve_closing_pr "$cand" "$n")
+		fi
 	fi
 
 	# Cycle time from the timeline; current state governs. A failed fetch is
