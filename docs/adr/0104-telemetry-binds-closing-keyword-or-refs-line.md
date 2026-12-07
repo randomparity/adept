@@ -38,9 +38,9 @@ This rule deliberately differs from quest-log's `pr_issue_binding`
 whole-line `Refs` trailers are exactly {N}. Telemetry matches the body text and accepts a
 `Refs #N` line beside other references, so the two can disagree on a body carrying several
 references. They can also disagree on a closing keyword alone, because the text pattern accepts
-forms GitHub does not parse as closing keywords, such as `closeds`. ADR 0101's decision 3, which makes
-`pr_issue_binding` the only binding implementation for the delivery and merge helpers, is
-unchanged; this record governs only the telemetry miner.
+forms GitHub does not parse as closing keywords, such as `closeds`. ADR 0101's decision 3,
+which makes `pr_issue_binding` the only binding implementation for the delivery and merge
+helpers, is unchanged; this record governs only the telemetry miner.
 
 ## Consequences
 
