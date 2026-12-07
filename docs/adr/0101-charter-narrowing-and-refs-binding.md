@@ -4,6 +4,12 @@
 
 Accepted (2026-12-04)
 
+> **Amended by [0104](0104-telemetry-binds-closing-keyword-or-refs-line.md)**
+(2026-12-07): the `## Consequences` bullet saying `$bards-tale` telemetry attributes pull
+requests by closing keyword only no longer holds; telemetry also binds a whole-line `Refs #N`,
+under the rule that record states. The bullet's last clause, that the issue reads as not closed
+until an owner closes it, still holds. The rest of this record stands as written.
+
 ## Context
 
 Issue #540: a quest's frozen `WORK:SCOPE` charter can restate its issue more narrowly than the
