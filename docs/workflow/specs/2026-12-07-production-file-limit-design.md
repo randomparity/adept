@@ -7,7 +7,8 @@ Issue: #541. Scope: q541-e2d567a7. No ADR: no decision here changes a contract w
 `$quest` step 1 admits a trivial bugfix only when it touches "one or two files", and
 `$spellcraft`'s skip rule and `$divination`'s complexity `S` repeat that wording. A repository
 whose rules require a sibling test, a functional-test script and a CLI reference-doc update
-makes a ten-line fix touch four files, so it loses the no-spec lane and gets a spec longer than the fix.
+makes a ten-line fix touch four files, so it loses the no-spec lane and gets a spec longer than
+the fix.
 
 ## Scope
 
