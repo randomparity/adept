@@ -45,6 +45,40 @@ field() {
 		fail "missing $key: $value"
 	}
 }
+phase_write='echo "$PHASE" >&4; echo "$PHASE" >&5'
+observe green "PHASE=setup; $phase_write" "PHASE=prerequisites; $phase_write" \
+	"PHASE=guardrail; $phase_write" 4>"$SCRATCH/fd4" 5>"$SCRATCH/fd5"
+field classification both-green
+for output in "$SCRATCH/fd4" "$SCRATCH/fd5"; do
+	[[ $(cat "$output") == "$(printf 'setup\nprerequisites\nguardrail')" ]] ||
+		fail 'caller descriptor lost between phases'
+done
+
+timer_fault() {
+	local injection=$1 diagnostic=$2 rc=0
+	printf '%s\n' "$injection" >"$SCRATCH/timer-fault"
+	BASH_ENV="$SCRATCH/timer-fault" "$helper" "$sha" "$parent" 1 green : : : \
+		>"$SCRATCH/result" 2>"$SCRATCH/error" 3>"$SCRATCH/guard.log" || rc=$?
+	[[ $rc == 2 ]] || fail "timer fault returned $rc"
+	grep -Fq "$diagnostic" "$SCRATCH/error" || fail "missing timer diagnostic: $diagnostic"
+	[[ ! -s $SCRATCH/guard.log ]] || fail 'timer fault left unexpected guardrail output'
+	[[ $(git worktree list --porcelain | awk '/^worktree /{n++} END{print n}') == 1 ]] ||
+		fail 'timer fault leaked worktree registration'
+}
+timer_fault 'mkfifo() { return 1; }' 'cannot create deadline FIFO'
+[[ ! -s $SCRATCH/result && -z $(ls -A "$parent") ]] || fail 'FIFO creation failure leaked state'
+timer_fault 'read() {
+	if [[ $# == 3 && $1 == -r && $2 == -t ]]; then return 2; fi
+	builtin read "$@"
+}' 'deadline timer failed'
+[[ ! -s $SCRATCH/result && -z $(ls -A "$parent") ]] || fail 'timer read failure leaked state'
+timer_fault 'unlink() { return 1; }' 'cannot remove deadline FIFO'
+retained=("$parent"/.attunement-baseline.*/deadline)
+[[ ${#retained[@]} == 1 && -p ${retained[0]} ]] || fail 'missing retained FIFO'
+unlink "${retained[0]}"
+rmdir "${retained[0]%/*}"
+[[ -z $(ls -A "$parent") ]] || fail 'unexpected retained timer state'
+
 # Force the old PID cancellation to fail and record any timer that runs to term.
 cat >"$SCRATCH/failed-cancel" <<'STUB'
 kill() {
