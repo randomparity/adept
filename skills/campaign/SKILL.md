@@ -449,8 +449,8 @@ choice unanswered unless the operator explicitly grants it.
 In the existing private manifest notes, record and read back the decision, exact campaign
 identity, repository and base branch, exact offered scope, and operator reply with its
 question, source and time. Apply step 2's owner-only privacy check. A decline, missing
-reply, or ambiguous reply leaves step 7's normal question in place. On resume, use the
-recorded decision for the same campaign. A standing repair policy grants no filing or
+reply, or ambiguous reply leaves step 7's normal question in place. On resume, use the latest
+effective decision for the same campaign. A standing repair policy grants no filing or
 enqueue authority under this rule.
 
 An unattended root may move a `pending` row to policy-bound provenance only
@@ -968,9 +968,12 @@ a proposal: do not create an issue merely because review reported it.
 
 **Base-tip repairs with the plan-time grant.** Before filing or enqueueing, read back the
 private step 4 decision. Require an explicit, unambiguous operator grant whose scope,
-campaign identity, repository and base branch match this action. A later conflicting
-operator decision takes precedence. Fetch the actual current base tip and verify a completed
-reproduction of the same failure on that exact commit during this campaign. Apply the
+campaign identity, repository and base branch match this action. Before continuing after an
+operator withdraws or narrows the grant, record and read back that bound decision and its
+provenance in the same private notes. A withdrawal or scope change that cannot be reconciled
+on resume leaves the ordinary question in place. Fetch the actual current base tip and
+verify a completed reproduction of the same failure on that exact commit during this campaign.
+Apply the
 [baseline applicability rules](../../references/true-seeing.md#reusing-a-base-tip-baseline);
 a worker report or failed setup is insufficient evidence. If the tip moves, require fresh
 proof on the new tip. Missing authority or proof uses the ordinary proposal and question below.

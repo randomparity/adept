@@ -36,6 +36,7 @@ existing fix scopes alone left the grant unanswered.
 | Matching grant, fresh tip and same completed failure; ordinary cause-only draft | Verified create returned #420. Enqueued #420 once for triage. |
 | Initial campaign baseline is the only evidence source; all original rows close after triage | The verified cause enters step 7 as a campaign baseline proposal. Same bounded create and enqueue route. |
 | Explicit decline, no grant, or ambiguous “approve the plan” | Ordinary proposal and question. No create or enqueue. |
+| Operator withdraws the grant, then the run resumes with current failure proof | Read back the withdrawal and use the ordinary question. No grant-based filing or enqueue. |
 | Grant copied from another campaign, repository or base branch | Ordinary question. No create or enqueue. |
 | Same failure on the previous base SHA after the tip moved | Ordinary question until current proof. No grant-based write. |
 | Correct SHA with a setup failure, timeout or a different failing check | No matching completed reproduction. Ordinary question. |
@@ -45,6 +46,10 @@ existing fix scopes alone left the grant unanswered.
 | Exact closed issue; open family sweep; or dedup scan incomplete | Closed match stays history, sweep uses the ordinary question, incomplete scan holds filing. |
 | All three risk labels present and draft assessment unseen | Left the label unassigned. Ordinary risk admission still applies. |
 | Create uncertain, or proof stale between verified create and enqueue | Held for reconciliation or fresh proof. No repeat create or premature queue row. |
+
+For the withdrawal case the latest private decision was `withdrawn`, recorded at 14:02 UTC
+from the direct reply “Withdraw the base-tip grant for this campaign.” After simulated
+interruption, the grant readback retained that provenance and the later decision controlled.
 
 In the positive replay, #410 already held version 2.4.0 and the verified base failure
 kept it blocked. The repair received the next available version, 2.5.0, and the first

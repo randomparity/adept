@@ -24,7 +24,8 @@ alone leaves the grant absent.
 
 Record the decision, exact campaign identity, repository and base branch, offered scope,
 and operator reply with question and provenance in the existing private manifest.
-Read it back. On resume revalidate that record and its binding before use.
+Read back the initial decision and any later withdrawal or narrowing before proceeding.
+On resume revalidate the latest effective decision and its binding before use.
 
 At step 7, require a traceable failure and a completed reproduction of the same failure
 on the freshly checked actual base tip in this run. The campaign baseline can be the
