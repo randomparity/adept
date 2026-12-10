@@ -251,7 +251,13 @@ result and costs one command — as is no `docs/solutions/` at all.
 ### Observe the base-tip guardrail
 
 After discovery, pin the full commit SHA of the freshly fetched canonical base branch tip.
-Keep any discovery-only placement check read-only. When the caller permits execution,
+Keep any discovery-only placement check read-only. When the caller supplies a completed
+base-tip observation, compare it with this SHA, a current capture for the equivalent prepared
+environment and the [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Carry an applicable observation and its verdict into the task plan for forge; skip only
+the repeated baseline run. If current applicability cannot be established, observe anew.
+
+When the caller permits execution,
 run the repository's full **local** guardrail once in a new detached worktree at that SHA.
 Read the recipe, setup and prerequisite instructions from that commit. Use the repository's
 authorized setup recipe, including its documented hook and host effects. If no setup is

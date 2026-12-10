@@ -530,6 +530,10 @@ Each prompt carries:
 - Assigned ADR/migration numbers, exact mandatory per-PR edits, file scope; the
   worker applies each assigned value and never derives, increments, or reassigns it
 - Guardrail commands, `BASE_BRANCH`, ADR-index coupling verdict
+- The private base-tip observation from step 2, copied by value for the worker's attunement
+  and forge checks: tested base SHA, stable lines and fingerprint, local/CI verdicts and
+  classification, command and scope, input/environment/target evidence, status, duration
+  and output reference. State when no observation is available.
 - Model tier and resolved model/effort evidence from triage; revalidate for the quest
   invocation before dispatch under the selection rule above
 - Artifact lane, routed review depth, and all four assessment fields from triage, passed as
