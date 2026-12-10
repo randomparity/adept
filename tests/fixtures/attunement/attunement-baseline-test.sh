@@ -100,7 +100,14 @@ git config core.hooksPath "$SCRATCH/hooks"
 observe green : : :
 field local 'not-run (cannot create worktree)'
 git config --unset core.hooksPath
-if "$helper" "$sha" "$parent" '1+2' green : : :; then fail 'accepted invalid cost'; fi
-if "$helper" "$sha" "$parent" 1 pending : : :; then fail 'accepted unvalidated CI'; fi
+if "$helper" "$sha" "$parent" '1+2' green : : : 2>"$SCRATCH/error" 3>"$SCRATCH/guard.log"; then
+	fail 'accepted invalid cost'
+fi
+grep -Fq 'supply rounded positive cost seconds or unknown' "$SCRATCH/error" ||
+	fail 'cost-specific validation was not reached'
+if "$helper" "$sha" "$parent" 1 pending : : : 2>"$SCRATCH/error" 3>"$SCRATCH/guard.log"; then
+	fail 'accepted unvalidated CI'
+fi
+grep -Fq 'supply CI green, red or unknown' "$SCRATCH/error" || fail 'CI validation was not reached'
 "$helper" "$sha" "$PWD" 1 green : : : >"$SCRATCH/result" 3>"$SCRATCH/guard.log"
 field local 'not-run (worktree parent inside source checkout)'

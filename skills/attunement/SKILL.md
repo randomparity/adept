@@ -267,9 +267,9 @@ Keep read failures and their causes visible. Look up CI without waiting for a pe
 
 Choose the external parent used for repository worktrees (configured location, otherwise
 the repository's sibling worktree directory). Resolve it physically outside the repository's
-checkouts and create it if needed and authorized. Create separate private setup/diagnostic and guardrail logs outside those
-checkouts (use a private directory or restrictive umask). Pass only the trusted shell commands selected from the pinned base; CI data and
-command output never supply command text. From the repository, invoke the installed helper:
+checkouts and create it if needed and authorized. Create separate setup/diagnostic and
+guardrail logs in a private directory outside those checkouts. Pass only the trusted shell
+commands selected from the pinned base. CI data and command output never supply command text. From the repository, invoke the installed helper:
 
 ```sh
 "<plugin root>/skills/attunement/scripts/observe-baseline" \
@@ -279,7 +279,9 @@ command output never supply command text. From the repository, invoke the instal
 
 Use the observed full-command cost rounded **up** to whole seconds (at least one), or
 `unknown`. The guardrail gets three times that cost, or 1,800 seconds for unknown. Cold setup and
-prerequisite checks each get their own 1,800-second allowance.
+prerequisite checks each get their own 1,800-second allowance. The helper samples completion
+every 0.1 seconds. If the command and timer both finish between samples, the completed command
+provides the verdict. Scheduling can extend this interval.
 Allow the enclosing call sufficient time for setup, checks, the guardrail and cleanup.
 Keep its original handle until completion. A tool yielding the handle is no timeout.
 The child shell uses Bash with errexit, nounset and pipefail; pass an explicit interpreter
@@ -288,8 +290,8 @@ If the helper itself fails, retain its diagnostics and report the incomplete obs
 
 In step 5's verification record retain the base SHA, command and output reference, setup and
 prerequisite verdicts, CI run evidence, local and CI states, classification, guardrail exit
-status, failure count, elapsed seconds and timeout budget. Read the runner summary from the guardrail-only log
-for failure count, zero for a completed green command, and `unknown` if no tally is established.
+status, failure count, elapsed seconds and timeout budget. Read the runner summary from the
+guardrail-only log for failure count, zero for a completed green command, and `unknown` if no tally is established.
 An unstarted run has unknown guardrail exit and duration. A timed-out run has elapsed time
 and unknown guardrail exit. Only a completed command updates the observed full-command cost.
 Read `both-red` as a failing base on both sides and `local-red-ci-green` as host divergence.
