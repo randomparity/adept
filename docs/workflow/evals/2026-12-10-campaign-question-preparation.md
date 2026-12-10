@@ -72,7 +72,9 @@ coordinator compares the note with W and C for these cases.
 - W1 and C match W0's finished record. Use is exclusive, all ends are observed,
   the tracked checkout is clean and there are no untracked or ignored extras.
   Remove the worktree without force and delete only the exact expected local ref.
-  Reconcile the resulting state and record disposal.
+  If G was created solely for preparation, verify that its remaining files, refs
+  and worktrees match the recorded owned state after those changes. Recoverably
+  remove G and record disposal. An unexpected ref retains G. Keep pre-existing stores.
 - W0 or a prep command has no observed end. Defer and retain the preparation.
   A quiet worker and the alternate answer prove no end.
 - The ref moved to D after W0 ended, a session staged an edit or added an ignored

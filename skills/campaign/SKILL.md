@@ -105,12 +105,13 @@ because its premise changed, the old preparation is ineligible. An expired, ambi
 repeated reply supplies no authority to adopt or discard. Reconcile ownership before
 disposing of ineligible preparation. Require observed ends for its writers and commands,
 matching physical checkout, Git storage and ref identities, the writer-recorded finished
-state, and exclusive use of each artifact. Check staged, unstaged, untracked and ignored content
-for anything outside the recorded campaign output. Remove only verified owned artifacts
-with non-forced worktree removal and expected-value ref deletion. If another owner, an
-unexpected change, an uncertain result or missing evidence prevents safe removal, retain
-the affected artifacts, report the reason and reconcile before trying again. Keep host
-paths and candidate contents private.
+state, and exclusive use of each artifact. Check staged, unstaged, untracked and ignored
+content for anything outside the recorded campaign output. Remove the verified worktree
+without force and delete the exact expected ref. Recoverably remove a Git store created
+solely for this preparation only after its remaining refs, worktrees and files match the
+recorded owned state after those changes. Keep pre-existing stores. If ownership, contents
+or an operation's result cannot be verified, retain the affected artifacts, report the
+reason and reconcile before trying again. Keep host paths and candidate contents private.
 
 **Progress updates are communication, not checkpoints.** Emit a concise operator-visible
 update after presenting the plan, after each worker completion or merge, and immediately before
