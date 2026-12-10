@@ -51,6 +51,16 @@ kill() {
 	if [[ $# == 1 && $1 =~ ^[0-9]+$ ]]; then return 1; fi
 	builtin kill "$@"
 }
+read() {
+	if [[ $# == 3 && $1 == -r && $2 == -t && $3 == 1800 ]]; then
+		# EOF makes the FIFO readable. A retained writer exhausts this shortened deadline.
+		if ! python3 -c 'import select, sys; sys.exit(not select.select([0], [], [], 8)[0])'; then
+			echo expired >>"$TRACE"
+			return 142
+		fi
+	fi
+	builtin read "$@"
+}
 sleep() {
 	if [[ $1 == 1800 ]]; then
 		/bin/sleep 2
