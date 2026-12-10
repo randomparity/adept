@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Observe one approved full guardrail in an isolated detached worktree.
+# stdout is the observation; stderr carries commands' private output and diagnostics.
+set -euo pipefail
+umask 077
+
+die() {
+	printf 'observe-baseline: %s\n' "$1" >&2
+	exit 2
+}
+(($# == 7)) || die 'expected SHA WORKTREE-PARENT COST CI SETUP PREREQUISITES GUARDRAIL'
+sha=$1 parent=$2 cost=$3 ci=$4 setup=$5 prerequisites=$6 guardrail=$7
+[[ $sha =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || die 'supply the full base commit SHA'
+case $ci in green | red | unknown) ;; *) die 'supply CI green, red or unknown' ;; esac
+[[ -n $setup && -n $prerequisites && -n $guardrail ]] || die 'supply each trusted phase command'
+budget=1800
+if [[ $cost != unknown ]]; then
+	[[ $cost =~ ^[1-9][0-9]{0,6}$ ]] || die 'supply rounded positive cost seconds or unknown'
+	budget=$((cost * 3))
+fi
+duration=unknown exit_status=unknown classification=unknown
+emit() {
+	local observation=$1
+	case "$observation/$ci" in
+	green/green) classification=both-green ;;
+	red/red) classification=both-red ;;
+	red/green) classification=local-red-ci-green ;;
+	green/red) classification=local-green-ci-red ;;
+	esac
+	printf 'base-sha: %s\nlocal: %s\nci: %s\nclassification: %s\n' \
+		"$sha" "$observation" "$ci" "$classification"
+	printf 'exit-status: %s\nduration-seconds: %s\ntimeout-seconds: %s\n' \
+		"$exit_status" "$duration" "$budget"
+}
+not_run() {
+	emit "not-run ($1)"
+	exit 0
+}
+# Git exports these to hooks. Otherwise a child in the detached worktree can address
+# the source worktree's index or HEAD even after changing its working directory.
+variables=$(git rev-parse --local-env-vars) || not_run 'cannot resolve Git environment'
+[[ -n $variables ]] || not_run 'cannot resolve Git environment'
+while IFS= read -r variable; do unset "$variable"; done <<<"$variables"
+root=$(git rev-parse --show-toplevel) || not_run 'cannot resolve source checkout'
+root=$(cd "$root" && pwd -P) || not_run 'cannot resolve source checkout'
+parent=$(cd "$parent" && pwd -P) || not_run 'external worktree parent unavailable'
+case "$parent/" in "$root/"*) not_run 'worktree parent inside source checkout' ;; esac
+scratch=$(mktemp -d "$parent/.attunement-baseline.XXXXXXXX") || not_run 'cannot allocate worktree'
+tree=$scratch/tree
+added=0 active='' expired=0 phase_status=0
+stop_group() {
+	[[ -n $active ]] || return 0
+	if kill -0 -- "-$active" 2>/dev/null; then
+		kill -TERM -- "-$active" 2>/dev/null || :
+		local ticks=0
+		while ((ticks < 20)) && kill -0 -- "-$active" 2>/dev/null; do
+			sleep 0.1
+			ticks=$((ticks + 1))
+		done
+		if kill -0 -- "-$active" 2>/dev/null; then
+			kill -KILL -- "-$active" 2>/dev/null || :
+		fi
+	fi
+}
+cleanup() {
+	local rc=$?
+	trap - EXIT
+	stop_group
+	if [[ -n $active ]] && ! wait "$active"; then
+		printf 'observe-baseline: stopped the active phase during cleanup\n' >&2
+	fi
+	cd "$root" || exit 2
+	if ((added)) && ! git worktree remove --force "$tree"; then
+		die "cannot remove owned worktree; inspect $tree"
+	fi
+	rmdir "$scratch" || die "cannot remove owned worktree directory; inspect $scratch"
+	exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+git worktree add --detach "$tree" "$sha" >&2 || not_run 'cannot create worktree'
+added=1
+cd "$tree" || not_run 'cannot enter worktree'
+# Monitor mode puts each asynchronous command in a new process group. Its children
+# inherit the group even when the guardrail is a shell pipeline or a task runner.
+set -m
+run_phase() {
+	local started=$SECONDS elapsed=0
+	expired=0 phase_status=0
+	bash -eu -o pipefail -c "$1" >&2 &
+	active=$!
+	while kill -0 "$active" 2>/dev/null; do
+		elapsed=$((SECONDS - started))
+		if ((elapsed >= budget)); then
+			expired=1
+			stop_group
+			break
+		fi
+		sleep 0.1
+	done
+	wait "$active" || phase_status=$?
+	stop_group
+	active=''
+	phase_duration=$((SECONDS - started))
+}
+run_phase "$setup"
+((expired == 0)) || not_run 'setup timed out'
+((phase_status == 0)) || not_run 'setup failed'
+run_phase "$prerequisites"
+((expired == 0)) || not_run 'prerequisites timed out'
+((phase_status == 0)) || not_run 'prerequisites failed'
+head=$(git rev-parse --verify HEAD) || not_run 'cannot verify prepared commit'
+[[ $head == "$sha" ]] || not_run 'setup changed base commit'
+diff_rc=0
+git diff --quiet --no-ext-diff HEAD -- || diff_rc=$?
+case $diff_rc in
+0) ;;
+1) not_run 'setup changed tracked inputs' ;;
+*) not_run 'cannot verify prepared inputs' ;;
+esac
+run_phase "$guardrail"
+duration=$phase_duration
+if ((expired)); then
+	emit timed-out
+else
+	exit_status=$phase_status
+	if ((exit_status == 0)); then emit green; else emit red; fi
+fi
