@@ -14,7 +14,12 @@ parent=$(cd "$parent" && pwd -P)
 cd "$SCRATCH/source"
 git init -q
 echo original >tracked
-git add tracked
+cat >project-env <<'ACTIVATE'
+test -f .installed
+export BASELINE_FIXTURE_PROFILE=development
+echo activate >>"$TRACE"
+ACTIVATE
+git add tracked project-env
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit --allow-empty -qm base
 sha=$(git rev-parse HEAD)
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit --allow-empty -qm newer
@@ -39,6 +44,15 @@ field() {
 		fail "missing $key: $value"
 	}
 }
+unset BASELINE_FIXTURE_PROFILE
+install='test ! -e .installed && touch .installed && echo setup >> "$TRACE"'
+activate='. ./project-env'
+check_profile='test "${BASELINE_FIXTURE_PROFILE:-}" = development'
+observe green "$install" "$activate && $check_profile" "$activate && $check_profile"
+field classification both-green
+[[ $(cat "$TRACE") == "$(printf 'setup\nactivate\nactivate')" ]] ||
+	fail 'expected one setup and separate prerequisite and guardrail activations'
+
 for pair in 'green 0 both-green' 'red 1 both-red' 'green 124 local-red-ci-green' \
 	'red 0 local-green-ci-red' 'unknown 0 unknown'; do
 	read -r ci rc classification <<<"$pair"
