@@ -25,7 +25,7 @@ prereq='test -f .setup && echo prerequisites >> "$TRACE"'
 guard='git rev-parse HEAD >> "$TRACE"; pwd -P >> "$TRACE"; echo guard >> "$TRACE"'
 observe() {
 	: >"$TRACE"
-	"$helper" "$sha" "$parent" "${COST:-1}" "$1" "$2" "$3" "$4" >"$SCRATCH/result"
+	"$helper" "$sha" "$parent" "${COST:-1}" "$1" "$2" "$3" "$4" >"$SCRATCH/result" 3>"$SCRATCH/guard.log"
 	[[ $(git rev-parse HEAD) == "$original" && $(cat caller-file) == private ]] ||
 		fail 'source checkout changed'
 	[[ $(git worktree list --porcelain | awk '/^worktree /{n++} END{print n}') == 1 ]] ||
@@ -73,13 +73,34 @@ if kill -0 "$(cat "$TRACE")" 2>/dev/null; then fail 'timed-out guardrail survive
 observe green 'echo changed > tracked' ":" "$guard"
 field local 'not-run (setup changed tracked inputs)'
 field classification unknown
-observe green 'sleep 20' "$prereq" "$guard"
+mkdir "$SCRATCH/bin"
+cat >"$SCRATCH/bin/sleep" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == 1800 ]]; then exec /bin/sleep 0.2; fi
+exec /bin/sleep "$@"
+STUB
+chmod +x "$SCRATCH/bin/sleep"
+PATH="$SCRATCH/bin:$PATH" observe green 'sleep 20' "$prereq" "$guard"
 field local 'not-run (setup timed out)'
 field duration-seconds unknown
-observe green "$setup" 'sleep 20' "$guard"
+PATH="$SCRATCH/bin:$PATH" observe green "$setup" 'sleep 20' "$guard"
 field local 'not-run (prerequisites timed out)'
 field exit-status unknown
+observe green 'sleep 0.55' : 'sleep 2.85'
+field classification both-green
+observe green 'sleep 4; echo "3 tests failed"' : 'exit 1'
+field classification local-red-ci-green
+[[ ! -s $SCRATCH/guard.log ]] || fail 'setup tally leaked into guardrail log'
+observe green : : 'echo "3 tests failed"; exit 1'
+[[ $(cat "$SCRATCH/guard.log") == '3 tests failed' ]] || fail 'guardrail tally unavailable'
+mkdir "$SCRATCH/hooks"
+printf '#!/bin/sh\nexit 1\n' >"$SCRATCH/hooks/post-checkout"
+chmod +x "$SCRATCH/hooks/post-checkout"
+git config core.hooksPath "$SCRATCH/hooks"
+observe green : : :
+field local 'not-run (cannot create worktree)'
+git config --unset core.hooksPath
 if "$helper" "$sha" "$parent" '1+2' green : : :; then fail 'accepted invalid cost'; fi
 if "$helper" "$sha" "$parent" 1 pending : : :; then fail 'accepted unvalidated CI'; fi
-"$helper" "$sha" "$PWD" 1 green : : : >"$SCRATCH/result"
+"$helper" "$sha" "$PWD" 1 green : : : >"$SCRATCH/result" 3>"$SCRATCH/guard.log"
 field local 'not-run (worktree parent inside source checkout)'

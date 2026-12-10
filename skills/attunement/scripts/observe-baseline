@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Observe one approved full guardrail in an isolated detached worktree.
-# stdout is the observation; stderr carries commands' private output and diagnostics.
+# stdout is the observation, stderr is setup/diagnostics, and fd 3 is guardrail output.
 set -euo pipefail
 umask 077
 
@@ -13,6 +13,7 @@ sha=$1 parent=$2 cost=$3 ci=$4 setup=$5 prerequisites=$6 guardrail=$7
 [[ $sha =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || die 'supply the full base commit SHA'
 case $ci in green | red | unknown) ;; *) die 'supply CI green, red or unknown' ;; esac
 [[ -n $setup && -n $prerequisites && -n $guardrail ]] || die 'supply each trusted phase command'
+{ : >&3; } 2>/dev/null || die 'redirect file descriptor 3 to a private guardrail log'
 budget=1800
 if [[ $cost != unknown ]]; then
 	[[ $cost =~ ^[1-9][0-9]{0,6}$ ]] || die 'supply rounded positive cost seconds or unknown'
@@ -47,6 +48,7 @@ parent=$(cd "$parent" && pwd -P) || not_run 'external worktree parent unavailabl
 case "$parent/" in "$root/"*) not_run 'worktree parent inside source checkout' ;; esac
 scratch=$(mktemp -d "$parent/.attunement-baseline.XXXXXXXX") || not_run 'cannot allocate worktree'
 tree=$scratch/tree
+timer=''
 added=0 active='' expired=0 phase_status=0
 stop_group() {
 	[[ -n $active ]] || return 0
@@ -62,9 +64,17 @@ stop_group() {
 		fi
 	fi
 }
+stop_timer() {
+	if [[ -n $timer ]]; then
+		kill "$timer" 2>/dev/null || :
+		wait "$timer" 2>/dev/null || : # scan-fault: deliberate — cancelled deadline, not a phase verdict
+		timer=''
+	fi
+}
 cleanup() {
 	local rc=$?
 	trap - EXIT
+	stop_timer
 	stop_group
 	if [[ -n $active ]] && ! wait "$active"; then
 		printf 'observe-baseline: stopped the active phase during cleanup\n' >&2
@@ -79,35 +89,43 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-git worktree add --detach "$tree" "$sha" >&2 || not_run 'cannot create worktree'
+if ! git worktree add --detach "$tree" "$sha" >&2; then
+	# A post-checkout hook can fail after Git has registered our private path.
+	if [[ -f $tree/.git ]]; then added=1; fi
+	not_run 'cannot create worktree'
+fi
 added=1
 cd "$tree" || not_run 'cannot enter worktree'
 # Monitor mode puts each asynchronous command in a new process group. Its children
 # inherit the group even when the guardrail is a shell pipeline or a task runner.
 set -m
 run_phase() {
-	local started=$SECONDS elapsed=0
+	local started=$SECONDS bound=$2 output_fd=$3
 	expired=0 phase_status=0
-	bash -eu -o pipefail -c "$1" >&2 &
+	bash -eu -o pipefail -c "$1" >&"$output_fd" 2>&1 3>&- &
 	active=$!
+	sleep "$bound" &
+	timer=$!
 	while kill -0 "$active" 2>/dev/null; do
-		elapsed=$((SECONDS - started))
-		if ((elapsed >= budget)); then
+		if ! kill -0 "$timer" 2>/dev/null; then
+			wait "$timer" || die 'deadline timer failed'
+			timer=''
 			expired=1
 			stop_group
 			break
 		fi
 		sleep 0.1
 	done
+	stop_timer
 	wait "$active" || phase_status=$?
 	stop_group
 	active=''
 	phase_duration=$((SECONDS - started))
 }
-run_phase "$setup"
+run_phase "$setup" 1800 2
 ((expired == 0)) || not_run 'setup timed out'
 ((phase_status == 0)) || not_run 'setup failed'
-run_phase "$prerequisites"
+run_phase "$prerequisites" 1800 2
 ((expired == 0)) || not_run 'prerequisites timed out'
 ((phase_status == 0)) || not_run 'prerequisites failed'
 head=$(git rev-parse --verify HEAD) || not_run 'cannot verify prepared commit'
@@ -119,7 +137,7 @@ case $diff_rc in
 1) not_run 'setup changed tracked inputs' ;;
 *) not_run 'cannot verify prepared inputs' ;;
 esac
-run_phase "$guardrail"
+run_phase "$guardrail" "$budget" 3
 duration=$phase_duration
 if ((expired)); then
 	emit timed-out
