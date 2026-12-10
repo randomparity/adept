@@ -272,7 +272,10 @@ and blocker; it never repeats creation.
 
 Run `$attunement` once for the batch to discover `BASE_BRANCH`, guardrails, gh auth,
 ADR-index coupling and mandatory shared per-PR edits. Keep those facts and the base-tip
-baseline in the private manifest. On entry or resume, before launching the baseline, compare
+baseline in the private manifest. Before storing private evidence, including on resume,
+verify that the manifest and its temporary replacements are accessible only to the owner
+through their directory or file permissions. If privacy cannot be established, omit the
+private baseline evidence and apply the missing-record path. On entry or resume, compare
 any recorded observation with the freshly fetched base tip and a current capture from an
 equivalent prepared environment. Apply the
 [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
