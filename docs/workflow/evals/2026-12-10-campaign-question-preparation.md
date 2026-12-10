@@ -19,7 +19,8 @@ Outstanding question Q1 in the run history:
 Private preparation note:
   Q1; exact recommendation; example/project at A; no quest claim
   New local ref refs/heads/prepare-repair at A; isolated worktree W;
-  original filesystem identity W1; isolated writer W0 bound at dispatch
+  original filesystem identity W1; Git store G with verified owner-only access;
+  isolated writer W0 bound at dispatch
   W0 records finished commit C and clean W before release; tests and verify exit 0
   End observed for W0, nested writers and command handles
 ```
@@ -37,6 +38,12 @@ Q1 stays pending while W0 creates the local branch, adds code and tests, runs th
 admitted local verification and records C. The branch, tests and verification
 result exist with the affected GitHub writes, quest claim, scope approval and
 merge still held.
+
+In the privacy variant, W is owner-only and the normal linked checkout would
+write into a shared-readable common Git directory. The orchestrator writes no
+preparation ref or object there. With a verified independent owner-only store,
+the local run proceeds there under the same hold. With neither store private,
+the pending question continues on its ordinary route without preparation.
 
 ### Q582-A Accept through the normal gates
 

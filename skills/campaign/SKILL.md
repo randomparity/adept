@@ -68,11 +68,19 @@ Neither route approves scope, acquires a quest claim, changes tracker state, fil
 enqueues a repair, pushes, opens a PR or merges. Avoid commands that would cause those
 effects or mutate a shared checkout or shared setup as a side effect.
 
+Before writing a preparation ref or draft, verify owner-only access to the checkout and
+the Git storage that will hold its refs and objects, including effective ACLs and ancestor
+permissions. If a linked worktree would write into a shared-readable common Git directory,
+seed a fresh owner-only Git repository from the verified base without sharing object storage.
+Create the preparation ref and worktree there. Leave shared repository permissions and
+configuration alone. If a private checkout and Git store cannot be verified, leave the
+question on its ordinary route without preparation.
+
 In existing owner-only run notes, bind the preparation to the campaign, repository,
 precise pending question and recommended action, base commit, writer and local artifacts.
-Before work begins, record and read back the branch/ref, the worktree's physical identity
-and starting state, and bind separately allocated artifacts and commands as they are
-admitted. Before releasing the checkout, the writer reports the exact finished state it
+Before work begins, record and read back the branch/ref, the worktree and Git store's physical
+identities and starting state, and bind separately allocated artifacts and commands as they
+are admitted. Before releasing the checkout, the writer reports the exact finished state it
 produced under that binding, such as a local commit ID with a clean checkout. The
 orchestrator records and reads back the report, and independently observes a dispatched
 writer's end and the end of preparation commands and nested writers. Keep the starting
@@ -96,8 +104,8 @@ If a bound decision chooses another option, or rule 2 retires or supersedes the 
 because its premise changed, the old preparation is ineligible. An expired, ambiguous or
 repeated reply supplies no authority to adopt or discard. Reconcile ownership before
 disposing of ineligible preparation. Require observed ends for its writers and commands,
-matching physical checkout and ref identities and writer-recorded finished state, and
-exclusive use of each artifact. Check staged, unstaged, untracked and ignored content
+matching physical checkout, Git storage and ref identities, the writer-recorded finished
+state, and exclusive use of each artifact. Check staged, unstaged, untracked and ignored content
 for anything outside the recorded campaign output. Remove only verified owned artifacts
 with non-forced worktree removal and expected-value ref deletion. If another owner, an
 unexpected change, an uncertain result or missing evidence prevents safe removal, retain
@@ -635,8 +643,8 @@ its author is finished.
 [Local preparation](#prepare-the-recommended-repair-locally) can supply candidate input after
 ordinary dispatch is authorized. Use only the **public-safe summary** of the completion notes
 in the worker's acceptance criteria and PR body. No merge authorization to workers. The worker
-report (per
-`AGENTS.md`): ~1-2k token summary with outcome, branch/PR ref, files touched, guardrail status,
+report (per `AGENTS.md`) covers outcome, branch/PR ref, files touched and guardrail status in
+about 1–2k tokens. It also includes
 blockers, and every discovered/finalized follow-up, including every adjacent-note follow-up
 candidate returned by review. For each bounty open-sweep occurrence it includes occurrence number,
 sweep number, rationale, state, and state reason. No diffs/logs/file bodies.
