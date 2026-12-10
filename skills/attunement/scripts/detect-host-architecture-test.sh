@@ -239,6 +239,9 @@ cat:/proc/self/mountinfo)
 	echo '3 1 0:3 / /private/label rw - private-label src rw' ;;
 findmnt:-n)
 	case "$3" in "$TMPDIR") echo tmpfs ;; *) echo btrfs ;; esac ;;
+stat:-c)
+	[ "${VIRT:-}" = docker-file ] && [ "$4" = /.dockerenv ] || exit 1
+	echo "regular empty file" ;;
 stat:-f)
 	case "$5" in "$TMPDIR") echo '1024 0 broken' ;; *) echo '4096 16 0' ;; esac ;;
 mount:) printf '%s\n' 'dev on / (apfs, local)' 'dev on /mount space (tmpfs, local)' 'private on /a (private-label, local)' ;;
@@ -281,10 +284,18 @@ for platform in Linux Darwin; do
 	[[ $(read_record "$bin/out" HOST_FS_FREE) == 'volatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' ]] ||
 		fail "$platform accepted failed disk probe output"
 done
-for scenario in bare vm partial bad-status extra-line; do
+# The detector must run even when its shell cannot materialize a here-document.
+# Capture stdout with a pipe so the file-size cap applies only to detector writes.
+bounded_output=$(
+	ulimit -f 0
+	if ((BASH_VERSINFO[0] >= 5)); then export BASH_COMPAT=5.0; fi
+	PLATFORM=Linux PATH="$bin:$PATH" /bin/bash "$DETECTOR"
+) || fail 'substrate observation required a writable temporary file'
+[[ $bounded_output == *$'HOST_MOUNTS\tstable types='* ]] || fail 'missing final record without temp writes'
+for scenario in bare vm partial bad-status extra-line docker-file; do
 	env -i PLATFORM=Linux VIRT="$scenario" BAD_MOUNT_ONLY=1 TMPDIR="$SCRATCH/temp space" \
 		PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
-	case $scenario in bare) marker=none ;; vm) marker=vm ;; *) marker=unknown ;; esac
+	case $scenario in docker-file) marker=container ;; bare) marker=none ;; vm) marker=vm ;; *) marker=unknown ;; esac
 	[[ $(read_record "$bin/out" HOST_KERNEL) == "stable family=Linux release=6.12.3 virtualization=$marker" ]] ||
 		fail "$scenario virtualization"
 	[[ $(read_record "$bin/out" HOST_MOUNTS) == 'stable types=unknown non_path_root=unknown' ]] ||

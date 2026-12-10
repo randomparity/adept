@@ -156,7 +156,13 @@ run_case uname-failure fail '' 42 3 $'detection-failed\tuname-exit-42' \
 	'detect-host-architecture: uname -m failed with exit 42; retry after fixing uname'
 run_missing_uname
 
-/bin/bash "$DETECTOR" >"$SCRATCH/native"
+native_exit=0
+/bin/bash "$DETECTOR" >"$SCRATCH/native" || native_exit=$?
+IFS=$'\t' read -r native_status native_value <"$SCRATCH/native"
+case "$native_exit:$native_status" in
+0:ok | 2:unsupported | 3:detection-failed) [[ -n $native_value ]] || fail 'empty native architecture value' ;;
+*) fail "invalid native status pair: $native_exit/$native_status" ;;
+esac
 awk -F '\t' '
 	NR == 5 && $1 == "HOST_FS" && $2 ~ /^stable worktree=[a-z0-9]+ temp=[a-z0-9]+$/ {n++}
 	NR == 6 && $1 == "HOST_FS_FREE" && $2 ~ /^volatile worktree_bytes=([0-9]+|unknown) worktree_inodes=([0-9]+|unknown) temp_bytes=([0-9]+|unknown) temp_inodes=([0-9]+|unknown)$/ {n++}
