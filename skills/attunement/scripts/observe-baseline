@@ -2,7 +2,6 @@
 # Observe one approved full guardrail in an isolated detached worktree.
 # stdout is the observation, stderr is setup/diagnostics, and fd 3 is guardrail output.
 set -euo pipefail
-umask 077
 
 die() {
 	printf 'observe-baseline: %s\n' "$1" >&2

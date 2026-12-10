@@ -86,6 +86,12 @@ field duration-seconds unknown
 PATH="$SCRATCH/bin:$PATH" observe green "$setup" 'sleep 20' "$guard"
 field local 'not-run (prerequisites timed out)'
 field exit-status unknown
+# The outer container is private; Git and the consumer observe the caller's file modes.
+(
+	umask 022
+	observe green 'touch setup-output' : 'touch guarded; test -z "$(find .. -maxdepth 0 ! -perm 0700)"; test "$(find tracked setup-output guarded -perm 0644 | wc -l)" -eq 3'
+	field classification both-green
+)
 observe green 'sleep 0.55' : 'sleep 2.85'
 field classification both-green
 observe green 'sleep 4; echo "3 tests failed"' : 'exit 1'
