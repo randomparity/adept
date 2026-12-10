@@ -301,15 +301,39 @@ guardrail='. ./project-env
 just verify'
 ```
 
-To bind the host evidence to this run, include a detector capture in the trusted guardrail
-command after any activation and immediately before the guardrail itself. Invoke the
-installed detector as in step 2, in this prepared worktree. Save its output to a fresh
-private file outside the disposable worktree; keep diagnostics separate from the guardrail
-log. Handle capture failure independently so the guardrail still runs and supplies its own
-exit status. After the run retain the four stable lines and their
-[host fingerprint](../../references/true-seeing.md#reusing-a-base-tip-baseline) with this
-baseline. Record the fingerprint as unavailable when the guardrail phase never started or
-its capture could not be validated.
+Before invoking the helper, create a fresh owner-only capture directory outside its
+disposable worktree. Pass its absolute path as `CAPTURE_DIR` and the installed step-2
+detector's absolute path as `CAPTURE_DETECTOR` in the helper's environment. If either
+cannot be prepared, run the original guardrail with the fingerprint unavailable.
+
+Insert this Bash fragment into the trusted guardrail command after any activation and
+immediately before the original command. The short-lived launcher keeps the probe out of
+the guardrail shell's job table, so even a guardrail that calls `wait` can finish. When
+activation enables job control, skip capture to keep the child inside the existing phase
+process group. Leave the guardrail command, deadline and job-control settings unchanged.
+
+```bash name=baseline-host-capture
+if [[ $- != *m* ]]; then
+  (
+    (
+      umask 077
+      exec 2>"$CAPTURE_DIR/diagnostic"
+      rc=0
+      "$CAPTURE_DETECTOR" >"$CAPTURE_DIR/partial" || rc=$?
+      case $rc in
+        0|2|3) mv "$CAPTURE_DIR/partial" "$CAPTURE_DIR/ready.$rc" ;;
+      esac
+    ) </dev/null >/dev/null &
+  ) || :
+fi
+```
+
+The phase runner cleans up remaining processes when the guardrail exits or times out.
+After the helper returns, accept only a completed `ready.<status>` file from this run
+whose status and payload pass step 2. Keep its four stable lines and
+[host fingerprint](../../references/true-seeing.md#reusing-a-base-tip-baseline) with the
+private baseline. Without a valid completed capture, record the fingerprint as unavailable.
+Remove this run's scratch capture files and directory after retaining the evidence.
 
 From the repository, invoke the installed helper:
 
