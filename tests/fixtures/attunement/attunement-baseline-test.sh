@@ -45,6 +45,27 @@ field() {
 		fail "missing $key: $value"
 	}
 }
+# Force the old PID cancellation to fail and record any timer that runs to term.
+cat >"$SCRATCH/failed-cancel" <<'STUB'
+kill() {
+	if [[ $# == 1 && $1 =~ ^[0-9]+$ ]]; then return 1; fi
+	builtin kill "$@"
+}
+sleep() {
+	if [[ $1 == 1800 ]]; then
+		/bin/sleep 2
+		echo expired >>"$TRACE"
+	else
+		command sleep "$@"
+	fi
+}
+STUB
+BASH_ENV="$SCRATCH/failed-cancel" observe green : 'exit 4' "$guard"
+field local 'not-run (prerequisites failed)'
+field classification unknown
+[[ ! -s $SCRATCH/guard.log ]] || fail 'guardrail ran after prerequisite failure'
+[[ ! -s $TRACE ]] || fail 'completed phase waited for the timer deadline'
+
 unset BASELINE_FIXTURE_PROFILE
 install='test ! -e .installed && touch .installed && echo setup >> "$TRACE"'
 activate='. ./project-env'
@@ -97,17 +118,19 @@ if kill -0 "$(cat "$TRACE")" 2>/dev/null; then fail 'timed-out guardrail survive
 observe green 'echo changed > tracked' ":" "$guard"
 field local 'not-run (setup changed tracked inputs)'
 field classification unknown
-mkdir "$SCRATCH/bin"
-cat >"$SCRATCH/bin/sleep" <<'STUB'
-#!/usr/bin/env bash
-if [[ $1 == 1800 ]]; then exec /bin/sleep 0.2; fi
-exec /bin/sleep "$@"
+cat >"$SCRATCH/short-deadline" <<'STUB'
+read() {
+	if [[ $# == 3 && $1 == -r && $2 == -t && $3 == 1800 ]]; then
+		builtin read -r -t 1
+	else
+		builtin read "$@"
+	fi
+}
 STUB
-chmod +x "$SCRATCH/bin/sleep"
-PATH="$SCRATCH/bin:$PATH" observe green 'sleep 20' "$prereq" "$guard"
+BASH_ENV="$SCRATCH/short-deadline" observe green 'sleep 20' "$prereq" "$guard"
 field local 'not-run (setup timed out)'
 field duration-seconds unknown
-PATH="$SCRATCH/bin:$PATH" observe green "$setup" 'sleep 20' "$guard"
+BASH_ENV="$SCRATCH/short-deadline" observe green "$setup" 'sleep 20' "$guard"
 field local 'not-run (prerequisites timed out)'
 field exit-status unknown
 # The outer container is private; Git and the consumer observe the caller's file modes.

@@ -63,17 +63,28 @@ stop_group() {
 		fi
 	fi
 }
+deadline() {
+	local status=0
+	IFS= read -r -t "$1" || status=$?
+	# Bash 3.2 returns 1 for timeout and EOF; newer Bash returns 142 for timeout.
+	((status == 1 || status == 142))
+}
 stop_timer() {
 	if [[ -n $timer ]]; then
-		kill "$timer" 2>/dev/null || :
-		wait "$timer" 2>/dev/null || : # scan-fault: deliberate — cancelled deadline, not a phase verdict
+		local status=0
+		exec 4>&-
+		wait "$timer" || status=$?
 		timer=''
+		return "$status"
 	fi
 }
 cleanup() {
 	local rc=$?
 	trap - EXIT
-	stop_timer
+	if ! stop_timer; then
+		printf 'observe-baseline: deadline timer failed during cleanup\n' >&2
+		rc=2
+	fi
 	stop_group
 	if [[ -n $active ]] && ! wait "$active"; then
 		printf 'observe-baseline: stopped the active phase during cleanup\n' >&2
@@ -82,12 +93,16 @@ cleanup() {
 	if ((added)) && ! git worktree remove --force "$tree"; then
 		die "cannot remove owned worktree; inspect $tree"
 	fi
+	if [[ -p $scratch/deadline ]]; then
+		unlink "$scratch/deadline" || die 'cannot remove deadline FIFO'
+	fi
 	rmdir "$scratch" || die "cannot remove owned worktree directory; inspect $scratch"
 	exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+mkfifo "$scratch/deadline" || die 'cannot create deadline FIFO'
 if ! git worktree add --detach "$tree" "$sha" >&2; then
 	# A post-checkout hook can fail after Git has registered our private path.
 	if [[ -f $tree/.git ]]; then added=1; fi
@@ -103,19 +118,22 @@ run_phase() {
 	expired=0 phase_status=0
 	bash -eu -o pipefail -c "$1" >&"$output_fd" 2>&1 3>&- &
 	active=$!
-	sleep "$bound" &
+	# Open the reader before forking so even an immediately closed writer delivers EOF.
+	exec 4<>"$scratch/deadline" || die 'cannot open deadline writer'
+	exec 5<"$scratch/deadline" || die 'cannot open deadline reader'
+	deadline "$bound" <&5 5<&- 4>&- &
 	timer=$!
+	exec 5<&-
 	while kill -0 "$active" 2>/dev/null; do
 		if ! kill -0 "$timer" 2>/dev/null; then
-			wait "$timer" || die 'deadline timer failed'
-			timer=''
+			stop_timer || die 'deadline timer failed'
 			expired=1
 			stop_group
 			break
 		fi
 		sleep 0.1
 	done
-	stop_timer
+	stop_timer || die 'deadline timer failed'
 	wait "$active" || phase_status=$?
 	stop_group
 	active=''
