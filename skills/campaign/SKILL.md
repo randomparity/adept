@@ -270,7 +270,18 @@ and blocker; it never repeats creation.
 
 ## 2. Environment Discovery
 
-Run `$attunement` **once** for the batch to get `BASE_BRANCH`, guardrail commands, gh auth, ADR-index coupling (`coupled` | `not coupled` | `no index`), and any mandatory shared per-PR edit rules found among the known landmines. Record these in the manifest. On resume, read from manifest and skip re-running (re-confirm auth and clean tree only). Stop on blockers before touching issues.
+Run `$attunement` once for the batch to discover `BASE_BRANCH`, guardrails, gh auth,
+ADR-index coupling and mandatory shared per-PR edits. Keep those facts and the base-tip
+baseline in the private manifest. Before storing private evidence, including on resume,
+verify that the manifest and its temporary replacements are accessible only to the owner
+through their directory or file permissions. If privacy cannot be established, omit the
+private baseline evidence and apply the missing-record path. On entry or resume, compare
+any recorded observation with the freshly fetched base tip and a current capture from an
+equivalent prepared environment. Apply the
+[baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Reuse applicable evidence and its verdict. Otherwise run attunement's base-tip observation
+and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
+touching issues.
 
 ## 3. Triage
 
@@ -522,6 +533,10 @@ Each prompt carries:
 - Assigned ADR/migration numbers, exact mandatory per-PR edits, file scope; the
   worker applies each assigned value and never derives, increments, or reassigns it
 - Guardrail commands, `BASE_BRANCH`, ADR-index coupling verdict
+- The private base-tip observation from step 2, copied by value for the worker's attunement
+  and forge checks: tested base SHA, stable lines and fingerprint, local/CI verdicts and
+  classification, command and scope, input/environment/target evidence, status, duration
+  and output reference. State when no observation is available.
 - Model tier and resolved model/effort evidence from triage; revalidate for the quest
   invocation before dispatch under the selection rule above
 - Artifact lane, routed review depth, and all four assessment fields from triage, passed as

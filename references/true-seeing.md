@@ -49,6 +49,35 @@ Before the claim, in this order:
 
 Skipping a step is not a faster verification. It is not a verification.
 
+## Reusing a base-tip baseline
+
+Keep the base SHA, stable host records and host fingerprint with the private verification
+record. Obtain a current detector capture for the prepared checkout and effective temp
+directory under the same activation that the guardrail uses. To fingerprint a capture, take
+exactly one stable line for each of these keys in this order: `HOST_FS`, `HOST_CAPACITY`,
+`HOST_KERNEL`, `HOST_MOUNTS`. Preserve each complete detector line byte for byte, including
+the key, tab, stability marker and explicit `unknown` fields. Terminate each with one LF,
+including the last. Hash only those bytes. Omit `HOST_FS_FREE` and every other line.
+
+Use the 64 lowercase hexadecimal digits of SHA-256. For example, with the four validated
+full lines in separate variables, use Bash with `pipefail`:
+
+```bash
+printf '%s\n' "$fs" "$capacity" "$kernel" "$mounts" | shasum -a 256
+```
+
+Read the digest field only; `sha256sum` on the same standard input is equivalent. A missing,
+duplicate or malformed required record, failed hash, or unestablished capture context leaves
+the fingerprint unavailable. Never interpret detector text as shell code.
+
+Reuse a completed local observation when both full base SHA and available fingerprint match
+and the tested inputs, command coverage, environment and target still apply under the gate
+above. A volatile-only change leaves the fingerprint unchanged. A missing or different SHA
+or fingerprint requires a fresh baseline, as does any other unestablished applicability.
+Keep a matching red result as failure evidence; only an applicable successful local command
+can establish a clean local baseline. Timed-out, cancelled, incomplete and flaky runs cannot.
+CI evidence and the local-versus-CI classification retain their own SHA, scope and verdicts.
+
 ## Every claim needs its own command
 
 Evidence for one claim is not evidence for a different one:

@@ -251,7 +251,13 @@ result and costs one command — as is no `docs/solutions/` at all.
 ### Observe the base-tip guardrail
 
 After discovery, pin the full commit SHA of the freshly fetched canonical base branch tip.
-Keep any discovery-only placement check read-only. When the caller permits execution,
+Keep any discovery-only placement check read-only. When the caller supplies a completed
+base-tip observation, compare it with this SHA, a current capture for the equivalent prepared
+environment and the [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Carry an applicable observation and its verdict into the task plan for forge; skip only
+the repeated baseline run. If current applicability cannot be established, observe anew.
+
+When the caller permits execution,
 run the repository's full **local** guardrail once in a new detached worktree at that SHA.
 Read the recipe, setup and prerequisite instructions from that commit. Use the repository's
 authorized setup recipe, including its documented hook and host effects. If no setup is
@@ -286,22 +292,59 @@ Each phase starts in a fresh shell. Run the state-changing setup or installation
 the repository documents a shell activation, apply it in the prerequisite shell before its
 checks and again in the guardrail shell before its command. Source the activation on its own
 line so errexit applies inside the sourced file. An activation on the left of `&&` can mask
-an early failure. For example, these arguments use a repository’s documented activation:
+an early failure. For example, prepare this prerequisite argument for a documented activation:
 
 ```sh
 prerequisites='. ./project-env
 command -v just'
-guardrail='. ./project-env
-just verify'
 ```
 
-From the repository, invoke the installed helper:
+Use a fresh owner-only directory for this invocation's logs, with an absolute
+`private_log` and its unused sibling `"$private_log.capture"` reserved for this run.
+Invoke the installed helper from the repository. In its last argument, place capture
+preparation inside the command substitution between the trusted activation and guardrail
+command. This example uses `. ./project-env` and `just verify`; supply the actual approved
+commands, omitting the activation line when none is needed. Quote the resolved installed
+detector path as one Bash argument inside the substitution. Keep capture preparation there;
+the caller's variables, positional
+arguments and exported project environment remain available to the original phases.
+The substitution prints an empty fragment when preparation is unavailable.
 
-```sh
+```bash name=baseline-host-capture
 "<plugin root>/skills/attunement/scripts/observe-baseline" \
-  "$sha" "$worktree_parent" "$cost" "$ci" "$setup" "$prerequisites" "$guardrail" \
-  2>"$private_log" 3>"$guardrail_log"
+  "$sha" "$worktree_parent" "$cost" "$ci" "$setup" "$prerequisites" \
+  ". ./project-env
+$(
+  set -- "$private_log.capture" "<plugin root>/skills/attunement/scripts/detect-host-architecture"
+  if [[ $1 == /* && $2 == /* && -x $2 ]] && (umask 077; mkdir "$1"); then
+    printf 'if [[ $- != *m* ]]; then
+  (
+    (
+      set -- %q %q
+      umask 077
+      exec 2>"$1/diagnostic"
+      if "$2" >"$1/partial"; then set -- "$1" 0; else set -- "$1" "$?"; fi
+      case $2 in
+        0|2|3) mv "$1/partial" "$1/ready.$2" ;;
+      esac
+    ) </dev/null >/dev/null &
+  ) || :
+fi' "$1" "$2"
+  fi
+)
+just verify" 2>"$private_log" 3>"$guardrail_log"
 ```
+
+Bash's `%q` binds both paths before activation. The short-lived launcher keeps the probe
+out of the guardrail's job table, so a bare `wait` can return independently. If activation
+enables job control, the fragment skips capture to preserve the existing process group.
+
+The phase runner cleans up remaining processes when the guardrail exits or times out.
+After the helper returns, accept only a completed `ready.<status>` file from this run's
+reserved directory whose status and payload pass step 2. Keep its four stable lines and
+[host fingerprint](../../references/true-seeing.md#reusing-a-base-tip-baseline) with the
+private baseline. Without a valid completed capture, record the fingerprint as unavailable.
+Remove this run's scratch capture files and directory after retaining the evidence.
 
 Use the observed full-command cost rounded **up** to whole seconds (at least one), or
 `unknown`. The guardrail gets three times that cost, or 1,800 seconds for unknown. Cold setup and
