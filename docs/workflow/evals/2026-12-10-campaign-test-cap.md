@@ -15,6 +15,8 @@ A and B denote distinct private attempt directories under the selected disk pare
 | Both attempts and commands ended | Same | 1 | 0 → eligible; verify stored identities at cleanup |
 | At inode floor or failed exclusive allocation | tmpfs (4, 1000000); ext4 (4, 262144), or (4, 800000) with quota failure | 1 | 0 → usable default, no owned root |
 | Unknown filesystem on both candidates | unknown (4, 800000); unknown (4, 800000) | 1 | 0 → usable default; second attempt waits |
+| Resume needs a new base observation; one fallback worker active | Disk now qualifies | 1 | 1 → hold baseline; after release admit the batch operation and dispose at command end |
+| Sole row blocked; worker and child ended | Saved original private directory and parent identity match | 1 | 1 → release and dispose during reconciliation; worktree retained |
 | Default exhausted; external absent | tmpfs (4, 0); unavailable | 0 | 0 → hold |
 
 On Darwin, two exclusive allocations had different mode-0700 directories. A shell created a file

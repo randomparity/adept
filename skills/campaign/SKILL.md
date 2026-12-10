@@ -279,8 +279,10 @@ private baseline evidence and apply the missing-record path. On entry or resume,
 any recorded observation with the freshly fetched base tip and a current capture from an
 equivalent prepared environment. Apply the
 [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
-Reuse applicable evidence and its verdict. Otherwise run attunement's base-tip observation
-and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
+Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
+step 5's live admission and temporary environment to the batch baseline. Count existing owners
+on resume; use one as the ceiling before a worker plan exists. If held, wait for release.
+Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
 touching issues.
 
 ## 3. Triage
@@ -529,7 +531,7 @@ by exclusively creating and removing only a disposable probe. No worker owns the
 Before starting work, atomically record and read back the applied formula and fallback rule,
 live inputs, chosen parent or default, cap, occupied slots and admission result in existing
 private manifest notes. Bind each reservation and any fresh directory's absolute physical
-parent/child paths and original device/inode identities to this host, row and attempt.
+parent/child paths and original device/inode identities to this host, row and attempt (or named campaign operation for a batch baseline or refresh).
 Record a pending dispatch before sending and bind its returned worker as usual. Reconcile
 uncertain sends, live command handles and prior reservations on resume before reusing capacity.
 If a pre-dispatch allocation must be unwound, apply the same identity checks as at row cleanup.
@@ -888,10 +890,12 @@ After each verified merge outcome is recorded, emit the after-merge progress upd
 
 **The precondition binds to an agent this run dispatched.** A row you adopted on resume with its PR already open, and a row whose cleanup an earlier run deferred, have no such agent and never will — waiting on a notification that cannot arrive leaks them permanently. For those, observe instead — `git worktree list` first, then one of two cases: **either** no worktree holds the branch, so there is nobody to disturb, **or** the one that holds it reports an empty `git status --porcelain`, so nobody was working in it. Both are readable before anything is removed, which is the point: a precondition you can only settle by performing the removal it authorizes is not a precondition. Anything else defers.
 
-At row cleanup, release its test reservation only after the owning worker has observably ended
+At attempt reconciliation or row cleanup, release its test reservation only after the owning worker has observably ended
 and all commands that could use it have completed or the harness confirms their termination.
 Reconcile this at step 5 refill as well: a finished worker with an outstanding command still
-occupies capacity. For orchestrator-only runs the owned command's end suffices. Absence of a
+occupies capacity. Reconcile every ended, blocked or superseded attempt and dispose of its
+released allocation here even if its row never reaches merge cleanup. For orchestrator-only
+runs, release and dispose at the owned command's end. Absence of a
 worktree or a clean checkout cannot release a temp allocation. For an undispatched attempt,
 establish that no worker or command received it. Keep uncertain owners and paths on resume.
 At cleanup of a released attempt, remove only its recorded private directory, using the
@@ -1028,6 +1032,9 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 **GitHub is the parked state** (quest-log skill). Who writes the label depends on who parked it:
 - **Worker reported blocker** → it already posted `WORK:TRAJECTORY` and set `status:blocked`/`status:needs-human`. Record `Status: blocked` with reason from report. Don't rewrite label.
 - **You block it** (triage inconclusive, merge-phase blocker, orchestrator decision) → post `WORK:TRAJECTORY` note, ensure-create and set label (`status:blocked` for external dependency, `status:needs-human` for human diagnosis). Compose it with both markers and post it through the [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses a block missing either.
+
+During drain, revisit step 6's temp disposal for released attempts, including blocked rows.
+Keep unresolved owners visible. Branch and worktree cleanup still requires its merge gates.
 
 Ensure manifest row and GitHub state agree before moving on.
 
