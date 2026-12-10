@@ -6,8 +6,8 @@ The operator reply, repository, commits and issue numbers are invented. No live 
 ```text
 - Campaign identity: 0123456789ab-11111111-1111-4111-8111-111111111111
 - Repository / BASE_BRANCH: example/project / main
-- Baseline: 1111111111111111111111111111111111111111; both-red; completed check; exit 1
-- Baseline evidence: same missing mount case on source tip; applicable prepared environment
+- Baseline: 1111111111111111111111111111111111111111; both-red; completed just verify; exit 1
+- Failure evidence: mount lookup fails for the same recorded namespace fixture
 - Offered scope: File and enqueue cause-only repairs reproduced on this campaign's current
   base tip, for first eligible landing before dependent work. Keep the usual scope and merge gates.
 - Decision: granted
@@ -15,7 +15,8 @@ The operator reply, repository, commits and issue numbers are invented. No live 
   “Yes, grant the base-tip filing and enqueue authority for this campaign.”
 ```
 
-Step 4 displayed this plan row before the first fix dispatch.
+The red baseline row appeared immediately after step 2 as a preview. Read-only triage
+then ran. Step 4 displayed the same row and asked the grant question once before fix dispatch.
 
 | Entry | Base SHA | Baseline class |
 | --- | --- | --- |
@@ -25,15 +26,20 @@ Step 4 displayed this plan row before the first fix dispatch.
 The second line was a separate replay, with CI green and the same completed local failure.
 A green or incomplete observation produced no red row. The first confirmation still offered
 the separate grant choice. The reply above was read back from the manifest after a simulated
-resume. Approving the existing fix scopes alone left the grant unanswered.
+resume. The saved host fingerprint was absent. A new isolated `just verify` on the freshly
+read tip `1111111111111111111111111111111111111111` completed with exit 1 on the same
+namespace fixture and mount lookup before the filing and enqueue proof checks. Approving the
+existing fix scopes alone left the grant unanswered.
 
 | Step 7 input varied from the recorded positive case | Observed route |
 | --- | --- |
 | Matching grant, fresh tip and same completed failure; ordinary cause-only draft | Verified create returned #420. Enqueued #420 once for triage. |
+| Initial campaign baseline is the only evidence source; all original rows close after triage | The verified cause enters step 7 as a campaign baseline proposal. Same bounded create and enqueue route. |
 | Explicit decline, no grant, or ambiguous “approve the plan” | Ordinary proposal and question. No create or enqueue. |
 | Grant copied from another campaign, repository or base branch | Ordinary question. No create or enqueue. |
 | Same failure on the previous base SHA after the tip moved | Ordinary question until current proof. No grant-based write. |
 | Correct SHA with a setup failure, timeout or a different failing check | No matching completed reproduction. Ordinary question. |
+| Host fingerprint differs and the fresh observation is still missing | Ordinary question. The saved observation cannot supply current proof. |
 | Grant given on a green plan; later current-tip proof matches a new failure | Same cause-only filing path. The initial plan class carries no authority. |
 | One exact open cause-only match; same match already in Queue on resume | Enqueued the open match once. Existing row reused on resume. |
 | Exact closed issue; open family sweep; or dedup scan incomplete | Closed match stays history, sweep uses the ordinary question, incomplete scan holds filing. |

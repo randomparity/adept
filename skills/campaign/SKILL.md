@@ -304,6 +304,8 @@ For each queued issue, check for artifacts from prior runs:
 - **Existing branch/PR incomplete** → **recover branch first**: if a PR exists, resolve its number from the issue link, then `gh pr view <PR> --json headRefName`; else match `feat/<short-slug>-<issue-number>` in `git branch` or `git ls-remote --heads origin` (full shape, not `*-<n>` suffix — #1 must not match ...-11). Persist to manifest. **PR-linked branch → reuse by default** (the PR explicitly names it, satisfying `$quest`'s reuse rule). **Convention-only branch → ask the user** reuse-or-restart before dispatch, without blocking (*Ask without blocking the queue*): hold that row from dispatch and carry the operator's decision in the prompt. Deleting any branch requires explicit user confirmation
 - **No artifacts** → triage normally
 
+Show step 4's red baseline preview before dispatching triage workers.
+
 **Dispatch read-only triage workers** (up to 5 parallel), each a fresh-context worker and never
 a fork, per `$trial-loop` step 1: a fork inherits this orchestrator's active dispatch, merge,
 and label instructions. Each prompt carries completion notes
@@ -419,7 +421,9 @@ Present triage/plan table: issue → verdict, artifact lane, design denominator 
 decomposition, review depth, wave, assigned numbers, mandatory per-PR edits, file scope.
 
 For an applicable step 2 baseline classified `both-red` or `local-red-ci-green`, show a
-`Base baseline` row in that table before the first fix dispatch. Include the observed full
+`Base baseline` row in the plan. Preview the row immediately after step 2, before step 3
+can dispatch read-only triage. Include the row in the step 4 table and keep the single
+grant question at this step's plan confirmation. Include the observed full
 base SHA and class. Use `both-red` for a base failing locally and in CI, and
 `local-red-ci-green` for host divergence. Leave issue-specific cells empty.
 
@@ -954,9 +958,11 @@ The operator owns them from there, though no longer alone: `$clear-map` classifi
 ## 7. Re-Enqueue New Issues
 
 If triage/fixing surfaced new issues or a quest returned adjacent-note follow-up candidates,
-first collect only those **traceable to this batch** and present one proposal table: issue number
-or `unfiled`, title, source issue, evidence and trigger, proposed route, and any same-defect-class
-consolidation. Include bounty-created occurrences that were linked to an open sweep and verified
+collect those **traceable to this batch**. Also collect traceable causes discovered by the
+step 2 baseline itself, including when no worker reports one. Present one proposal table:
+issue number or `unfiled`, title, source issue or `campaign baseline`, evidence and trigger,
+proposed route, and any same-defect-class consolidation.
+Include bounty-created occurrences that were linked to an open sweep and verified
 closed not planned; they are outcomes to report, not queue entries. An unfiled candidate remains
 a proposal: do not create an issue merely because review reported it.
 

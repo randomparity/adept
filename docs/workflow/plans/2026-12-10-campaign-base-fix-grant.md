@@ -33,8 +33,8 @@ Expected implementation size: 75–120 changed lines (S) — plan and follow-up 
 
 ### Steps
 
-1. Add the applicable red baseline row and separate choice to step 4. Store the exact
-   offer, decision, binding and provenance privately and re-read them.
+1. Preview the red baseline row before triage and include it at step 4 with the separate choice.
+   Store the exact offer, decision, binding and provenance privately and re-read them.
 2. Route proven cause-only candidates through the grant in step 7. Verify open matches,
    preserve bounty's evidence and create checks, and apply quest-log's risk label rule.
    Reconcile proven dependents through existing blocked-row and reservation rules.

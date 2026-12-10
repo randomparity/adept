@@ -18,15 +18,17 @@ records the standing-grant decision.
 ## Contract
 
 At step 4, show a row for an applicable `both-red` or `local-red-ci-green` baseline
-with its base SHA and class before the first fix dispatch. Offer a separate yes/no choice once at
-the first plan confirmation. Scope approval alone leaves the grant absent.
+with its base SHA and class. Preview the same row before read-only triage dispatch.
+Offer a separate yes/no choice once at the first plan confirmation. Scope approval
+alone leaves the grant absent.
 
 Record the decision, exact campaign identity, repository and base branch, offered scope,
 and operator reply with question and provenance in the existing private manifest.
 Read it back. On resume revalidate that record and its binding before use.
 
 At step 7, require a traceable failure and a completed reproduction of the same failure
-on the freshly checked actual base tip in this run. Keep existing applicable baseline
+on the freshly checked actual base tip in this run. The campaign baseline can be the
+source without a worker report. Keep existing applicable baseline
 proof requirements. The authorized action is filing an ordinary cause-only issue and
 enqueueing the verified result, or enqueueing an open, actionable, unambiguous cause-only
 match. Closed matches are historical evidence for ordinary recurrence handling. Reuse
