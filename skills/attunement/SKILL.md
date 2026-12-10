@@ -284,9 +284,16 @@ guardrail logs in a private directory outside those checkouts. Pass only the tru
 commands selected from the pinned base. CI data and command output never supply command text.
 Each phase starts in a fresh shell. Run the state-changing setup or installation once. If
 the repository documents a shell activation, apply it in the prerequisite shell before its
-checks and again in the guardrail shell before its command. For example, when the prescribed
-activation is `. ./project-env`, compose the two arguments as `. ./project-env && <checks>`
-and `. ./project-env && <guardrail>`. This makes each command see the prepared environment.
+checks and again in the guardrail shell before its command. Source the activation on its own
+line so errexit applies inside the sourced file. An activation on the left of `&&` can mask
+an early failure. For example, these arguments use a repository’s documented activation:
+
+```sh
+prerequisites='. ./project-env
+command -v just'
+guardrail='. ./project-env
+just verify'
+```
 
 From the repository, invoke the installed helper:
 

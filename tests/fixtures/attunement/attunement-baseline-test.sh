@@ -15,6 +15,7 @@ cd "$SCRATCH/source"
 git init -q
 echo original >tracked
 cat >project-env <<'ACTIVATE'
+set -e
 test -f .installed
 export BASELINE_FIXTURE_PROFILE=development
 echo activate >>"$TRACE"
@@ -48,10 +49,19 @@ unset BASELINE_FIXTURE_PROFILE
 install='test ! -e .installed && touch .installed && echo setup >> "$TRACE"'
 activate='. ./project-env'
 check_profile='test "${BASELINE_FIXTURE_PROFILE:-}" = development'
-observe green "$install" "$activate && $check_profile" "$activate && $check_profile"
+observe green "$install" "$activate
+$check_profile" "$activate
+$check_profile"
 field classification both-green
 [[ $(cat "$TRACE") == "$(printf 'setup\nactivate\nactivate')" ]] ||
 	fail 'expected one setup and separate prerequisite and guardrail activations'
+
+observe green : "$activate
+$check_profile" "$activate
+echo guard-started"
+field local 'not-run (prerequisites failed)'
+field classification unknown
+[[ ! -s $SCRATCH/guard.log ]] || fail 'guardrail ran after activation failed'
 
 for pair in 'green 0 both-green' 'red 1 both-red' 'green 124 local-red-ci-green' \
 	'red 0 local-green-ci-red' 'unknown 0 unknown'; do
