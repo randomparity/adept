@@ -1,10 +1,27 @@
 # Implement the five host substrate records
 
-Expected implementation size: 260–325 changed lines (M).
-Base `main` at `036d442`, branch `feat/host-substrate-577`. The detector accounts for
-145–180 lines, the two suites 100–125, and the skill and version 15–20. Frozen denominator
-250 from #577/#576 R1. Only the new observations belong here. #578 owns baselines, #579
-fingerprints and reuse, #580 worker caps and temp placement. No new configuration.
+Record the worktree and test host substrate beside the architecture status. Extend the detector's
+one-sided emitter with optional platform probes; step 2 copies its classified fields. The stack
+is Bash, host observation commands, awk and jq.
+
+Expected implementation size: 315–380 changed lines (M) — 160–190 detector lines, 145–175 fixture lines and 10–15 skill and manifest lines.
+
+Base `main` at `036d442`, branch `feat/host-substrate-577`. The deterministic platform and
+failure fixtures account for the estimate above the frozen 250-line denominator from #577/#576 R1.
+#578 owns baselines, #579 fingerprints and reuse, #580 worker caps and temp placement.
+
+## Global Constraints
+
+Support Linux and macOS with Bash 3.2 as the floor. Treat Windows and WSL substrate fields as
+unknown. Keep probe tools optional. Emit five ordered KEY/TAB/VALUE records, with stable on
+HOST_FS, HOST_CAPACITY, HOST_KERNEL and HOST_MOUNTS and volatile on HOST_FS_FREE. Publish
+numeric release prefixes and allowlisted filesystem names. Keep helper diagnostics private.
+
+## File map
+
+Extend the existing detector and both fixture suites for the wire contract. Its existing caller
+in attunement step 2 records the five additional lines. The existing plugin manifest carries the
+capability bump. The architecture resolver and original four payload lines keep their owners.
 
 ## Task 1 — Extend the one-sided emitter and pin the payload
 
@@ -38,33 +55,44 @@ and append the following assertion inside the function. Its existing stripped-PA
 all three exit statuses. Keep the old status line, stderr and original three record checks.
 
 ```bash
-local unknown_payload
-unknown_payload=$(printf '%s\n' \
-	$'HOST_FS\tstable worktree=unknown temp=unknown' \
-	$'HOST_FS_FREE\tvolatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' \
-	$'HOST_CAPACITY\tstable logical_cpus=unknown memory_gib=unknown' \
-	$'HOST_KERNEL\tstable family=unknown release=unknown virtualization=unknown' \
-	$'HOST_MOUNTS\tstable types=unknown non_path_root=unknown')
-[[ $(sed -n '5,$p' "$file") == "$unknown_payload" ]] || fail "$name: unknown substrate"
+assert_unknown_substrate "$file" "$name"
+```
+
+Define this helper before the assertion's first invocation:
+
+```bash
+assert_unknown_substrate() {
+	local file=$1 name=$2 unknown_payload
+	unknown_payload=$(printf '%s\n' \
+		$'HOST_FS\tstable worktree=unknown temp=unknown' \
+		$'HOST_FS_FREE\tvolatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' \
+		$'HOST_CAPACITY\tstable logical_cpus=unknown memory_gib=unknown' \
+		$'HOST_KERNEL\tstable family=unknown release=unknown virtualization=unknown' \
+		$'HOST_MOUNTS\tstable types=unknown non_path_root=unknown')
+	[[ $(sed -n '5,$p' "$file") == "$unknown_payload" ]] || fail "$name: unknown substrate"
+}
 ```
 
 In architecture-awareness, before resolver tests, exercise the live host and a stripped Linux and
 Darwin on the same CI job. The existing `run_case` fake returns the same value for every uname
-option; for these two cases use a platform-aware fake. A live success requires the native tools in CI.
+option; use a platform-aware fake for these two cases. The stripped PATH contains only uname:
+all proc reads use the optional cat executable, so no fixture reads the real Linux host’s procfs.
 
 ```bash
 /bin/bash "$DETECTOR" >"$SCRATCH/native"
-case $(uname -s) in
-Darwin) native_family=Darwin ;;
-Linux) native_family=Linux ;;
-esac
-awk -F '\t' -v family="$native_family" '
+awk -F '\t' '
 	NR == 5 && $1 == "HOST_FS" && $2 ~ /^stable worktree=[a-z0-9]+ temp=[a-z0-9]+$/ {n++}
-	NR == 6 && $1 == "HOST_FS_FREE" && $2 ~ /^volatile worktree_bytes=[0-9]+ worktree_inodes=[0-9]+ temp_bytes=[0-9]+ temp_inodes=[0-9]+$/ {n++}
-	NR == 7 && $1 == "HOST_CAPACITY" && $2 ~ /^stable logical_cpus=[1-9][0-9]* memory_gib=[1-9][0-9]*$/ {n++}
-	NR == 8 && $1 == "HOST_KERNEL" && index($2, "stable family=" family " release=") == 1 {n++}
+	NR == 6 && $1 == "HOST_FS_FREE" && $2 ~ /^volatile worktree_bytes=([0-9]+|unknown) worktree_inodes=([0-9]+|unknown) temp_bytes=([0-9]+|unknown) temp_inodes=([0-9]+|unknown)$/ {n++}
+	NR == 7 && $1 == "HOST_CAPACITY" && $2 ~ /^stable logical_cpus=([1-9][0-9]*|unknown) memory_gib=([1-9][0-9]*|unknown)$/ {n++}
+	NR == 8 && $1 == "HOST_KERNEL" && $2 ~ /^stable family=(Linux|Darwin|unknown) release=([0-9]+(\.[0-9]+)*|unknown) virtualization=(vm|none|container|unknown)$/ {n++}
 	NR == 9 && $1 == "HOST_MOUNTS" && $2 ~ /^stable types=[a-z0-9_,]+ non_path_root=(yes|no|unknown)$/ {n++}
 	END {exit !(n == 5 && NR == 9)}' "$SCRATCH/native" || fail 'native substrate'
+native_os=$(uname -s 2>/dev/null) || native_os=unknown
+native_banner=$(uname -r 2>/dev/null) || native_banner=''
+wsl_token='(^|[^[:alnum:]])([Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])'
+if [[ $native_os == Linux && ( -n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} || $native_banner =~ $wsl_token ) ]]; then
+	assert_unknown_substrate "$SCRATCH/native" WSL
+fi
 for platform in Darwin Linux; do
 	bin="$SCRATCH/$platform"
 	mkdir -p "$bin"
@@ -105,21 +133,31 @@ git:rev-parse) pwd ;;
 sysctl:-n)
 	case "$2" in hw.logicalcpu) echo 8 ;; hw.memsize) echo 20000000000 ;; kern.hv_vmm_present) echo 1 ;; esac ;;
 getconf:_NPROCESSORS_ONLN) echo 8 ;;
-systemd-detect-virt:--container) echo docker ;;
+systemd-detect-virt:*)
+	case "${VIRT:-container}:$1" in
+	container:--container) echo docker ;;
+	bare:* | vm:--container | partial:--container) echo none; exit 1 ;;
+	vm:--vm) echo kvm ;;
+	bad-status:*) echo none; exit 2 ;;
+	extra-line:*) printf 'none\n\n'; exit 1 ;;
+	*) echo private-error; exit 1 ;;
+	esac ;;
 cat:/proc/meminfo) echo 'MemTotal:       19531250 kB' ;;
 cat:/proc/self/mountinfo)
+	echo '9 private nonsense relative / rw - ext4 abc rw'
+	[ "${BAD_MOUNT_ONLY:-}" != 1 ] || exit 0
 	echo '1 0 0:1 / / rw - btrfs /private-device rw'
 	echo '2 1 0:2 net:[7] /private rw - nsfs nsfs rw'
 	echo '3 1 0:3 / /private/label rw - private-label src rw' ;;
 findmnt:-n)
 	case "$3" in "$TMPDIR") echo tmpfs ;; *) echo btrfs ;; esac ;;
 stat:-f)
-	case "$5" in "$TMPDIR") echo '1024 0 broken' ;; *) echo '4096 16 42' ;; esac ;;
+	case "$5" in "$TMPDIR") echo '1024 0 broken' ;; *) echo '4096 16 0' ;; esac ;;
 mount:) printf '%s\n' 'dev on / (apfs, local)' 'dev on /mount space (tmpfs, local)' 'private on /a (private-label, local)' ;;
 df:--libxo)
 	case "$4" in
 	"$TMPDIR") fields='"name":"dev","available-blocks":0,"mounted-on":"/mount space"' ;;
-	*) fields='"name":"dev","available-blocks":64,"inodes-free":42,"mounted-on":"/"' ;;
+	*) fields='"name":"dev","available-blocks":64,"inodes-free":0,"mounted-on":"/"' ;;
 	esac
 	printf '{"storage-system-information":{"filesystem":[{%s}]}}\n' "$fields" ;;
 *) exit 1 ;;
@@ -130,7 +168,7 @@ for tool in uname git getconf sysctl systemd-detect-virt cat findmnt stat mount 
 	ln -s probe "$bin/$tool"
 done
 for platform in Linux Darwin; do
-	for release in 6.12.3-private-build 6.12-Microsoft-WSL; do
+	for release in 6.12.3-private-build 6.12.3-newslab 6.12.3-microsoftish 6.12.3-Microsoft-WSL; do
 		env -i PLATFORM="$platform" RELEASE="$release" TMPDIR="$SCRATCH/temp space" \
 			PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out" 2>"$bin/err"
 		[[ ! -s "$bin/err" ]] || fail 'probe diagnostic escaped'
@@ -140,14 +178,12 @@ for platform in Linux Darwin; do
 		fi
 		want=$(printf '%s\n' \
 			$'HOST_FS\t'"stable worktree=$fs temp=tmpfs" \
-			$'HOST_FS_FREE\tvolatile worktree_bytes=65536 worktree_inodes=42 temp_bytes=0 temp_inodes=unknown' \
+			$'HOST_FS_FREE\tvolatile worktree_bytes=65536 worktree_inodes=0 temp_bytes=0 temp_inodes=unknown' \
 			$'HOST_CAPACITY\tstable logical_cpus=8 memory_gib=16' \
 			$'HOST_KERNEL\t'"stable family=$platform release=6.12.3 virtualization=$marker" \
 			$'HOST_MOUNTS\t'"stable types=$types non_path_root=$roots")
 		if [[ $platform == Linux && $release == *WSL* ]]; then
 			want=$(printf '%s\n' "$want" | sed -E 's/=[^ ]+/=unknown/g')
-		elif [[ $platform == Darwin && $release == *WSL* ]]; then
-			want=${want/release=6.12.3/release=6.12}
 		fi
 		[[ $(sed -n '5,$p' "$bin/out") == "$want" ]] || fail "$platform substrate ($release)"
 	done
@@ -158,8 +194,17 @@ for platform in Linux Darwin; do
 		'volatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' ]] ||
 		fail "$platform accepted failed disk probe output"
 done
-for platform in MINGW64_NT MSYS_NT CYGWIN_NT; do
-	env -i PLATFORM="$platform" PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
+for scenario in bare vm partial bad-status extra-line; do
+	env -i PLATFORM=Linux VIRT="$scenario" BAD_MOUNT_ONLY=1 TMPDIR="$SCRATCH/temp space" \
+		PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
+	case $scenario in bare) marker=none ;; vm) marker=vm ;; *) marker=unknown ;; esac
+	[[ $(read_record "$bin/out" HOST_KERNEL) == "stable family=Linux release=6.12.3 virtualization=$marker" ]] ||
+		fail "$scenario virtualization"
+	[[ $(read_record "$bin/out" HOST_MOUNTS) == 'stable types=unknown non_path_root=unknown' ]] ||
+		fail 'malformed mountinfo supplied evidence'
+done
+for platform in Linux MINGW64_NT MSYS_NT CYGWIN_NT; do
+	env -i PLATFORM="$platform" WSL_INTEROP=fixture PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
 	want=$(printf '%s\n' "$want" | sed -E 's/=[^ ]+/=unknown/g')
 	[[ $(sed -n '5,$p' "$bin/out") == "$want" ]] || fail "$platform substrate"
 done
@@ -206,7 +251,8 @@ summarize_mounts() {
 	if [[ $family == Linux ]]; then
 		mounts=$(probe cat /proc/self/mountinfo)
 		rows=$(probe awk '
-			NF < 10 || $1 !~ /^[0-9]+$/ {bad=1; next}
+			NF < 10 || $1 !~ /^[0-9]+$/ || $2 !~ /^[0-9]+$/ ||
+			  $3 !~ /^[0-9]+:[0-9]+$/ || $5 !~ /^\// {bad=1; next}
 			{ for (i=7; i<=NF && $i!="-"; i++) {}
 			  if (i+3 != NF) {bad=1; next}
 			  print $(i+1); count++; if ($4 !~ /^\//) nonpath=1 }
@@ -268,6 +314,17 @@ observe_path() {
 	fi
 }
 
+virt_check() {
+	local result status=0
+	result=$(systemd-detect-virt "$1" 2>/dev/null; status=$?; printf '.'; exit "$status") || status=$?
+	result=${result%.}
+	result=${result%$'\n'}
+	if [[ $status == 1 && $result == none ]]; then printf no
+	elif [[ $status == 0 && -n $result && $result != none && $result != *[!a-zA-Z0-9_-]* ]]; then printf yes
+	else printf unknown
+	fi
+}
+
 emit_substrate() {
 	local LC_ALL=C family release=unknown virtualization=unknown types=unknown non_path=unknown
 	local cpus=unknown memory=unknown mounts='' platform banner release_re='^[0-9]+(\.[0-9]+)*'
@@ -279,10 +336,8 @@ emit_substrate() {
 	case "$platform" in Linux | Darwin) family=$platform ;; *) family=unknown ;; esac
 	if [[ $family == Linux ]]; then
 		[[ -n $banner ]] || banner=$(probe cat /proc/sys/kernel/osrelease)
-		case $banner in
-		*[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]* | *[Ww][Ss][Ll]*) family=unknown ;;
-		esac
-		[[ -z ${WSL_INTEROP:-} && -z ${WSL_DISTRO_NAME:-} ]] || family=unknown
+		local wsl_token='(^|[^[:alnum:]])([Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])'
+		if [[ $banner =~ $wsl_token || -n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} ]]; then family=unknown; fi
 	fi
 	if [[ $family != unknown ]]; then
 		if [[ $banner =~ $release_re ]]; then release=${BASH_REMATCH[0]}; fi
@@ -292,9 +347,15 @@ emit_substrate() {
 			cpus=$(decimal "$(probe getconf _NPROCESSORS_ONLN)")
 			bytes=$(probe cat /proc/meminfo)
 			bytes=$(product "$(probe awk '$1=="MemTotal:" && $3=="kB" && NF==3 {print $2}' <<<"$bytes")" 1024)
-			if [[ -n $(probe systemd-detect-virt --container) ||
-				-n $(probe cat /run/systemd/container) ]]; then virtualization=container
-			elif [[ -n $(probe systemd-detect-virt --vm) ]]; then virtualization=vm
+			local container vm
+			container=$(virt_check --container)
+			if [[ $container == yes || -n $(probe cat /run/systemd/container) ]]; then
+				virtualization=container
+			else
+				vm=$(virt_check --vm)
+				if [[ $vm == yes ]]; then virtualization=vm
+				elif [[ $vm == no && $container == no ]]; then virtualization=none
+				fi
 			fi
 		else
 			tmp=${tmp:-$(probe getconf DARWIN_USER_TEMP_DIR)}
@@ -339,9 +400,10 @@ The task plan contains those lines for downstream readers. No new command or res
 
 **Verification**
 
-- Mode: task-test-not-applicable — the rendered task plan is written by a model and checked by
-  the operator; the repo has no executable consumer for skill instructions. Run the spec's five
-  manual cases, recording input, emitted lines, extra actions and human pass/fail for each.
+- Mode: task-test-not-applicable — the plan is model-authored and the repo has no executable consumer
+  for skill instructions. The implementer manually exercises spec cases R1–R5. Record the
+  actual input, returned lines, extra tool actions and evaluator for each, comparing them with
+  the row's required/forbidden traits. Record any unavailable evaluation as unverified.
 - Mode: focused-test — the campaign-reserved manifest version is 7.34.0. Red on base returns
   false: `jq -e '.version == "7.34.0"' .claude-plugin/plugin.json`. Green: the same command prints true.
 
