@@ -279,8 +279,10 @@ private baseline evidence and apply the missing-record path. On entry or resume,
 any recorded observation with the freshly fetched base tip and a current capture from an
 equivalent prepared environment. Apply the
 [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
-Reuse applicable evidence and its verdict. Otherwise run attunement's base-tip observation
-and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
+Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
+step 5's live admission and temporary environment to the batch baseline. Count existing owners
+on resume; use one as the ceiling before a worker plan exists. On a hold, use the occupied-slot or resource-hold path in step 5.
+Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
 touching issues.
 
 ## 3. Triage
@@ -389,6 +391,10 @@ Count issues needing fixes. **Every fix runs in a worker** — never inline.
 - **Parallel (up to 5 active workers)**: for independent issues. Use the lowest applicable
   task, campaign and available harness concurrency limit, including one.
 
+Alongside the worker limit, budget concurrent full local guardrails at dispatch using step 5.
+A quest reserves one possible full run for its lifetime. This conservative choice lets workers
+run their own guardrails without a cross-worker lock.
+
 Keep the existing `Wave` column: `s1`, `s2`... retain serial merge order; `w1`, `w2`...
 name finite planned approval groups, not execution barriers. Fix each group's
 membership in the plan before dispatch; do not extend it as capacity becomes available.
@@ -493,6 +499,55 @@ until the manifest can be reconciled.
 
 ## 5. Execute Fixes
 
+**Admit full local guardrails.** Before each serial, parallel, replacement or refill dispatch,
+reconcile reservations and read fresh observations on the host that will execute the commands.
+Apply the same admission and command environment to an orchestrator-owned full run (such as a
+merge refresh). Serialize admission decisions through the manifest’s existing sole writer.
+Independent remote CI jobs consume no local reservation. Keep worker, dependency and landing
+limits in force. Run full suites sequentially inside each reservation, including nested workers
+and managed hooks. Count active and uncertain attempts or commands against the cap on that host.
+A falling cap holds new starts until occupancy is below it. Let existing work finish.
+When an occupied slot prevents admission, await the owning run or command, then recompute.
+If the host cannot admit even one run, record a resumable resource hold with the limiting
+observation and affected operation. Surface the hold to the operator and continue independent
+eligible work. With no owner, there is no release event to wait for. On a resource-change
+signal or operator resume, take fresh measurements and repeat admission. Unchanged or still
+insufficient evidence keeps the hold; leave host remediation to the operator.
+
+Try the existing effective temp parent, then a writable external worktree parent. For each,
+run the installed attunement detector with its command environment's `TMPDIR` set to that
+exact physical directory. Read `HOST_FS.temp`, `HOST_FS_FREE.temp_bytes/temp_inodes` and
+`HOST_CAPACITY.logical_cpus/memory_gib`. Use a verified disk-backed, non-tmpfs parent outside
+checkouts protected from other users' renames (owner-controlled or sticky system temp). Require
+at least 1 GiB free and strictly more than 262,144 free inodes. Unknown filesystem, bytes or
+inodes cannot qualify a parent. Do not infer backing from another mount or an earlier baseline.
+
+For a qualifying parent compute the minimum of the existing worker ceiling, CPUs / 2,
+memory GiB / 2, free bytes / 2³⁰ and free inodes / 262,144. Round each quotient down;
+round positive sub-budget CPU or memory up to one. An unknown CPU or memory bound contributes
+one; a known zero contributes zero. The inode budget allows roughly a quarter of the incident's
+one-million-inode pool per suite. These are admission estimates, refreshed on each decision.
+If occupancy meets or exceeds the current bound, record the hold. Otherwise exclusively create a fresh owner-only directory under the exact parent
+(e.g. `mktemp -d` with a quoted template) for this attempt. If allocation fails try the remaining
+candidate. If none works, use the original default temp environment, cap the host at one while
+that fallback reservation lasts, and record the degradation. Known zero capacity, exhausted
+default bytes/inodes, or an unusable default holds admission even at one. Before probing or
+admitting fallback, verify the actual default parent and the path used by the command protect
+its entries from other users' removal, replacement or rename. Check ownership and effective
+permissions (including applicable ACLs) along the resolved path. A private owner-controlled
+directory or a trusted-owner sticky system temp directory can qualify. If protection is
+missing or uncertain, hold without creating a probe. Otherwise exclusively create and remove
+a disposable file to confirm usability. No worker owns the fallback root.
+
+Before starting work, atomically record and read back the applied formula and fallback rule,
+live inputs, chosen parent or default, cap, occupied slots and admission result in existing
+private manifest notes. Bind each reservation and any fresh directory's absolute physical
+parent/child paths and original device/inode identities to this host, row and attempt (or named campaign operation for a batch baseline or refresh).
+Record a pending dispatch before sending and bind its returned worker as usual. Reconcile
+uncertain sends, live command handles and prior reservations on resume before reusing capacity.
+If a pre-dispatch allocation must be unwound, apply the same identity checks as at row cleanup.
+Keep host paths and resource facts private.
+
 When issue goes **in-flight**, flip status and **read back the actual branch name** from the
 worker report or `gh pr view --json headRefName`. Record it in the `Branch` column. Don't
 pre-assign — `$quest` derives its own `feat/<short-slug>-<n>`. The `headRefName` path records
@@ -517,6 +572,11 @@ a legacy row's missing binding from producer login, a public charter or branch n
 
 Each prompt carries:
 - Issue number, acceptance criteria, **completion notes verbatim** (private dispatch context) and the **public-safe summary** (the only form allowed on public surfaces: acceptance criteria, `WORK:` annotations, PR bodies)
+- Pass the exact private worker temporary directory (or the original default environment on
+  fallback) and its one-run reservation. Require that environment for the actual setup, baseline,
+  guardrail and push commands and their descendants; explicitly set it on each command where
+  shells are isolated. Workers never prune a shared parent or another attempt's directory.
+
 - Long commands run in the foreground with a raised timeout, and a worker never ends a turn waiting on a completion notification.
 - Exact approved exclusions and owners, their operator-approval provenance, and the relevant epic
   direction copied from the manifest. The quest rechecks the exclusion set and stops before design
@@ -841,6 +901,20 @@ After each verified merge outcome is recorded, emit the after-merge progress upd
 
 **The precondition binds to an agent this run dispatched.** A row you adopted on resume with its PR already open, and a row whose cleanup an earlier run deferred, have no such agent and never will — waiting on a notification that cannot arrive leaks them permanently. For those, observe instead — `git worktree list` first, then one of two cases: **either** no worktree holds the branch, so there is nobody to disturb, **or** the one that holds it reports an empty `git status --porcelain`, so nobody was working in it. Both are readable before anything is removed, which is the point: a precondition you can only settle by performing the removal it authorizes is not a precondition. Anything else defers.
 
+At attempt reconciliation or row cleanup, release its test reservation only after the owning worker has observably ended
+and all commands that could use it have completed or the harness confirms their termination.
+Reconcile this at step 5 refill as well: a finished worker with an outstanding command still
+occupies capacity. Reconcile every ended, blocked or superseded attempt and dispose of its
+released allocation here even if its row never reaches merge cleanup. For orchestrator-only
+runs, release and dispose at the owned command's end. Absence of a
+worktree or a clean checkout cannot release a temp allocation. For an undispatched attempt,
+establish that no worker or command received it. Keep uncertain owners and paths on resume.
+At cleanup of a released attempt, remove only its recorded private directory, using the
+repository's safe disposal operation. Verify host, attempt, physical parent, direct child,
+original identities and owner; refuse symlink substitution, nested mounts or uncertain
+containment. Do not follow links while disposing. Defer and report any unverifiable allocation.
+The default directory, parent and siblings are never cleanup targets.
+
 With that satisfied, clean the row up in this order:
 
 1. **Confirm the branch actually landed** — fetch, then `git merge-base --is-ancestor <branch> origin/<BASE_BRANCH>`. Required, and the liveness check does not make it redundant: an agent can end having left a commit that never landed, which is exactly what the observed incident produced. Do **not** use `git diff <BASE_BRANCH> <branch>` — that is a symmetric tree comparison, so a *sibling's* merge into the base makes it non-empty for a branch that landed perfectly, and deferred rows are precisely the ones swept after later merges. A squash or rebase merge rewrites the commits and defeats ancestry; there the evidence is **containment in the merged head**, `git merge-base --is-ancestor <branch> <headRefOid>` for the `headRefOid` from `gh pr view <PR> --json headRefOid`. An exit other than 0 or 1 from that command is a fault, not a verdict — typically exit 128 because the `headRefOid` sha never reached the local object database, which happens routinely once GitHub deletes the head branch on merge and a later fetch prunes the remote-tracking ref. Fetch `refs/pull/<PR>/head` once — it survives head-branch deletion and updates only `FETCH_HEAD`, never the local branch — and re-run the containment test against the `headRefOid` sha itself, not against `FETCH_HEAD`; only a fault on that retry counts toward neither test being satisfied. Containment, not equality: a local tip *behind* the merged head is ordinary — a reviewer commits a suggestion in the web interface, and a plain fetch never fast-forwards the local branch — and everything that tip holds is in the pull request, while a tip carrying commits the pull request does not still fails. Match on the branch *name* alone — `gh pr list --head <branch> --state merged` — and this degrades to a no-op here, because you just merged that PR for that branch, so it always hits and waves through the one case the check exists for. Neither test satisfied → leave the row `merged`, put it in the deferred list, and delete nothing.
@@ -969,6 +1043,16 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 **GitHub is the parked state** (quest-log skill). Who writes the label depends on who parked it:
 - **Worker reported blocker** → it already posted `WORK:TRAJECTORY` and set `status:blocked`/`status:needs-human`. Record `Status: blocked` with reason from report. Don't rewrite label.
 - **You block it** (triage inconclusive, merge-phase blocker, orchestrator decision) → post `WORK:TRAJECTORY` note, ensure-create and set label (`status:blocked` for external dependency, `status:needs-human` for human diagnosis). Compose it with both markers and post it through the [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses a block missing either.
+
+During drain, revisit step 6's temp disposal for released attempts, including blocked rows.
+Before final reporting or archival, give the operator a private cleanup handoff for every
+retained allocation, even on a merged row with its worktree gone. Identify the campaign,
+host, row/attempt or campaign operation, outstanding worker/command handle, and saved
+allocation record (original parent/child paths and identities). Give the release evidence
+still needed and step 6's identity-checked disposal procedure. Preserve the record in the
+owner-only manifest through archival and give its private reference to the operator. An
+unresolved identity or command leaves that allocation intact. A sibling with verified release
+can be cleaned independently. Branch and worktree disposal still requires its merge gates.
 
 Ensure manifest row and GitHub state agree before moving on.
 
