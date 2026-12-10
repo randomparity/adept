@@ -170,7 +170,7 @@ Beside each command, record three facts the command line alone does not carry:
 — measured from an actual run of the command during this preflight or its
 caller's work — or an explicit `unknown` when the command has never run. Do
 not record a recommended timeout instead: a timeout budget is caller policy
-layered on top of a measurement, and an unrun command supports neither claim.
+layered on top of a measurement, and an unrun command has no observed duration.
 `unknown` tells the reader to bound the first run generously; a duration tells
 them what every later run costs. Update the entry when a later run replaces
 an `unknown`.
@@ -247,6 +247,82 @@ that directory, and its record format carries a tooling slot in `tags` for
 precisely this read. This is the compounding loop `$detect-curse` runs before
 investigating a failure, applied before anything goes red. No hit is a normal
 result and costs one command — as is no `docs/solutions/` at all.
+
+### Observe the base-tip guardrail
+
+After discovery, pin the full commit SHA of the freshly fetched canonical base branch tip.
+Keep any discovery-only placement check read-only. When the caller permits execution,
+run the repository's full **local** guardrail once in a new detached worktree at that SHA.
+Read the recipe, setup and prerequisite instructions from that commit. Use the repository's
+authorized setup recipe, including its documented hook and host effects. If no setup is
+prescribed, use the shell no-op `:`. Separate the prerequisites for **running setup** from
+those setup supplies. Verify the former before setup and the latter inside the prepared
+worktree, including the guardrail entry point. A missing required permission, unavailable
+base, setup prerequisite or full command records `local: not-run (<reason>)` and an unknown
+classification. Continue the independent CI read when the commit is known.
+
+Select the CI workflow(s) that step 5 identified as verifying that guardrail. Use the
+canonical GitHub repository and host and the applicable branch/event context at this SHA.
+For example, for a push workflow on the base branch use the following per workflow:
+
+```sh
+gh run list --repo "$repo" --workflow "$workflow" --branch "$base" --event push \
+  --commit "$sha" --limit 1 --json headSha,headBranch,event,status,conclusion,databaseId,attempt
+```
+
+Require the returned SHA and context to match and retain the run ID and attempt. Use
+`green` for completed success and `red` for completed failure. Missing or pending evidence,
+an inconclusive conclusion, an unreadable response or an ambiguous workflow selection yields
+`unknown`. Across applicable workflows, an unknown makes the CI observation unknown,
+otherwise any red makes it red, otherwise it is green. An empty set is unknown.
+Keep read failures and their causes visible. Look up CI without waiting for a pending run.
+
+Choose the external parent used for repository worktrees (configured location, otherwise
+the repository's sibling worktree directory). Resolve it physically outside the repository's
+checkouts and create it if needed and authorized. Create separate setup/diagnostic and
+guardrail logs in a private directory outside those checkouts. Pass only the trusted shell
+commands selected from the pinned base. CI data and command output never supply command text.
+Each phase starts in a fresh shell. Run the state-changing setup or installation once. If
+the repository documents a shell activation, apply it in the prerequisite shell before its
+checks and again in the guardrail shell before its command. Source the activation on its own
+line so errexit applies inside the sourced file. An activation on the left of `&&` can mask
+an early failure. For example, these arguments use a repository’s documented activation:
+
+```sh
+prerequisites='. ./project-env
+command -v just'
+guardrail='. ./project-env
+just verify'
+```
+
+From the repository, invoke the installed helper:
+
+```sh
+"<plugin root>/skills/attunement/scripts/observe-baseline" \
+  "$sha" "$worktree_parent" "$cost" "$ci" "$setup" "$prerequisites" "$guardrail" \
+  2>"$private_log" 3>"$guardrail_log"
+```
+
+Use the observed full-command cost rounded **up** to whole seconds (at least one), or
+`unknown`. The guardrail gets three times that cost, or 1,800 seconds for unknown. Cold setup and
+prerequisite checks each get their own 1,800-second allowance. The helper samples completion
+every 0.1 seconds. If the command and timer both finish between samples, the completed command
+provides the verdict. Scheduling can extend this interval.
+Allow the enclosing call sufficient time for setup, checks, the guardrail and cleanup.
+Keep its original handle until completion. A tool yielding the handle is no timeout.
+The child shell uses Bash with errexit, nounset and pipefail; pass an explicit interpreter
+when the repository requires one. Keep setup-produced files required by the command.
+If the helper itself fails, retain its diagnostics and report the incomplete observation.
+
+In step 5's verification record retain the base SHA, command and output reference, setup and
+prerequisite verdicts, CI run evidence, local and CI states, classification, guardrail exit
+status, failure count, elapsed seconds and timeout budget. Read the runner summary from the
+guardrail-only log for failure count, zero for a completed green command, and `unknown` if no tally is established.
+An unstarted run has unknown guardrail exit and duration. A timed-out run has elapsed time
+and unknown guardrail exit. Only a completed command updates the observed full-command cost.
+Read `both-red` as a failing base on both sides and `local-red-ci-green` as host divergence.
+`both-green`, `local-green-ci-red` and `unknown` preserve the other comparison outcomes.
+Keep the details private under the existing verification-result rules.
 
 ## 6. Confirm gh authentication
 
