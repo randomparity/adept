@@ -270,7 +270,15 @@ and blocker; it never repeats creation.
 
 ## 2. Environment Discovery
 
-Run `$attunement` **once** for the batch to get `BASE_BRANCH`, guardrail commands, gh auth, ADR-index coupling (`coupled` | `not coupled` | `no index`), and any mandatory shared per-PR edit rules found among the known landmines. Record these in the manifest. On resume, read from manifest and skip re-running (re-confirm auth and clean tree only). Stop on blockers before touching issues.
+Run `$attunement` once for the batch to discover `BASE_BRANCH`, guardrails, gh auth,
+ADR-index coupling and mandatory shared per-PR edits. Keep those facts and the base-tip
+baseline in the private manifest. On entry or resume, before launching the baseline, compare
+any recorded observation with the freshly fetched base tip and a current capture from an
+equivalent prepared environment. Apply the
+[baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Reuse applicable evidence and its verdict. Otherwise run attunement's base-tip observation
+and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
+touching issues.
 
 ## 3. Triage
 

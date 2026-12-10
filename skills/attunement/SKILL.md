@@ -295,6 +295,16 @@ guardrail='. ./project-env
 just verify'
 ```
 
+To bind the host evidence to this run, include a detector capture in the trusted guardrail
+command after any activation and immediately before the guardrail itself. Invoke the
+installed detector as in step 2, in this prepared worktree. Save its output to a fresh
+private file outside the disposable worktree; keep diagnostics separate from the guardrail
+log. Handle capture failure independently so the guardrail still runs and supplies its own
+exit status. After the run retain the four stable lines and their
+[host fingerprint](../../references/true-seeing.md#reusing-a-base-tip-baseline) with this
+baseline. Record the fingerprint as unavailable when the guardrail phase never started or
+its capture could not be validated.
+
 From the repository, invoke the installed helper:
 
 ```sh

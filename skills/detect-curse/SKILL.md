@@ -36,6 +36,12 @@ whole thing. File paths, line numbers, and error codes frequently name the cause
 outright, and skipping past them to form a theory is the most common way this
 process is skipped.
 
+When a failure reproduces locally and the comparable CI guardrail passed at the same SHA,
+list the failing run's four [stable host records](../../references/true-seeing.md#reusing-a-base-tip-baseline)
+as the first suspects before forming a hypothesis. Use the recorded values, including
+unknowns; when a value was never captured, mark it unavailable. Investigate which observed
+difference could explain the symptom.
+
 **Check prior art before investigating yourself.** Search `docs/solutions/` for
 this root cause: `rg -li '<distinctive error string>' docs/solutions/`, then the
 root-cause keywords. The global standards require this check before debugging,
@@ -224,6 +230,9 @@ triggering condition first, derive the duration from the known interval rather
 than guessing, and write the reason in a comment.
 
 ## When there is genuinely no root cause
+
+For same-SHA local-only divergence, require the step-1 stable-record list and what the
+investigation tested or ruled out before recording an environmental disposition.
 
 Sometimes investigation concludes the cause is environmental, timing-dependent,
 or in something you do not control. That is a real outcome. Record what you

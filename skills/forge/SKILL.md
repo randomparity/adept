@@ -264,18 +264,18 @@ checkout as a fallback for failed isolation.
 **Then set up and verify a clean baseline.** Check the checkout's local
 prerequisites and readiness; install missing dependencies for applicable
 manifests — `package.json`, `Cargo.toml`, `requirements.txt`, `pyproject.toml`,
-`go.mod`. Reuse a recorded successful baseline only if it covers the exact
-base, its tested inputs (including dependencies, configuration, generated and
-untracked files), command scope, and applicable environment/target. Compare
-the evidence under [true-seeing](../../references/true-seeing.md); a commit ID
-alone does not prove this checkout's baseline, and CI results support only
-their recorded environment, not unrun local or target-specific checks. If the
-record is missing, incomplete, or inapplicable, run the project's test command
-and record the result. Do not reuse a failed, cancelled, incomplete, or flaky
-result as a clean baseline. A baseline you did not check is a baseline blamed on
-your change.
+`go.mod`. Compare the prepared checkout with attunement's base-tip observation under the
+[baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Reuse an applicable completed local result, routing a red result to failure handling below.
+When the SHA, fingerprint or other applicability evidence fails to match, run the project's
+baseline command in this prepared checkout and record its actual inputs, stable lines and
+fingerprint. Check CI only for the same SHA and applicable guardrail when reporting the
+comparison. A failed, cancelled, incomplete or flaky result cannot establish a clean base.
 
-On a failing baseline the response depends on who is reachable:
+For every failing-baseline report, carry the failed run's host fingerprint and its
+[attunement classification](../attunement/SKILL.md#observe-the-base-tip-guardrail).
+Classify a fresh run from its own local and comparable CI evidence. Use `unknown` when
+the comparison is incomplete and report an unavailable digest explicitly.
 
 First establish whether the cause is understood. Direct correction is allowed only when the
 current failure artifact or an already-recorded investigation identifies a specific cause and the
