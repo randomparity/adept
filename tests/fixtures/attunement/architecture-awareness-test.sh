@@ -28,18 +28,29 @@ assert_contains() {
 	rg -Fq -- "$expected" "$file" || fail "$file does not contain: $expected"
 }
 
-# Every detector exit path appends the three one-sided host records after the
+# Every detector exit path appends the eight one-sided host records after the
 # status line. These cases all run with PATH stripped to the fake uname's
 # directory alone, so every observation tool is missing and both observable
 # records must sit at their explicit markers -- that is the fail-open contract,
 # and it is asserted exactly. HOST_TOOL_STEERING is environment-dependent (the
 # suite's own LANG or GH_* variables are legitimately present), so it is
 # asserted by grammar: names only, or `none`.
+assert_unknown_substrate() {
+	local file=$1 name=$2 unknown_payload
+	unknown_payload=$(printf '%s\n' \
+		$'HOST_FS\tstable worktree=unknown temp=unknown' \
+		$'HOST_FS_FREE\tvolatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' \
+		$'HOST_CAPACITY\tstable logical_cpus=unknown memory_gib=unknown' \
+		$'HOST_KERNEL\tstable family=unknown release=unknown virtualization=unknown' \
+		$'HOST_MOUNTS\tstable types=unknown non_path_root=unknown')
+	[[ $(sed -n '5,$p' "$file") == "$unknown_payload" ]] || fail "$name: unknown substrate"
+}
+
 assert_one_sided_records() { # file name
 	local file="$1" name="$2" shell_record='' userland_record='' steering='' count
 	count="$(wc -l <"$file" | tr -d ' ')"
-	[[ "$count" -eq 4 ]] ||
-		fail "$name: expected status line plus three one-sided records, got $count lines"
+	[[ "$count" -eq 9 ]] ||
+		fail "$name: expected status line plus eight one-sided records, got $count lines"
 	# One shared redirect: separate `{ read; } <file` blocks would each reopen
 	# the file and every record would be the status line.
 	{
@@ -55,6 +66,7 @@ assert_one_sided_records() { # file name
 	local steering_re=$'^HOST_TOOL_STEERING\t(none|[A-Z][A-Z0-9_]*( [A-Z][A-Z0-9_]*)*)$'
 	[[ "$steering" =~ $steering_re ]] ||
 		fail "$name: HOST_TOOL_STEERING off-contract: $steering"
+	assert_unknown_substrate "$file" "$name"
 }
 
 assert_status_line() { # file name expected-first-line
@@ -143,6 +155,38 @@ run_case bell output $'riscv\a64' 0 2 $'unsupported\t$\'riscv\\a64\'' \
 run_case uname-failure fail '' 42 3 $'detection-failed\tuname-exit-42' \
 	'detect-host-architecture: uname -m failed with exit 42; retry after fixing uname'
 run_missing_uname
+
+/bin/bash "$DETECTOR" >"$SCRATCH/native"
+awk -F '\t' '
+	NR == 5 && $1 == "HOST_FS" && $2 ~ /^stable worktree=[a-z0-9]+ temp=[a-z0-9]+$/ {n++}
+	NR == 6 && $1 == "HOST_FS_FREE" && $2 ~ /^volatile worktree_bytes=([0-9]+|unknown) worktree_inodes=([0-9]+|unknown) temp_bytes=([0-9]+|unknown) temp_inodes=([0-9]+|unknown)$/ {n++}
+	NR == 7 && $1 == "HOST_CAPACITY" && $2 ~ /^stable logical_cpus=([1-9][0-9]*|unknown) memory_gib=([1-9][0-9]*|unknown)$/ {n++}
+	NR == 8 && $1 == "HOST_KERNEL" && $2 ~ /^stable family=(Linux|Darwin|unknown) release=([0-9]+(\.[0-9]+)*|unknown) virtualization=(vm|none|container|unknown)$/ {n++}
+	NR == 9 && $1 == "HOST_MOUNTS" && $2 ~ /^stable types=[a-z0-9_,]+ non_path_root=(yes|no|unknown)$/ {n++}
+	END {exit !(n == 5 && NR == 9)}' "$SCRATCH/native" || fail 'native substrate'
+native_os=$(uname -s 2>/dev/null) || native_os=unknown
+native_banner=$(uname -r 2>/dev/null) || native_banner=''
+wsl_token='(^|[^[:alnum:]])([Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])'
+if [[ $native_os == Linux && (-n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} || $native_banner =~ $wsl_token) ]]; then
+	assert_unknown_substrate "$SCRATCH/native" WSL
+fi
+for platform in Darwin Linux; do
+	bin="$SCRATCH/$platform"
+	mkdir -p "$bin"
+	cat >"$bin/uname" <<'SH'
+#!/bin/sh
+case "$1" in
+-m) echo x86_64 ;;
+-s) echo "$PLATFORM" ;;
+-r) echo 6.12-private ;;
+esac
+SH
+	chmod +x "$bin/uname"
+	env -i PLATFORM="$platform" PATH="$bin" /bin/bash "$DETECTOR" >"$bin/out"
+	sed "s/family=$platform release=6.12/family=unknown release=unknown/" "$bin/out" >"$bin/partial"
+	assert_contains "$bin/out" "family=$platform release=6.12 virtualization=unknown"
+	assert_one_sided_records "$bin/partial" "$platform missing observation tools"
+done
 
 assert_context() {
 	local expected="$1"

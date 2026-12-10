@@ -206,4 +206,94 @@ else
 	printf '  skip zsh parent (no zsh on PATH)\n'
 fi
 
+bin="$SCRATCH/probes"
+mkdir -p "$bin" "$SCRATCH/temp space"
+cat >"$bin/probe" <<'SH'
+#!/bin/sh
+if [ "${FAIL_DISK:-}" = 1 ]; then
+	case "${0##*/}" in stat | df) echo '1024 8192 16384'; echo private-disk >&2; exit 1 ;; esac
+fi
+case "${0##*/}:$1" in
+uname:-s) echo "$PLATFORM" ;;
+uname:-r) echo "${RELEASE:-6.12.3-private-build}" ;;
+uname:-m) echo arm64 ;;
+git:rev-parse) pwd ;;
+sysctl:-n)
+	case "$2" in hw.logicalcpu) echo 8 ;; hw.memsize) echo 20000000000 ;; kern.hv_vmm_present) echo 1 ;; esac ;;
+getconf:_NPROCESSORS_ONLN) echo 8 ;;
+systemd-detect-virt:*)
+	case "${VIRT:-container}:$1" in
+	container:--container) echo docker ;;
+	bare:* | vm:--container | partial:--container) echo none; exit 1 ;;
+	vm:--vm) echo kvm ;;
+	bad-status:*) echo none; exit 2 ;;
+	extra-line:*) printf 'none\n\n'; exit 1 ;;
+	*) echo private-error; exit 1 ;;
+	esac ;;
+cat:/proc/meminfo) echo 'MemTotal:       19531250 kB' ;;
+cat:/proc/self/mountinfo)
+	echo '9 private nonsense relative / rw - ext4 abc rw'
+	[ "${BAD_MOUNT_ONLY:-}" != 1 ] || exit 0
+	echo '1 0 0:1 / / rw - btrfs /private-device rw'
+	echo '2 1 0:2 net:[7] /private rw - nsfs nsfs rw'
+	echo '3 1 0:3 / /private/label rw - private-label src rw' ;;
+findmnt:-n)
+	case "$3" in "$TMPDIR") echo tmpfs ;; *) echo btrfs ;; esac ;;
+stat:-f)
+	case "$5" in "$TMPDIR") echo '1024 0 broken' ;; *) echo '4096 16 0' ;; esac ;;
+mount:) printf '%s\n' 'dev on / (apfs, local)' 'dev on /mount space (tmpfs, local)' 'private on /a (private-label, local)' ;;
+df:--libxo)
+	case "$4" in
+	"$TMPDIR") fields='"name":"dev","available-blocks":0,"mounted-on":"/mount space"' ;;
+	*) fields='"name":"dev","available-blocks":64,"inodes-free":0,"mounted-on":"/"' ;;
+	esac
+	printf '{"storage-system-information":{"filesystem":[{%s}]}}\n' "$fields" ;;
+*) exit 1 ;;
+esac
+SH
+chmod +x "$bin/probe"
+for tool in uname git getconf sysctl systemd-detect-virt cat findmnt stat mount df; do
+	ln -s probe "$bin/$tool"
+done
+for platform in Linux Darwin; do
+	for release in 6.12.3-private-build 6.12.3-newslab 6.12.3-microsoftish 6.12.3-Microsoft-WSL; do
+		env -i PLATFORM="$platform" RELEASE="$release" TMPDIR="$SCRATCH/temp space" \
+			PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out" 2>"$bin/err"
+		[[ ! -s "$bin/err" ]] || fail 'probe diagnostic escaped'
+		fs=btrfs marker=container types=btrfs,nsfs,unknown roots=yes
+		if [[ $platform == Darwin ]]; then
+			fs=apfs marker=vm types=apfs,tmpfs,unknown roots=unknown
+		fi
+		want=$(printf '%s\n' \
+			$'HOST_FS\t'"stable worktree=$fs temp=tmpfs" \
+			$'HOST_FS_FREE\tvolatile worktree_bytes=65536 worktree_inodes=0 temp_bytes=0 temp_inodes=unknown' \
+			$'HOST_CAPACITY\tstable logical_cpus=8 memory_gib=16' \
+			$'HOST_KERNEL\t'"stable family=$platform release=6.12.3 virtualization=$marker" \
+			$'HOST_MOUNTS\t'"stable types=$types non_path_root=$roots")
+		if [[ $platform == Linux && $release == *WSL* ]]; then
+			want=$(printf '%s\n' "$want" | sed -E 's/=[^ ]+/=unknown/g')
+		fi
+		[[ $(sed -n '5,$p' "$bin/out") == "$want" ]] || fail "$platform substrate ($release)"
+	done
+	env -i PLATFORM="$platform" FAIL_DISK=1 TMPDIR="$SCRATCH/temp space" PATH="$bin:$PATH" \
+		/bin/bash "$DETECTOR" >"$bin/out" 2>"$bin/err"
+	[[ ! -s "$bin/err" ]] || fail 'failure leaked private disk diagnostic'
+	[[ $(read_record "$bin/out" HOST_FS_FREE) == 'volatile worktree_bytes=unknown worktree_inodes=unknown temp_bytes=unknown temp_inodes=unknown' ]] ||
+		fail "$platform accepted failed disk probe output"
+done
+for scenario in bare vm partial bad-status extra-line; do
+	env -i PLATFORM=Linux VIRT="$scenario" BAD_MOUNT_ONLY=1 TMPDIR="$SCRATCH/temp space" \
+		PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
+	case $scenario in bare) marker=none ;; vm) marker=vm ;; *) marker=unknown ;; esac
+	[[ $(read_record "$bin/out" HOST_KERNEL) == "stable family=Linux release=6.12.3 virtualization=$marker" ]] ||
+		fail "$scenario virtualization"
+	[[ $(read_record "$bin/out" HOST_MOUNTS) == 'stable types=unknown non_path_root=unknown' ]] ||
+		fail 'malformed mountinfo supplied evidence'
+done
+for platform in Linux MINGW64_NT MSYS_NT CYGWIN_NT; do
+	env -i PLATFORM="$platform" WSL_INTEROP=fixture PATH="$bin:$PATH" /bin/bash "$DETECTOR" >"$bin/out"
+	want=$(printf '%s\n' "$want" | sed -E 's/=[^ ]+/=unknown/g')
+	[[ $(sed -n '5,$p' "$bin/out") == "$want" ]] || fail "$platform substrate"
+done
+
 printf 'detect-host-architecture-test: pass\n'
