@@ -131,11 +131,11 @@ decimal() {
 }
 
 product() {
-	local a b
-	a=$(decimal "$1")
-	b=$(decimal "$2")
-	if [[ $a != unknown && $b != unknown ]] && ((b > 0 && a <= 9223372036854775807 / b)); then
-		printf '%s' "$((a * b))"
+	local count unit
+	count=$(decimal "$1")
+	unit=$(decimal "$2")
+	if [[ $count != unknown && $unit != unknown ]] && ((unit > 0 && count <= 9223372036854775807 / unit)); then
+		printf '%s' "$((count * unit))"
 	else
 		printf unknown
 	fi
@@ -143,7 +143,13 @@ product() {
 
 filesystem_type() {
 	case $1 in
-	apfs | autofs | bpf | btrfs | cgroup | cgroup2 | configfs | debugfs | devfs | devpts | devtmpfs | efivarfs | exfat | ext2 | ext3 | ext4 | fuse | fuseblk | hfs | hugetlbfs | mqueue | msdos | nfs | nfs4 | nsfs | ntfs | overlay | proc | pstore | ramfs | securityfs | smbfs | squashfs | sysfs | tmpfs | tracefs | vfat | xfs | zfs) printf '%s\n' "$1" ;;
+	apfs | autofs | bpf | btrfs | cgroup | cgroup2 | \
+		configfs | debugfs | devfs | devpts | devtmpfs | efivarfs | \
+		exfat | ext2 | ext3 | ext4 | fuse | fuseblk | \
+		hfs | hugetlbfs | mqueue | msdos | nfs | nfs4 | \
+		nsfs | ntfs | overlay | proc | pstore | ramfs | \
+		securityfs | smbfs | squashfs | sysfs | tmpfs | tracefs | \
+		vfat | xfs | zfs) printf '%s\n' "$1" ;;
 	*) printf 'unknown\n' ;;
 	esac
 }
@@ -200,12 +206,13 @@ observe_path() {
 		fi
 	else
 		data=$(probe df --libxo json -ki "$path")
+		local identity_filter='select((.name|type)=="string" and (."mounted-on"|type)=="string")'
 		local selector='."storage-system-information".filesystem | select(length == 1) | .[0]'
 		blocks=$(probe_text "$data" jq -er "$selector | .\"available-blocks\"")
 		count=$(probe_text "$data" jq -er "$selector | .\"inodes-free\"")
 		path_bytes=$(product "$blocks" 1024)
 		path_inodes=$(decimal "$count")
-		mount_line=$(probe_text "$data" jq -er "$selector | select((.name|type)==\"string\" and (.\"mounted-on\"|type)==\"string\") | .name + \" on \" + .\"mounted-on\"")
+		mount_line=$(probe_text "$data" jq -er "$selector | $identity_filter | .name + \" on \" + .\"mounted-on\"")
 		if [[ -n $mount_line && $mount_line != *$'\n'* ]]; then
 			# shellcheck disable=SC2016 # Field references belong to awk.
 			fs=$(MOUNT_LINE="$mount_line" probe_text "$mounts" awk '
@@ -247,19 +254,35 @@ has_container_marker() {
 	return 1
 }
 
+observe_linux_virtualization() {
+	local container vm
+	container=$(virt_check --container)
+	if [[ $container == yes || -n $(probe cat /run/systemd/container) ]] || has_container_marker; then
+		virtualization=container
+	else
+		vm=$(virt_check --vm)
+		if [[ $vm == yes ]]; then
+			virtualization=vm
+		elif [[ $vm == no && $container == no ]]; then
+			virtualization=none
+		fi
+	fi
+}
+
 emit_substrate() {
 	local LC_ALL=C family release=unknown virtualization=unknown types=unknown non_path=unknown
 	export LC_ALL
 	local cpus=unknown memory=unknown mounts='' platform banner release_re='^[0-9]+(\.[0-9]+)*'
 	local work_fs=unknown work_bytes=unknown work_inodes=unknown
 	local path_type=unknown path_bytes=unknown path_inodes=unknown
-	local bytes='' bucket=1 tmp="${TMPDIR:-}" work='' detection=''
+	local bytes='' memory_kib='' bucket=1 tmp="${TMPDIR:-}" work='' detection=''
 	platform=$(probe uname -s)
 	banner=$(probe uname -r)
 	case "$platform" in Linux | Darwin) family=$platform ;; *) family=unknown ;; esac
 	if [[ $family == Linux ]]; then
 		[[ -n $banner ]] || banner=$(probe cat /proc/sys/kernel/osrelease)
-		local wsl_token='(^|[^[:alnum:]])([Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])'
+		local microsoft='[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]'
+		local wsl_token="(^|[^[:alnum:]])($microsoft|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])"
 		if [[ $banner =~ $wsl_token || -n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} ]]; then family=unknown; fi
 	fi
 	if [[ $family != unknown ]]; then
@@ -270,19 +293,9 @@ emit_substrate() {
 			cpus=$(decimal "$(probe getconf _NPROCESSORS_ONLN)")
 			bytes=$(probe cat /proc/meminfo)
 			# shellcheck disable=SC2016 # Field references belong to awk.
-			bytes=$(product "$(probe_text "$bytes" awk '$1=="MemTotal:" && $3=="kB" && NF==3 {print $2}')" 1024)
-			local container vm
-			container=$(virt_check --container)
-			if [[ $container == yes || -n $(probe cat /run/systemd/container) ]] || has_container_marker; then
-				virtualization=container
-			else
-				vm=$(virt_check --vm)
-				if [[ $vm == yes ]]; then
-					virtualization=vm
-				elif [[ $vm == no && $container == no ]]; then
-					virtualization=none
-				fi
-			fi
+			memory_kib=$(probe_text "$bytes" awk '$1=="MemTotal:" && $3=="kB" && NF==3 {print $2}')
+			bytes=$(product "$memory_kib" 1024)
+			observe_linux_virtualization
 		else
 			tmp=${tmp:-$(probe getconf DARWIN_USER_TEMP_DIR)}
 			cpus=$(decimal "$(probe sysctl -n hw.logicalcpu)")
