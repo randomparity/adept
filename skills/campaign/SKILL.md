@@ -389,6 +389,10 @@ Count issues needing fixes. **Every fix runs in a worker** — never inline.
 - **Parallel (up to 5 active workers)**: for independent issues. Use the lowest applicable
   task, campaign and available harness concurrency limit, including one.
 
+Alongside the worker limit, budget concurrent full local guardrails at dispatch using step 5.
+A quest reserves one possible full run for its lifetime. This conservative choice lets workers
+run their own guardrails without a cross-worker lock.
+
 Keep the existing `Wave` column: `s1`, `s2`... retain serial merge order; `w1`, `w2`...
 name finite planned approval groups, not execution barriers. Fix each group's
 membership in the plan before dispatch; do not extend it as capacity becomes available.
@@ -493,6 +497,44 @@ until the manifest can be reconciled.
 
 ## 5. Execute Fixes
 
+**Admit full local guardrails.** Before each serial, parallel, replacement or refill dispatch,
+reconcile reservations and read fresh observations on the host that will execute the commands.
+Apply the same admission and command environment to an orchestrator-owned full run (such as a
+merge refresh). Serialize admission decisions through the manifest’s existing sole writer.
+Independent remote CI jobs consume no local reservation. Keep worker, dependency and landing
+limits in force. Run full suites sequentially inside each reservation, including nested workers
+and managed hooks. Count active and uncertain attempts or commands against the cap on that host.
+A falling cap holds new starts until occupancy is below it. Let existing work finish.
+
+Try the existing effective temp parent, then a writable external worktree parent. For each,
+run the installed attunement detector with its command environment's `TMPDIR` set to that
+exact physical directory. Read `HOST_FS.temp`, `HOST_FS_FREE.temp_bytes/temp_inodes` and
+`HOST_CAPACITY.logical_cpus/memory_gib`. Use a verified disk-backed, non-tmpfs parent outside
+checkouts protected from other users' renames (owner-controlled or sticky system temp). Require
+at least 1 GiB free and strictly more than 262,144 free inodes. Unknown filesystem, bytes or
+inodes cannot qualify a parent. Do not infer backing from another mount or an earlier baseline.
+
+For a qualifying parent compute the minimum of the existing worker ceiling, CPUs / 2,
+memory GiB / 2, free bytes / 2³⁰ and free inodes / 262,144. Round each quotient down;
+round positive sub-budget CPU or memory up to one. An unknown CPU or memory bound contributes
+one; a known zero contributes zero. The inode budget allows roughly a quarter of the incident's
+one-million-inode pool per suite. These are admission estimates, refreshed on each decision.
+If occupancy meets or exceeds the current bound, record the hold. Otherwise exclusively create a fresh owner-only directory under the exact parent
+(e.g. `mktemp -d` with a quoted template) for this attempt. If allocation fails try the remaining
+candidate. If none works, use the original default temp environment, cap the host at one while
+that fallback reservation lasts, and record the degradation. Known zero capacity, exhausted
+default bytes/inodes, or an unusable default holds admission even at one. Check fallback usability
+by exclusively creating and removing only a disposable probe. No worker owns the fallback root.
+
+Before starting work, atomically record and read back the applied formula and fallback rule,
+live inputs, chosen parent or default, cap, occupied slots and admission result in existing
+private manifest notes. Bind each reservation and any fresh directory's absolute physical
+parent/child paths and original device/inode identities to this host, row and attempt.
+Record a pending dispatch before sending and bind its returned worker as usual. Reconcile
+uncertain sends, live command handles and prior reservations on resume before reusing capacity.
+If a pre-dispatch allocation must be unwound, apply the same identity checks as at row cleanup.
+Keep host paths and resource facts private.
+
 When issue goes **in-flight**, flip status and **read back the actual branch name** from the
 worker report or `gh pr view --json headRefName`. Record it in the `Branch` column. Don't
 pre-assign — `$quest` derives its own `feat/<short-slug>-<n>`. The `headRefName` path records
@@ -517,6 +559,11 @@ a legacy row's missing binding from producer login, a public charter or branch n
 
 Each prompt carries:
 - Issue number, acceptance criteria, **completion notes verbatim** (private dispatch context) and the **public-safe summary** (the only form allowed on public surfaces: acceptance criteria, `WORK:` annotations, PR bodies)
+- Pass the exact private worker temporary directory (or the original default environment on
+  fallback) and its one-run reservation. Require that environment for the actual setup, baseline,
+  guardrail and push commands and their descendants; explicitly set it on each command where
+  shells are isolated. Workers never prune a shared parent or another attempt's directory.
+
 - Long commands run in the foreground with a raised timeout, and a worker never ends a turn waiting on a completion notification.
 - Exact approved exclusions and owners, their operator-approval provenance, and the relevant epic
   direction copied from the manifest. The quest rechecks the exclusion set and stops before design
@@ -840,6 +887,18 @@ After each verified merge outcome is recorded, emit the after-merge progress upd
 **Cleanup waits on the same signal re-dispatch does: an observed end of run for the agent that owns the branch and worktree.** A merged PR proves the work landed; it does not prove the agent stopped, and removing a worktree its owner is still `cd`-ed into surfaces as `fatal: Unable to read current working directory` out of that agent's next push. Nothing weaker counts — not a green check, not `WORK:REVIEW`, and not an answered probe, which proves the agent *alive* and so can only ever tell you to wait. What counts is that agent's observed end under [dispatch liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation): the same test step 5 applies, for the same reason.
 
 **The precondition binds to an agent this run dispatched.** A row you adopted on resume with its PR already open, and a row whose cleanup an earlier run deferred, have no such agent and never will — waiting on a notification that cannot arrive leaks them permanently. For those, observe instead — `git worktree list` first, then one of two cases: **either** no worktree holds the branch, so there is nobody to disturb, **or** the one that holds it reports an empty `git status --porcelain`, so nobody was working in it. Both are readable before anything is removed, which is the point: a precondition you can only settle by performing the removal it authorizes is not a precondition. Anything else defers.
+
+At row cleanup, release its test reservation only after the owning worker has observably ended
+and all commands that could use it have completed or the harness confirms their termination.
+Reconcile this at step 5 refill as well: a finished worker with an outstanding command still
+occupies capacity. For orchestrator-only runs the owned command's end suffices. Absence of a
+worktree or a clean checkout cannot release a temp allocation. For an undispatched attempt,
+establish that no worker or command received it. Keep uncertain owners and paths on resume.
+At cleanup of a released attempt, remove only its recorded private directory, using the
+repository's safe disposal operation. Verify host, attempt, physical parent, direct child,
+original identities and owner; refuse symlink substitution, nested mounts or uncertain
+containment. Do not follow links while disposing. Defer and report any unverifiable allocation.
+The default directory, parent and siblings are never cleanup targets.
 
 With that satisfied, clean the row up in this order:
 
