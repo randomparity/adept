@@ -292,32 +292,32 @@ Each phase starts in a fresh shell. Run the state-changing setup or installation
 the repository documents a shell activation, apply it in the prerequisite shell before its
 checks and again in the guardrail shell before its command. Source the activation on its own
 line so errexit applies inside the sourced file. An activation on the left of `&&` can mask
-an early failure. For example, these arguments use a repository’s documented activation:
+an early failure. For example, prepare this prerequisite argument for a documented activation:
 
 ```sh
 prerequisites='. ./project-env
 command -v just'
-guardrail='. ./project-env
-just verify'
 ```
 
-Before invoking the helper, create a fresh owner-only capture directory outside its
-disposable worktree. In the caller's Bash, use the literal fenced template below as
-`capture_format`. Bind the private directory and installed step-2 detector by running
-`printf -v capture_recipe "$capture_format" "$capture_dir" "$detector"` with their absolute
-paths. The two `%q` conversions quote each as one Bash argument before project activation.
-Keep these inputs in the caller; the helper inherits the project's environment as usual.
-If preparation fails, run the original guardrail with the fingerprint unavailable.
-
-Insert the resulting `capture_recipe` after activation and immediately before the original
-command. Its positional arguments are private to the capture subprocess. The short-lived
-launcher keeps the probe out of the guardrail shell's job table, so a guardrail can call
-`wait` and finish independently. When
-activation enables job control, skip capture to keep the child inside the existing phase
-process group. Leave the guardrail command, deadline and job-control settings unchanged.
+Use a fresh owner-only directory for this invocation's logs, with an absolute
+`private_log` and its unused sibling `"$private_log.capture"` reserved for this run.
+Invoke the installed helper from the repository. In its last argument, place capture
+preparation inside the command substitution between the trusted activation and guardrail
+command. This example uses `. ./project-env` and `just verify`; supply the actual approved
+commands, omitting the activation line when none is needed. Quote the resolved installed
+detector path as one Bash argument inside the substitution. Keep capture preparation there;
+the caller's variables, positional
+arguments and exported project environment remain available to the original phases.
+The substitution prints an empty fragment when preparation is unavailable.
 
 ```bash name=baseline-host-capture
-if [[ $- != *m* ]]; then
+"<plugin root>/skills/attunement/scripts/observe-baseline" \
+  "$sha" "$worktree_parent" "$cost" "$ci" "$setup" "$prerequisites" \
+  ". ./project-env
+$(
+  set -- "$private_log.capture" "<plugin root>/skills/attunement/scripts/detect-host-architecture"
+  if [[ $1 == /* && $2 == /* && -x $2 ]] && (umask 077; mkdir "$1"); then
+    printf 'if [[ $- != *m* ]]; then
   (
     (
       set -- %q %q
@@ -329,23 +329,22 @@ if [[ $- != *m* ]]; then
       esac
     ) </dev/null >/dev/null &
   ) || :
-fi
+fi' "$1" "$2"
+  fi
+)
+just verify" 2>"$private_log" 3>"$guardrail_log"
 ```
 
+Bash's `%q` binds both paths before activation. The short-lived launcher keeps the probe
+out of the guardrail's job table, so a bare `wait` can return independently. If activation
+enables job control, the fragment skips capture to preserve the existing process group.
+
 The phase runner cleans up remaining processes when the guardrail exits or times out.
-After the helper returns, accept only a completed `ready.<status>` file from this run
-whose status and payload pass step 2. Keep its four stable lines and
+After the helper returns, accept only a completed `ready.<status>` file from this run's
+reserved directory whose status and payload pass step 2. Keep its four stable lines and
 [host fingerprint](../../references/true-seeing.md#reusing-a-base-tip-baseline) with the
 private baseline. Without a valid completed capture, record the fingerprint as unavailable.
 Remove this run's scratch capture files and directory after retaining the evidence.
-
-From the repository, invoke the installed helper:
-
-```sh
-"<plugin root>/skills/attunement/scripts/observe-baseline" \
-  "$sha" "$worktree_parent" "$cost" "$ci" "$setup" "$prerequisites" "$guardrail" \
-  2>"$private_log" 3>"$guardrail_log"
-```
 
 Use the observed full-command cost rounded **up** to whole seconds (at least one), or
 `unknown`. The guardrail gets three times that cost, or 1,800 seconds for unknown. Cold setup and

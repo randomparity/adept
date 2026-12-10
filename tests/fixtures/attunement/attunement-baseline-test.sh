@@ -121,21 +121,25 @@ field classification both-green
 [[ $(cat "$TRACE") == "$(printf 'setup\nactivate\nactivate')" ]] ||
 	fail 'expected one setup and separate prerequisite and guardrail activations'
 
-# Execute the published Bash recipe against the real runner. The named code fence
-# selects executable input without asserting on the surrounding instructions.
-capture_format=$(awk '
+# Splice the shipped substitution into the actual caller argument. Only the
+# installed plugin root is supplied by the fixture, as it is by the harness.
+fixture_root="$SCRATCH/owner's fixture root"
+mkdir -p "$fixture_root/skills/attunement/scripts"
+fixture_detector="$fixture_root/skills/attunement/scripts/detect-host-architecture"
+printf '%s\n' 'observe green "$1" "$2" "$3' >"$SCRATCH/invoke-capture"
+awk '
   $0 == "```bash name=baseline-host-capture" { read_code = 1; next }
+  read_code && $0 == "$(" { expression = 1 }
+  expression { gsub(/<plugin root>/, "${fixture_root}"); print }
+  expression && $0 == ")" { found = 1; exit }
   read_code && $0 == "```" { exit }
-  read_code { print }
-' "$ROOT/skills/attunement/SKILL.md")
-[[ -n $capture_format ]] || fail 'missing executable host capture recipe'
-detector="$SCRATCH/owner's capture detector"
+  END { if (!found) exit 1 }
+' "$ROOT/skills/attunement/SKILL.md" >>"$SCRATCH/invoke-capture"
+printf '%s\n' '$4"' >>"$SCRATCH/invoke-capture"
 export PROBE_TRACE PROBE_MODE
-make_capture_recipe() {
-	# shellcheck disable=SC2059 # The two-conversion format is the installed literal recipe above.
-	printf -v capture_recipe "$capture_format" "$PROBE_TRACE" "$detector"
-}
-cat >"$detector" <<'PROBE'
+fixture_setup=$install
+fixture_prerequisites=:
+cat >"$fixture_detector" <<'PROBE'
 #!/usr/bin/env bash
 set -eu
 printf '%s\n' "$PPID" >"$PROBE_TRACE/capture-pid"
@@ -148,10 +152,10 @@ esac
 printf 'HOST_FS\tstable worktree=ext4 temp=tmpfs\n'
 printf '%s\n' "$BASELINE_FIXTURE_PROFILE" >"$PROBE_TRACE/activation"
 PROBE
-chmod +x "$detector"
+chmod +x "$fixture_detector"
 for PROBE_MODE in slow-red slow-green fail complete job-control; do
 	PROBE_TRACE=$(mktemp -d "$SCRATCH/capture.XXXXXX")
-	make_capture_recipe
+	private_log="$PROBE_TRACE/run.log"
 	guard_end='while [[ ! -s $PROBE_TRACE/pid ]]; do sleep 0.05; done
 wait
 printf "guardrail reached\n"; exit 7'
@@ -168,16 +172,15 @@ printf "guardrail reached\n"; exit 7'
 set -m"
 		guard_end='printf "guardrail reached\n"; exit 7'
 	elif [[ $PROBE_MODE == complete ]]; then
-		guard_end='while [[ ! -f $PROBE_TRACE/ready.0 ]]; do sleep 0.05; done
+		guard_end='while [[ ! -f $PROBE_TRACE/run.log.capture/ready.0 ]]; do sleep 0.05; done
 printf "guardrail reached\n"'
 	fi
-	observe green "$install" : "$guard_start
-$capture_recipe
-$guard_end"
+	# shellcheck disable=SC1091 # The harness supplies the installed path in the extracted recipe.
+	. "$SCRATCH/invoke-capture" "$fixture_setup" "$fixture_prerequisites" "$guard_start" "$guard_end"
 	[[ $(cat "$SCRATCH/guard.log") == 'guardrail reached' ]] || fail 'capture altered guard output'
 	if [[ $PROBE_MODE == complete ]]; then
 		[[ $(cat "$PROBE_TRACE/activation") == development ]] || fail 'capture missed activation'
-		[[ $(find "$PROBE_TRACE" -name ready.0 -perm 0600) == "$PROBE_TRACE/ready.0" ]] ||
+		[[ $(find "$PROBE_TRACE/run.log.capture" -name ready.0 -perm 0600) == "$PROBE_TRACE/run.log.capture/ready.0" ]] ||
 			fail 'completed capture is missing or exposed'
 	else
 		[[ -z $(find "$PROBE_TRACE" -name 'ready.*') ]] || fail 'published incomplete capture'
@@ -205,28 +208,52 @@ export PROJECT_CAPTURE_DIR="$project_dir" PROJECT_CAPTURE_DETECTOR="$SCRATCH/pro
 printf '%s\n' '#!/bin/sh' 'echo invoked > "$PROJECT_CAPTURE_DIR/unexpected-detector"' >"$PROJECT_CAPTURE_DETECTOR"
 chmod +x "$PROJECT_CAPTURE_DETECTOR"
 export CAPTURE_DIR=project-before CAPTURE_DETECTOR=project-tool-before
-PROBE_TRACE=$(mktemp -d "$SCRATCH/owner's private capture.XXXXXX")
-PROBE_MODE=complete
-make_capture_recipe
+export capture_recipe=original-recipe capture_format=original-format
+export capture_dir=original-directory detector=original-detector
+sentinels='test "$capture_recipe" = original-recipe
+test "$capture_format" = original-format
+test "$capture_dir" = original-directory
+test "$detector" = original-detector'
 incoming='test "$CAPTURE_DIR" = project-before && test "$CAPTURE_DETECTOR" = project-tool-before'
-collision_activation='export CAPTURE_DIR="$PROJECT_CAPTURE_DIR" CAPTURE_DETECTOR="$PROJECT_CAPTURE_DETECTOR"'
-collision_guard='test "$CAPTURE_DIR" = "$PROJECT_CAPTURE_DIR"
+fixture_setup="$sentinels
+$incoming
+$install"
+fixture_prerequisites="$sentinels
+$incoming"
+guard_start="$activate
+"'export CAPTURE_DIR="$PROJECT_CAPTURE_DIR" CAPTURE_DETECTOR="$PROJECT_CAPTURE_DETECTOR"
+set -- project-argument'
+for capture_case in complete unavailable; do
+	PROBE_TRACE=$(mktemp -d "$SCRATCH/owner's private capture.XXXXXX")
+	private_log="$PROBE_TRACE/run.log"
+	PROBE_MODE=complete
+	guard_end="$sentinels
+"'test "$CAPTURE_DIR" = "$PROJECT_CAPTURE_DIR"
 test "$CAPTURE_DETECTOR" = "$PROJECT_CAPTURE_DETECTOR"
-test "$1" = project-argument
-while [[ ! -f $PROBE_TRACE/ready.0 ]]; do sleep 0.05; done
-printf "project environment intact\n"'
-observe green "$install" "$incoming" "$activate
-$collision_activation
-set -- project-argument
-$capture_recipe
-$collision_guard"
-field classification both-green
-[[ $(cat "$SCRATCH/guard.log") == 'project environment intact' ]] || fail 'guardrail environment changed'
-[[ $(cat "$PROBE_TRACE/activation") == development ]] || fail 'incorrect capture detector'
+test "$1" = project-argument'
+	if [[ $capture_case == complete ]]; then
+		guard_end="$guard_end
+"'while [[ ! -f $PROBE_TRACE/run.log.capture/ready.0 ]]; do sleep 0.05; done'
+	else
+		chmod -x "$fixture_detector"
+	fi
+	guard_end="$guard_end
+"'printf "project environment intact\n"'
+	# shellcheck disable=SC1091 # Run the published substitution in the calling shell.
+	. "$SCRATCH/invoke-capture" "$fixture_setup" "$fixture_prerequisites" "$guard_start" "$guard_end"
+	field classification both-green
+	[[ $(cat "$SCRATCH/guard.log") == 'project environment intact' ]] || fail 'guardrail environment changed'
+	if [[ $capture_case == complete ]]; then
+		[[ $(cat "$PROBE_TRACE/activation") == development ]] || fail 'incorrect capture detector'
+	else
+		[[ ! -e $private_log.capture ]] || fail 'unavailable detector created a capture'
+	fi
+done
 [[ $(cat "$project_dir/diagnostic") == 'project diagnostic' ]] || fail 'project diagnostic changed'
 [[ $(cat "$project_dir/partial") == 'project partial' ]] || fail 'project partial changed'
 [[ ! -e $project_dir/unexpected-detector ]] || fail 'ran project detector'
 [[ ! -e $project_dir/ready.0 ]] || fail 'published to project directory'
+unset capture_recipe capture_format capture_dir detector
 unset CAPTURE_DIR CAPTURE_DETECTOR
 
 observe green : "$activate
