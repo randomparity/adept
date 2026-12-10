@@ -302,13 +302,17 @@ just verify'
 ```
 
 Before invoking the helper, create a fresh owner-only capture directory outside its
-disposable worktree. Pass its absolute path as `CAPTURE_DIR` and the installed step-2
-detector's absolute path as `CAPTURE_DETECTOR` in the helper's environment. If either
-cannot be prepared, run the original guardrail with the fingerprint unavailable.
+disposable worktree. In the caller's Bash, use the literal fenced template below as
+`capture_format`. Bind the private directory and installed step-2 detector by running
+`printf -v capture_recipe "$capture_format" "$capture_dir" "$detector"` with their absolute
+paths. The two `%q` conversions quote each as one Bash argument before project activation.
+Keep these inputs in the caller; the helper inherits the project's environment as usual.
+If preparation fails, run the original guardrail with the fingerprint unavailable.
 
-Insert this Bash fragment into the trusted guardrail command after any activation and
-immediately before the original command. The short-lived launcher keeps the probe out of
-the guardrail shell's job table, so even a guardrail that calls `wait` can finish. When
+Insert the resulting `capture_recipe` after activation and immediately before the original
+command. Its positional arguments are private to the capture subprocess. The short-lived
+launcher keeps the probe out of the guardrail shell's job table, so a guardrail can call
+`wait` and finish independently. When
 activation enables job control, skip capture to keep the child inside the existing phase
 process group. Leave the guardrail command, deadline and job-control settings unchanged.
 
@@ -316,12 +320,12 @@ process group. Leave the guardrail command, deadline and job-control settings un
 if [[ $- != *m* ]]; then
   (
     (
+      set -- %q %q
       umask 077
-      exec 2>"$CAPTURE_DIR/diagnostic"
-      rc=0
-      "$CAPTURE_DETECTOR" >"$CAPTURE_DIR/partial" || rc=$?
-      case $rc in
-        0|2|3) mv "$CAPTURE_DIR/partial" "$CAPTURE_DIR/ready.$rc" ;;
+      exec 2>"$1/diagnostic"
+      if "$2" >"$1/partial"; then set -- "$1" 0; else set -- "$1" "$?"; fi
+      case $2 in
+        0|2|3) mv "$1/partial" "$1/ready.$2" ;;
       esac
     ) </dev/null >/dev/null &
   ) || :

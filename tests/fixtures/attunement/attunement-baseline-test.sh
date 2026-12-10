@@ -123,38 +123,44 @@ field classification both-green
 
 # Execute the published Bash recipe against the real runner. The named code fence
 # selects executable input without asserting on the surrounding instructions.
-capture_recipe=$(awk '
+capture_format=$(awk '
   $0 == "```bash name=baseline-host-capture" { read_code = 1; next }
   read_code && $0 == "```" { exit }
   read_code { print }
 ' "$ROOT/skills/attunement/SKILL.md")
-[[ -n $capture_recipe ]] || fail 'missing executable host capture recipe'
-export CAPTURE_DETECTOR="$SCRATCH/capture-detector" CAPTURE_DIR PROBE_MODE
-cat >"$CAPTURE_DETECTOR" <<'PROBE'
+[[ -n $capture_format ]] || fail 'missing executable host capture recipe'
+detector="$SCRATCH/owner's capture detector"
+export PROBE_TRACE PROBE_MODE
+make_capture_recipe() {
+	# shellcheck disable=SC2059 # The two-conversion format is the installed literal recipe above.
+	printf -v capture_recipe "$capture_format" "$PROBE_TRACE" "$detector"
+}
+cat >"$detector" <<'PROBE'
 #!/usr/bin/env bash
 set -eu
-printf '%s\n' "$PPID" >"$CAPTURE_DIR/capture-pid"
-printf '%s\n' "$$" >"$CAPTURE_DIR/pid"
+printf '%s\n' "$PPID" >"$PROBE_TRACE/capture-pid"
+printf '%s\n' "$$" >"$PROBE_TRACE/pid"
 printf 'ok\tarm64\n'
 case $PROBE_MODE in
 slow*) exec sleep 30 ;;
 fail) exit 1 ;;
 esac
 printf 'HOST_FS\tstable worktree=ext4 temp=tmpfs\n'
-printf '%s\n' "$BASELINE_FIXTURE_PROFILE" >"$CAPTURE_DIR/activation"
+printf '%s\n' "$BASELINE_FIXTURE_PROFILE" >"$PROBE_TRACE/activation"
 PROBE
-chmod +x "$CAPTURE_DETECTOR"
+chmod +x "$detector"
 for PROBE_MODE in slow-red slow-green fail complete job-control; do
-	CAPTURE_DIR=$(mktemp -d "$SCRATCH/capture.XXXXXX")
-	guard_end='while [[ ! -s $CAPTURE_DIR/pid ]]; do sleep 0.05; done
+	PROBE_TRACE=$(mktemp -d "$SCRATCH/capture.XXXXXX")
+	make_capture_recipe
+	guard_end='while [[ ! -s $PROBE_TRACE/pid ]]; do sleep 0.05; done
 wait
 printf "guardrail reached\n"; exit 7'
 	guard_start=$activate
 	if [[ $PROBE_MODE == slow-green ]]; then
 		guard_end=${guard_end%'; exit 7'}
 	elif [[ $PROBE_MODE == fail ]]; then
-		guard_end='while [[ ! -s $CAPTURE_DIR/pid ]]; do sleep 0.05; done
-capture_pid=$(cat "$CAPTURE_DIR/capture-pid")
+		guard_end='while [[ ! -s $PROBE_TRACE/pid ]]; do sleep 0.05; done
+capture_pid=$(cat "$PROBE_TRACE/capture-pid")
 while kill -0 "$capture_pid" 2>/dev/null; do sleep 0.05; done
 printf "guardrail reached\n"; exit 7'
 	elif [[ $PROBE_MODE == job-control ]]; then
@@ -162,7 +168,7 @@ printf "guardrail reached\n"; exit 7'
 set -m"
 		guard_end='printf "guardrail reached\n"; exit 7'
 	elif [[ $PROBE_MODE == complete ]]; then
-		guard_end='while [[ ! -f $CAPTURE_DIR/ready.0 ]]; do sleep 0.05; done
+		guard_end='while [[ ! -f $PROBE_TRACE/ready.0 ]]; do sleep 0.05; done
 printf "guardrail reached\n"'
 	fi
 	observe green "$install" : "$guard_start
@@ -170,11 +176,11 @@ $capture_recipe
 $guard_end"
 	[[ $(cat "$SCRATCH/guard.log") == 'guardrail reached' ]] || fail 'capture altered guard output'
 	if [[ $PROBE_MODE == complete ]]; then
-		[[ $(cat "$CAPTURE_DIR/activation") == development ]] || fail 'capture missed activation'
-		[[ $(find "$CAPTURE_DIR" -name ready.0 -perm 0600) == "$CAPTURE_DIR/ready.0" ]] ||
+		[[ $(cat "$PROBE_TRACE/activation") == development ]] || fail 'capture missed activation'
+		[[ $(find "$PROBE_TRACE" -name ready.0 -perm 0600) == "$PROBE_TRACE/ready.0" ]] ||
 			fail 'completed capture is missing or exposed'
 	else
-		[[ -z $(find "$CAPTURE_DIR" -name 'ready.*') ]] || fail 'published incomplete capture'
+		[[ -z $(find "$PROBE_TRACE" -name 'ready.*') ]] || fail 'published incomplete capture'
 	fi
 	if [[ $PROBE_MODE == complete || $PROBE_MODE == slow-green ]]; then
 		field classification both-green
@@ -184,11 +190,44 @@ $guard_end"
 		field exit-status 7
 	fi
 	if [[ $PROBE_MODE == job-control ]]; then
-		[[ ! -f $CAPTURE_DIR/pid ]] || fail 'capture escaped the phase group'
-	elif kill -0 "$(cat "$CAPTURE_DIR/pid")" 2>/dev/null; then
+		[[ ! -f $PROBE_TRACE/pid ]] || fail 'capture escaped the phase group'
+	elif kill -0 "$(cat "$PROBE_TRACE/pid")" 2>/dev/null; then
 		fail 'probe survived its phase'
 	fi
 done
+
+# An activation may use the same names as the project's incoming environment.
+project_dir="$SCRATCH/project captures"
+mkdir "$project_dir"
+printf 'project diagnostic\n' >"$project_dir/diagnostic"
+printf 'project partial\n' >"$project_dir/partial"
+export PROJECT_CAPTURE_DIR="$project_dir" PROJECT_CAPTURE_DETECTOR="$SCRATCH/project-detector"
+printf '%s\n' '#!/bin/sh' 'echo invoked > "$PROJECT_CAPTURE_DIR/unexpected-detector"' >"$PROJECT_CAPTURE_DETECTOR"
+chmod +x "$PROJECT_CAPTURE_DETECTOR"
+export CAPTURE_DIR=project-before CAPTURE_DETECTOR=project-tool-before
+PROBE_TRACE=$(mktemp -d "$SCRATCH/owner's private capture.XXXXXX")
+PROBE_MODE=complete
+make_capture_recipe
+incoming='test "$CAPTURE_DIR" = project-before && test "$CAPTURE_DETECTOR" = project-tool-before'
+collision_activation='export CAPTURE_DIR="$PROJECT_CAPTURE_DIR" CAPTURE_DETECTOR="$PROJECT_CAPTURE_DETECTOR"'
+collision_guard='test "$CAPTURE_DIR" = "$PROJECT_CAPTURE_DIR"
+test "$CAPTURE_DETECTOR" = "$PROJECT_CAPTURE_DETECTOR"
+test "$1" = project-argument
+while [[ ! -f $PROBE_TRACE/ready.0 ]]; do sleep 0.05; done
+printf "project environment intact\n"'
+observe green "$install" "$incoming" "$activate
+$collision_activation
+set -- project-argument
+$capture_recipe
+$collision_guard"
+field classification both-green
+[[ $(cat "$SCRATCH/guard.log") == 'project environment intact' ]] || fail 'guardrail environment changed'
+[[ $(cat "$PROBE_TRACE/activation") == development ]] || fail 'incorrect capture detector'
+[[ $(cat "$project_dir/diagnostic") == 'project diagnostic' ]] || fail 'project diagnostic changed'
+[[ $(cat "$project_dir/partial") == 'project partial' ]] || fail 'project partial changed'
+[[ ! -e $project_dir/unexpected-detector ]] || fail 'ran project detector'
+[[ ! -e $project_dir/ready.0 ]] || fail 'published to project directory'
+unset CAPTURE_DIR CAPTURE_DETECTOR
 
 observe green : "$activate
 $check_profile" "$activate
