@@ -15,7 +15,7 @@ Bash 3.2 on macOS and Linux. No additional runtime dependencies.
 - Extend `skills/attunement/SKILL.md` step 5 with CI selection, local observation and the record.
 - Add `skills/attunement/scripts/observe-baseline` for the isolated process and classification.
 - Add `tests/fixtures/attunement/attunement-baseline-test.sh` for the behavior suite.
-- Record the public result semantics in ADR 0106 and set `.claude-plugin/plugin.json` to 7.33.0.
+- Record the public result semantics in ADR 0112 and set `.claude-plugin/plugin.json` to 7.39.0.
   Attunement owns the observation. Caller reuse has a separate owner in #579.
 
 ## Task 1 — observe and classify the isolated run

@@ -1,6 +1,6 @@
 # Base guardrail comparison
 
-Issue #578 and epic #576 R2. See [ADR 0106](../../adr/0106-baseline-compares-completed-observations.md).
+Issue #578 and epic #576 R2. See [ADR 0112](../../adr/0112-baseline-compares-completed-observations.md).
 
 ## Scope
 
