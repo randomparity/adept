@@ -1,7 +1,7 @@
 # Campaign test-cap dry run
 
 Recorded private-manifest notes from a synthetic replay, with paths represented by roles.
-Worker ceiling 5, 8 CPUs, 8 GiB memory. Both candidates are writable unless noted.
+Worker ceiling 5, 8 CPUs, 8 GiB memory. Both candidates and their ancestor paths have trusted ownership and rename protection unless noted.
 Rule recorded per decision: min(5, 8/2, 8/2, floor(free GiB), floor(inodes/262144)).
 Unknown CPU or memory contributes one. Fallback ceiling one; known exhaustion holds.
 A and B denote distinct private attempt directories under the selected disk parent.
@@ -17,7 +17,12 @@ A and B denote distinct private attempt directories under the selected disk pare
 | Unknown filesystem on both candidates | unknown (4, 800000); unknown (4, 800000) | 1 | 0 → usable default; second attempt waits |
 | Resume needs a new base observation; one fallback worker active | Disk now qualifies | 1 | 1 → hold baseline; after release admit the batch operation and dispose at command end |
 | Sole row blocked; worker and child ended | Saved original private directory and parent identity match | 1 | 1 → release and dispose during reconciliation; worktree retained |
-| Default exhausted; external absent | tmpfs (4, 0); unavailable | 0 | 0 → hold |
+| Default exhausted; external absent; no owners | tmpfs (4, 0); unavailable | 0 | 0 → record baseline resource hold, report it, return control |
+| Resume that hold, evidence unchanged | tmpfs (4, 0); unavailable | 0 | 0 → retain hold, start no baseline |
+| Resource change followed by fresh observation | protected tmpfs (4, 100000); unavailable | 1 | 0 → admit one fallback baseline; no host changes |
+| Writable default permits other users to rename entries, or ACL protection is unknown | tmpfs (4, 100000); unavailable | 0 | 0 → hold before probe; successful writes cannot establish protection |
+| Final drain of merged A and B; A's command survives, B has ended | Original private identities recorded for each | 1 | 1 → dispose B only; privately hand off A's handle, record and release condition before archive |
+| Operator follows that handoff after A's command exits | A's saved parent/child identities match | — | dispose A; if substituted, retain it and report the mismatch |
 
 On Darwin, two exclusive allocations had different mode-0700 directories. A shell created a file
 inside its assigned TMPDIR. The disposal exercise retained an active attempt, an ended attempt

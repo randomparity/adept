@@ -281,7 +281,7 @@ equivalent prepared environment. Apply the
 [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
 Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
 step 5's live admission and temporary environment to the batch baseline. Count existing owners
-on resume; use one as the ceiling before a worker plan exists. If held, wait for release.
+on resume; use one as the ceiling before a worker plan exists. On a hold, use the occupied-slot or resource-hold path in step 5.
 Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
 touching issues.
 
@@ -507,6 +507,12 @@ Independent remote CI jobs consume no local reservation. Keep worker, dependency
 limits in force. Run full suites sequentially inside each reservation, including nested workers
 and managed hooks. Count active and uncertain attempts or commands against the cap on that host.
 A falling cap holds new starts until occupancy is below it. Let existing work finish.
+When an occupied slot prevents admission, await the owning run or command, then recompute.
+If the host cannot admit even one run, record a resumable resource hold with the limiting
+observation and affected operation. Surface the hold to the operator and continue independent
+eligible work. With no owner, there is no release event to wait for. On a resource-change
+signal or operator resume, take fresh measurements and repeat admission. Unchanged or still
+insufficient evidence keeps the hold; leave host remediation to the operator.
 
 Try the existing effective temp parent, then a writable external worktree parent. For each,
 run the installed attunement detector with its command environment's `TMPDIR` set to that
@@ -525,8 +531,13 @@ If occupancy meets or exceeds the current bound, record the hold. Otherwise excl
 (e.g. `mktemp -d` with a quoted template) for this attempt. If allocation fails try the remaining
 candidate. If none works, use the original default temp environment, cap the host at one while
 that fallback reservation lasts, and record the degradation. Known zero capacity, exhausted
-default bytes/inodes, or an unusable default holds admission even at one. Check fallback usability
-by exclusively creating and removing only a disposable probe. No worker owns the fallback root.
+default bytes/inodes, or an unusable default holds admission even at one. Before probing or
+admitting fallback, verify the actual default parent and the path used by the command protect
+its entries from other users' removal, replacement or rename. Check ownership and effective
+permissions (including applicable ACLs) along the resolved path. A private owner-controlled
+directory or a trusted-owner sticky system temp directory can qualify. If protection is
+missing or uncertain, hold without creating a probe. Otherwise exclusively create and remove
+a disposable file to confirm usability. No worker owns the fallback root.
 
 Before starting work, atomically record and read back the applied formula and fallback rule,
 live inputs, chosen parent or default, cap, occupied slots and admission result in existing
@@ -1034,7 +1045,14 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 - **You block it** (triage inconclusive, merge-phase blocker, orchestrator decision) → post `WORK:TRAJECTORY` note, ensure-create and set label (`status:blocked` for external dependency, `status:needs-human` for human diagnosis). Compose it with both markers and post it through the [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses a block missing either.
 
 During drain, revisit step 6's temp disposal for released attempts, including blocked rows.
-Keep unresolved owners visible. Branch and worktree cleanup still requires its merge gates.
+Before final reporting or archival, give the operator a private cleanup handoff for every
+retained allocation, even on a merged row with its worktree gone. Identify the campaign,
+host, row/attempt or campaign operation, outstanding worker/command handle, and saved
+allocation record (original parent/child paths and identities). Give the release evidence
+still needed and step 6's identity-checked disposal procedure. Preserve the record in the
+owner-only manifest through archival and give its private reference to the operator. An
+unresolved identity or command leaves that allocation intact. A sibling with verified release
+can be cleaned independently. Branch and worktree disposal still requires its merge gates.
 
 Ensure manifest row and GitHub state agree before moving on.
 
