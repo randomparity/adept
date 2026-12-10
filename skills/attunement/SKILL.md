@@ -30,7 +30,7 @@ are discovered; do not wait until step 5 to check an earlier operation's depende
 
 ## 2. Record architecture context
 
-Run `"<plugin root>/skills/attunement/scripts/detect-host-architecture"`. `<plugin root>` is
+From the target checkout, run `"<plugin root>/skills/attunement/scripts/detect-host-architecture"`. `<plugin root>` is
 the installed plugin's own root — the directory two levels above this skill's own directory,
 which the harness names when it loads the skill. Substitute it before running the command; it
 is never the target repository, which has a `scripts/` of its own. Capture the script's stdout
@@ -51,7 +51,7 @@ and a request to repair the installed preflight package. Render `HOST_ARCHITECTU
 normalized value, `unsupported (<raw-or-empty>)`, or `detection failed (<reason>)`.
 
 The status line is not the whole payload. After it, on every exit path, the same
-detector emits three one-sided records in the same `KEY<TAB>VALUE` shape:
+detector emits eight one-sided records in the same `KEY<TAB>VALUE` shape:
 
 - `HOST_SHELL` — family and version of the shell that invoked the detector (the
   tool-call shell), read from the invoking process and the interpreter's own
@@ -64,6 +64,18 @@ detector emits three one-sided records in the same `KEY<TAB>VALUE` shape:
   environment variables that are set (`RIPGREP_CONFIG_PATH`, `GREP_OPTIONS`,
   `GIT_CONFIG`, `LC_ALL`, `LANG`, and any `GH_*`), or `none` when no such
   variable is set.
+- `HOST_FS` (stable) records the filesystem types for the worktree root and effective temp
+  directory. The detector uses TMPDIR when set and otherwise the platform temp directory.
+- `HOST_FS_FREE` (volatile) records available bytes and free inodes for both directories.
+- `HOST_CAPACITY` (stable) records logical CPUs and total memory rounded down to a power of
+  two in GiB, with a minimum bucket of one GiB.
+- `HOST_KERNEL` (stable) records the kernel family, numeric release prefix and observable
+  virtualization or container marker.
+- `HOST_MOUNTS` (stable) records the sorted set of filesystem types and whether a mount
+  root is non-path. Darwin leaves the root observation unknown.
+
+Copy each of these five classified lines from this invocation into the task plan, preserving
+partial `unknown` values and zero counts. Windows and WSL report unknown substrate fields.
 
 These are one-sided observations: unlike architecture they resolve against no
 declared counterpart, so they earn no resolver and no precedence table — a

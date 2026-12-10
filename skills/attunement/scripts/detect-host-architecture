@@ -5,13 +5,15 @@ set -euo pipefail
 # Stdout's first line is the architecture status contract -- `ok`,
 # `unsupported`, or `detection-failed`, tab-separated from its value, with the
 # exit statuses 0, 2, and 3 below. After that line, on every exit path, the
-# detector emits three ONE-SIDED records in the same tab-separated shape:
+# detector emits eight ONE-SIDED records in the same tab-separated shape:
 #
 #   HOST_SHELL          family and version of the shell that invoked this
 #                       detector -- the tool-call shell
 #   HOST_USERLAND       gnu or bsd, from the tools' own behaviour
 #   HOST_TOOL_STEERING  names (never values) of the tool-steering variables
 #                       that are set, or `none`
+#   HOST_FS, HOST_CAPACITY, HOST_KERNEL and HOST_MOUNTS describe stable
+#   substrate facts. HOST_FS_FREE records volatile available bytes and inodes.
 #
 # One-sided means these are observations with no declared counterpart to be
 # resolved against: unlike the machine architecture they earn no resolver and
@@ -111,10 +113,220 @@ observe_host_tool_steering() {
 	fi
 }
 
+probe() {
+	local result
+	if result=$("$@" 2>/dev/null); then printf '%s' "$result"; fi
+}
+
+# Bash may materialize a here-string in TMPDIR, including while measuring a full TMPDIR.
+probe_text() {
+	local input=$1
+	shift
+	probe "$@" < <(printf '%s\n' "$input")
+}
+
+decimal() {
+	local digits='^[0-9]{1,18}$'
+	if [[ $1 =~ $digits ]]; then printf '%s' "$((10#$1))"; else printf unknown; fi
+}
+
+product() {
+	local count unit
+	count=$(decimal "$1")
+	unit=$(decimal "$2")
+	if [[ $count != unknown && $unit != unknown ]] && ((unit > 0 && count <= 9223372036854775807 / unit)); then
+		printf '%s' "$((count * unit))"
+	else
+		printf unknown
+	fi
+}
+
+filesystem_type() {
+	case $1 in
+	apfs | autofs | bpf | btrfs | cgroup | cgroup2 | \
+		configfs | debugfs | devfs | devpts | devtmpfs | efivarfs | \
+		exfat | ext2 | ext3 | ext4 | fuse | fuseblk | \
+		hfs | hugetlbfs | mqueue | msdos | nfs | nfs4 | \
+		nsfs | ntfs | overlay | proc | pstore | ramfs | \
+		securityfs | smbfs | squashfs | sysfs | tmpfs | tracefs | \
+		vfat | xfs | zfs) printf '%s\n' "$1" ;;
+	*) printf 'unknown\n' ;;
+	esac
+}
+
+# Emits validated per-row types and sets root evidence from the same mount snapshot.
+summarize_mounts() {
+	local rows='' raw_type
+	if [[ $family == Linux ]]; then
+		mounts=$(probe cat /proc/self/mountinfo)
+		# shellcheck disable=SC2016 # Field references belong to awk.
+		rows=$(probe_text "$mounts" awk '
+			NF < 10 || $1 !~ /^[0-9]+$/ || $2 !~ /^[0-9]+$/ ||
+			  $3 !~ /^[0-9]+:[0-9]+$/ || $5 !~ /^\// {bad=1; next}
+			{ for (i=7; i<=NF && $i!="-"; i++) {}
+			  if (i+3 != NF) {bad=1; next}
+			  print $(i+1); count++; if ($4 !~ /^\//) nonpath=1 }
+			END {if (!count || bad) print "unknown"
+			     print (nonpath ? "yes" : (count && !bad ? "no" : "unknown"))}
+		')
+		if [[ $rows == *$'\n'* ]]; then
+			non_path=${rows##*$'\n'}
+			rows=${rows%$'\n'*}
+		else
+			rows=''
+		fi
+	else
+		mounts=$(probe mount)
+		rows=$(probe_text "$mounts" awk '
+			sub(/^.* \(/,"") && sub(/\)$/,"") {sub(/,.*/,""); print; next}
+			{print "unknown"}
+		')
+	fi
+	types=$({
+		while IFS= read -r raw_type; do filesystem_type "$raw_type"; done < <(printf '%s\n' "$rows") |
+			LC_ALL=C sort -u | paste -sd, -
+	} 2>/dev/null) || types=unknown
+	types=${types:-unknown}
+}
+
+observe_path() {
+	local path=$1 size='' blocks='' count='' extra='' data='' fs='' mount_line=''
+	path_type=unknown path_bytes=unknown path_inodes=unknown
+	[[ -n $path ]] || return 0
+	[[ $path == /* ]] || path="./$path"
+	if [[ $family == Linux ]]; then
+		path_type=$(filesystem_type "$(probe findmnt -n -T "$path" -o FSTYPE)")
+		data=$(probe stat -f --format '%S %a %d' -- "$path")
+		if [[ $data != *$'\n'* ]]; then
+			read -r size blocks count extra < <(printf '%s\n' "$data")
+			if [[ -z $extra ]]; then
+				path_bytes=$(product "$blocks" "$size")
+				path_inodes=$(decimal "$count")
+			fi
+		fi
+	else
+		data=$(probe df --libxo json -ki "$path")
+		local identity_filter='select((.name|type)=="string" and (."mounted-on"|type)=="string")'
+		local selector='."storage-system-information".filesystem | select(length == 1) | .[0]'
+		blocks=$(probe_text "$data" jq -er "$selector | .\"available-blocks\"")
+		count=$(probe_text "$data" jq -er "$selector | .\"inodes-free\"")
+		path_bytes=$(product "$blocks" 1024)
+		path_inodes=$(decimal "$count")
+		mount_line=$(probe_text "$data" jq -er "$selector | $identity_filter | .name + \" on \" + .\"mounted-on\"")
+		if [[ -n $mount_line && $mount_line != *$'\n'* ]]; then
+			# shellcheck disable=SC2016 # Field references belong to awk.
+			fs=$(MOUNT_LINE="$mount_line" probe_text "$mounts" awk '
+				index($0,ENVIRON["MOUNT_LINE"] " (")==1 {
+					options=substr($0,length(ENVIRON["MOUNT_LINE"])+3)
+					if (options !~ /^[^()]*\)$/) next
+					sub(/[,)].*$/,"",options); print options
+				}')
+			path_type=$(filesystem_type "$fs")
+		fi
+	fi
+}
+
+virt_check() {
+	local result status=0
+	result=$(
+		systemd-detect-virt "$1" 2>/dev/null
+		status=$?
+		printf '.'
+		exit "$status"
+	) || status=$?
+	result=${result%.}
+	result=${result%$'\n'}
+	if [[ $status == 1 && $result == none ]]; then
+		printf no
+	elif [[ $status == 0 && -n $result && $result != none && $result != *[!a-zA-Z0-9_-]* ]]; then
+		printf yes
+	else
+		printf unknown
+	fi
+}
+
+has_container_marker() {
+	local path kind
+	for path in /.dockerenv /run/.containerenv; do
+		kind=$(probe stat -c %F -- "$path")
+		case $kind in 'regular file' | 'regular empty file') return 0 ;; esac
+	done
+	return 1
+}
+
+observe_linux_virtualization() {
+	local container vm
+	container=$(virt_check --container)
+	if [[ $container == yes || -n $(probe cat /run/systemd/container) ]] || has_container_marker; then
+		virtualization=container
+	else
+		vm=$(virt_check --vm)
+		if [[ $vm == yes ]]; then
+			virtualization=vm
+		elif [[ $vm == no && $container == no ]]; then
+			virtualization=none
+		fi
+	fi
+}
+
+emit_substrate() {
+	local LC_ALL=C family release=unknown virtualization=unknown types=unknown non_path=unknown
+	export LC_ALL
+	local cpus=unknown memory=unknown mounts='' platform banner release_re='^[0-9]+(\.[0-9]+)*'
+	local work_fs=unknown work_bytes=unknown work_inodes=unknown
+	local path_type=unknown path_bytes=unknown path_inodes=unknown
+	local bytes='' memory_kib='' bucket=1 tmp="${TMPDIR:-}" work='' detection=''
+	platform=$(probe uname -s)
+	banner=$(probe uname -r)
+	case "$platform" in Linux | Darwin) family=$platform ;; *) family=unknown ;; esac
+	if [[ $family == Linux ]]; then
+		[[ -n $banner ]] || banner=$(probe cat /proc/sys/kernel/osrelease)
+		local microsoft='[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]'
+		local wsl_token="(^|[^[:alnum:]])($microsoft|[Ww][Ss][Ll][12]?)($|[^[:alnum:]])"
+		if [[ $banner =~ $wsl_token || -n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} ]]; then family=unknown; fi
+	fi
+	if [[ $family != unknown ]]; then
+		if [[ $banner =~ $release_re ]]; then release=${BASH_REMATCH[0]}; fi
+		summarize_mounts
+		if [[ $family == Linux ]]; then
+			tmp=${tmp:-/tmp}
+			cpus=$(decimal "$(probe getconf _NPROCESSORS_ONLN)")
+			bytes=$(probe cat /proc/meminfo)
+			# shellcheck disable=SC2016 # Field references belong to awk.
+			memory_kib=$(probe_text "$bytes" awk '$1=="MemTotal:" && $3=="kB" && NF==3 {print $2}')
+			bytes=$(product "$memory_kib" 1024)
+			observe_linux_virtualization
+		else
+			tmp=${tmp:-$(probe getconf DARWIN_USER_TEMP_DIR)}
+			cpus=$(decimal "$(probe sysctl -n hw.logicalcpu)")
+			bytes=$(decimal "$(probe sysctl -n hw.memsize)")
+			detection=$(probe sysctl -n kern.hv_vmm_present)
+			case $detection in 1) virtualization=vm ;; 0) virtualization=none ;; esac
+		fi
+		[[ $cpus != 0 ]] || cpus=unknown
+		if [[ $bytes != unknown ]] && ((bytes > 0)); then
+			while ((bucket <= bytes / 2147483648)); do bucket=$((bucket * 2)); done
+			memory=$bucket
+		fi
+		if work=$(git rev-parse --show-toplevel 2>/dev/null && printf '.'); then
+			observe_path "${work%$'\n.'}"
+			work_fs=$path_type work_bytes=$path_bytes work_inodes=$path_inodes
+		fi
+		observe_path "$tmp"
+	fi
+	printf 'HOST_FS\tstable worktree=%s temp=%s\n' "$work_fs" "$path_type"
+	printf 'HOST_FS_FREE\tvolatile worktree_bytes=%s worktree_inodes=%s temp_bytes=%s temp_inodes=%s\n' \
+		"$work_bytes" "$work_inodes" "$path_bytes" "$path_inodes"
+	printf 'HOST_CAPACITY\tstable logical_cpus=%s memory_gib=%s\n' "$cpus" "$memory"
+	printf 'HOST_KERNEL\tstable family=%s release=%s virtualization=%s\n' "$family" "$release" "$virtualization"
+	printf 'HOST_MOUNTS\tstable types=%s non_path_root=%s\n' "$types" "$non_path"
+}
+
 emit_one_sided_records() {
 	printf 'HOST_SHELL\t%s\n' "$HOST_SHELL"
 	printf 'HOST_USERLAND\t%s\n' "$HOST_USERLAND"
 	printf 'HOST_TOOL_STEERING\t%s\n' "$HOST_TOOL_STEERING"
+	emit_substrate
 }
 
 observe_host_shell
