@@ -18,9 +18,10 @@ nobody has re-read. This governs every operator question this skill asks.
 1. **A question the queue can continue past is asked without blocking.** Put it in the run
    output naming its issue and the decision asked, hold that row by its site's existing
    mechanism, and return to the event wait, so worker messages and the operator's reply both
-   arrive as events. This adds no Queue status, column, or record: a recomputed hold stays
-   unpersisted, and only step 5's decision receipt keeps a private record. Use the blocking form
-   only where every remaining row depends on the answer — step 1's completion notes, which every
+   arrive as events. Keep the recomputed hold out of the Queue. Step 5's decision receipt
+   still governs relayed decisions. A current recommendation may have
+   [local preparation](#prepare-the-recommended-repair-locally). Use the blocking form only
+   where every remaining row depends on the answer — step 1's completion notes, which every
    dispatch carries, or step 4's first plan confirmation, before anything is approved to run.
 2. **Check the decision before sending a question.** Compare its affected issue or follow-up
    candidate, decision, and available actions with outstanding questions in this run. An
@@ -52,6 +53,65 @@ nobody has re-read. This governs every operator question this skill asks.
    the other unpersisted holds, it does not survive a resume: the operator re-raises it. If the
    operator wants the row to wait for the answer instead, hold the row's merge while the question
    is open, then relay the answer as a step 5 `DECISION:`, whose receipt governs from there.
+
+### Prepare the recommended repair locally
+
+While a nonblocking question under rule 1 is pending, the orchestrator may prepare its
+still-valid recommended repair in a fresh local branch and an isolated external worktree.
+Keep the question's hold in place. Use campaign-owned paths and trusted local commands
+for reversible branch creation, edits, tests and local verification.
+Keep live quest scopes, branches, claims and worktrees out of this path. Use the existing
+worker, placement and dependency limits and step 5's resource and temporary environment
+rules, including its admission gate before a full suite. Keep draining unrelated events.
+The orchestrator may do the work or assign a bounded local-only writer within those limits.
+Neither route approves scope, acquires a quest claim, changes tracker state, files or
+enqueues a repair, pushes, opens a PR or merges. Avoid commands that would cause those
+effects or mutate a shared checkout or shared setup as a side effect.
+
+Before writing a preparation ref or draft, verify owner-only access to the checkout and
+the Git storage that will hold its refs and objects, including effective ACLs and ancestor
+permissions. If a linked worktree would write into a shared-readable common Git directory,
+seed a fresh owner-only Git repository from the verified base without sharing object storage.
+Create the preparation ref and worktree there. Leave shared repository permissions and
+configuration alone. If a private checkout and Git store cannot be verified, leave the
+question on its ordinary route without preparation.
+
+In existing owner-only run notes, bind the preparation to the campaign, repository,
+precise pending question and recommended action, base commit, writer and local artifacts.
+Before work begins, record and read back the branch/ref, the worktree and Git store's physical
+identities and starting state, and bind separately allocated artifacts and commands as they
+are admitted. Before releasing the checkout, the writer reports the exact finished state it
+produced under that binding, such as a local commit ID with a clean checkout. The
+orchestrator records and reads back the report, and independently observes a dispatched
+writer's end and the end of preparation commands and nested writers. Keep the starting
+and finished identities and end evidence available on resume. Use the notes for artifact
+ownership and disposition. Rules 2–3 still bind the answer. Missing or conflicting
+artifact evidence holds candidate use and disposal.
+
+A valid bound answer selecting the recommendation routes once through rule 3. Apply the
+usual authority checks for each affected action, including step 7 where filing or enqueueing
+is needed, the Scope approvals and risk rules, the step 5 worker and claim gates, and the
+step 6 merge gate. Once the ordinary dispatch is authorized, pass only a private candidate
+reference if the recorded finished state still matches and the base and approved scope
+reconcile. Give the quest its own checkout under its normal gates. It can use the candidate
+as input only after its claim, scope, design and build rules admit the work. Check the
+candidate against the approved scope and actual base, and run normal verification, review
+and delivery on the quest result. The preparation itself grants no authority or passing
+gate evidence. If the candidate cannot be verified or used, the normal approved work can
+proceed independently.
+
+If a bound decision chooses another option, or rule 2 retires or supersedes the question
+because its premise changed, the old preparation is ineligible. An expired, ambiguous or
+repeated reply supplies no authority to adopt or discard. Reconcile ownership before
+disposing of ineligible preparation. Require observed ends for its writers and commands,
+matching physical checkout, Git storage and ref identities, the writer-recorded finished
+state, and exclusive use of each artifact. Check staged, unstaged, untracked and ignored
+content for anything outside the recorded campaign output. Remove the verified worktree
+without force and delete the exact expected ref. Recoverably remove a Git store created
+solely for this preparation only after its remaining refs, worktrees and files match the
+recorded owned state after those changes. Keep pre-existing stores. If ownership, contents
+or an operation's result cannot be verified, retain the affected artifacts, report the
+reason and reconcile before trying again. Keep host paths and candidate contents private.
 
 **Progress updates are communication, not checkpoints.** Emit a concise operator-visible
 update after presenting the plan, after each worker completion or merge, and immediately before
@@ -580,10 +640,12 @@ pre-assign — `$quest` derives its own `feat/<short-slug>-<n>`. The `headRefNam
 a branch and **never triggers a merge**: it proves only that a pull request exists, not that
 its author is finished.
 
-**Every fix is a worker running `$quest <n>` to green + mergeable PR, then stopping.** The
-worker must reflect the **public-safe summary** of the completion notes — never the verbatim notes
-— in acceptance criteria and PR body. No merge authorization to workers. The worker report (per
-`AGENTS.md`): ~1-2k token summary with outcome, branch/PR ref, files touched, guardrail status,
+**Every fix is a worker running `$quest <n>` to green + mergeable PR, then stopping.**
+[Local preparation](#prepare-the-recommended-repair-locally) can supply candidate input after
+ordinary dispatch is authorized. Use only the **public-safe summary** of the completion notes
+in the worker's acceptance criteria and PR body. No merge authorization to workers. The worker
+report (per `AGENTS.md`) covers outcome, branch/PR ref, files touched and guardrail status in
+about 1–2k tokens. It also includes
 blockers, and every discovered/finalized follow-up, including every adjacent-note follow-up
 candidate returned by review. For each bounty open-sweep occurrence it includes occurrence number,
 sweep number, rationale, state, and state reason. No diffs/logs/file bodies.
