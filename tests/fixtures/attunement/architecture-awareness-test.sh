@@ -164,6 +164,7 @@ case "$native_exit:$native_status" in
 *) fail "invalid native status pair: $native_exit/$native_status" ;;
 esac
 awk -F '\t' '
+	NR >= 5 && NF != 2 {next}
 	NR == 5 && $1 == "HOST_FS" && $2 ~ /^stable worktree=[a-z0-9]+ temp=[a-z0-9]+$/ {n++}
 	NR == 6 && $1 == "HOST_FS_FREE" && $2 ~ /^volatile worktree_bytes=([0-9]+|unknown) worktree_inodes=([0-9]+|unknown) temp_bytes=([0-9]+|unknown) temp_inodes=([0-9]+|unknown)$/ {n++}
 	NR == 7 && $1 == "HOST_CAPACITY" && $2 ~ /^stable logical_cpus=([1-9][0-9]*|unknown) memory_gib=([1-9][0-9]*|unknown)$/ {n++}
