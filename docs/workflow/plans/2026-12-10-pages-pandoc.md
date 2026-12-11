@@ -43,7 +43,8 @@ Use the assigned private TMPDIR and ADEPT_TEST_JOBS=4 for checks and their subpr
 
 1. Add the focused fixture, extracting only the actual named Install pandoc run block with
    awk. Source the existing `scripts/test-fixture-helpers.sh` for owned scratch cleanup.
-   Resolve native apt-cache to its absolute path before stubs; require it on Linux.
+   Resolve native apt-cache to its absolute path before stubs; require it on hosted Ubuntu.
+   Other apt-equipped hosts may run the probe; hosts without apt still run the stubs.
    Stubs record calls; sudo delegates to the stub apt-get. Cases cover a candidate version,
    empty output, explicit `(none)`, update/cache/install/version error statuses. Linux adds
    an actual apt-cache read using that absolute path with isolated empty source file and

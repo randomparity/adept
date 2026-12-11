@@ -30,9 +30,10 @@ cache-query, install, and executable failures terminate with their original stat
 Candidate absence is a diagnostic, not authority to select another installer.
 The fixture executes the actual workflow run block with stubbed external commands and asserts
 ordering, success without a false diagnostic, both absence shapes, and the four external
-error paths. Resolve native apt-cache before creating stubs; require it on Linux and invoke
+error paths. Resolve native apt-cache before creating stubs; require it on hosted Ubuntu and invoke
 its absolute path against isolated empty source files/directories, status, lists and caches.
-This confirms unknown-package output without changing host apt state. macOS runs the stubs.
+This confirms unknown-package output without changing host apt state. Other apt-equipped hosts
+may run the native probe; hosts without apt run the mandatory deterministic stubs.
 
 C4: final authored-head Verify Linux/macOS and hosted Ubuntu Pages are separate evidence
 from the deterministic missing-index fault case. Record head, run/attempt and checkout SHA;
