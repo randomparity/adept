@@ -20,7 +20,14 @@ done
 [[ ! -L $hook ]] || refuse 'unsafe pre-commit symlink'
 # Both registration and reuse lead to a pre-push write. Limit that write to
 # the default Git hook path or one explicitly configured by this repository.
-if setting=$(git config --show-scope --get core.hooksPath); then
+# GIT_CONFIG redirects only the config subcommand, not Git's hook discovery.
+# Keep a trailing character until the value is parsed so newline paths survive.
+if setting=$(
+	unset GIT_CONFIG
+	git config --show-scope --get core.hooksPath && printf .
+); then
+	setting=${setting%$'\n.'}
+	[[ -n ${setting#*$'\t'} ]] || refuse 'empty core.hooksPath'
 	case ${setting%%$'\t'*} in
 	local | worktree) ;;
 	*) refuse 'refusing shared core.hooksPath outside repository configuration' ;;

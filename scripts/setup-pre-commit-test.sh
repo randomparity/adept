@@ -52,9 +52,17 @@ new_shim direct --hook-command prek
 new_shim custom --hook-command false
 default="$SCRATCH/default/hooks/pre-commit"
 installed=$(type -P prek)
+bare_root=$SCRATCH
+if [[ ! $bare_root =~ ^/[a-zA-Z0-9_./+,:@%=-]+$ ]]; then
+	# The bare launcher cannot spell an unquoted space in a TMPDIR component.
+	fixture_scratch /tmp/adept-prek-launcher.
+	bare_root=$FIXTURE_SCRATCH
+fi
+ln -s "$installed" "$bare_root/prek"
+ln -s "$installed" "$SCRATCH/quoted prek"
 for spelling in quoted bare; do
-	assignment="PREK=$installed"
-	if [[ $spelling == quoted ]]; then assignment="PREK=\"$installed\""; fi
+	assignment="PREK=$bare_root/prek"
+	if [[ $spelling == quoted ]]; then assignment="PREK=\"$SCRATCH/quoted prek\""; fi
 	ASSIGNMENT=$assignment awk 'NR == 6 { $0 = ENVIRON["ASSIGNMENT"] } { print }' \
 		"$default" >"$SCRATCH/$spelling"
 done
@@ -120,20 +128,21 @@ unlink "$hook"
 
 mkdir -p "$SCRATCH/external"
 git config --global core.hooksPath "$SCRATCH/external"
-expect_refusal core.hooksPath
+GIT_CONFIG=/dev/null expect_refusal core.hooksPath
 [[ -z $(ls -A "$SCRATCH/external") ]] || fail 'empty global hooks directory changed'
 cp "$default" "$SCRATCH/external/pre-commit"
 chmod +x "$SCRATCH/external/pre-commit"
 expect_refusal core.hooksPath
 cmp "$default" "$SCRATCH/external/pre-commit"
 [[ ! -e $SCRATCH/external/pre-push ]] || fail 'global pre-push created'
-git config --local core.hooksPath 'local hooks'
-mkdir 'local hooks'
-cp "$default" 'local hooks/pre-commit'
-chmod +x 'local hooks/pre-commit'
+local_hooks=$'local hooks\n'
+git config --local core.hooksPath "$local_hooks"
+mkdir "$local_hooks"
+cp "$default" "$local_hooks/pre-commit"
+chmod +x "$local_hooks/pre-commit"
 fixture_just hooks
-cmp "$default" 'local hooks/pre-commit'
-cmp scripts/pre-push-hook 'local hooks/pre-push'
+cmp "$default" "$local_hooks/pre-commit"
+cmp scripts/pre-push-hook "$local_hooks/pre-push"
 git config --local core.hooksPath scripts/check
 expect_refusal scripts/check
 git config --unset-all --local core.hooksPath
@@ -142,6 +151,9 @@ git config --unset-all --global core.hooksPath
 mkdir "$SCRATCH/stub"
 printf '#!/bin/sh\nprintf "installer refused\\n" >&2\nexit 7\n' >"$SCRATCH/stub/prek"
 chmod +x "$SCRATCH/stub/prek"
+git config --local core.hooksPath ''
+PATH="$SCRATCH/stub:$PATH" expect_refusal 'empty core.hooksPath'
+git config --unset-all --local core.hooksPath
 PATH="$SCRATCH/stub:$PATH" expect_refusal 'installer refused' 7
 fixture_just hooks
 run_event

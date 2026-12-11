@@ -45,8 +45,8 @@ continues the existing pre-push installation. A nonzero return stops setup.
    Clear inherited Git selectors, isolate global/system and command configuration,
    and confine effective hooks to the disposable roots. Stub tool provisioning
    in repeatable cases; reserve real discovery for the already-prepared macOS host.
-2. In `Justfile`, replace `prek install` with
-   `./scripts/setup-pre-commit.sh "$hook_dir/pre-commit"`. Implement the helper:
+2. In `Justfile`, resolve the full pre-commit filename through Git and replace
+   `prek install` with `./scripts/setup-pre-commit.sh "$pre_commit"`. Implement the helper:
    validate directory traversal and the existing hook type before opening it;
    check the origin scope of an effective hooks-path setting before registration or reuse; `exec prek install`
    for absence; otherwise compare the complete expected scripts using byte

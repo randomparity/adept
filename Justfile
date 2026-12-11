@@ -17,10 +17,11 @@ hooks:
   #!/usr/bin/env bash
   set -euo pipefail
   marker='# adept: managed pre-push hook'
-  hook_dir="$(git rev-parse --git-path hooks)"
+  pre_commit="$(git rev-parse --git-path hooks/pre-commit)"
+  hook_dir="${pre_commit%/*}"
   destination="$hook_dir/pre-push"
   source='scripts/pre-push-hook'
-  ./scripts/setup-pre-commit.sh "$hook_dir/pre-commit"
+  ./scripts/setup-pre-commit.sh "$pre_commit"
   mkdir -p "$hook_dir"
   if [[ -L $destination || ( -e $destination && ! -f $destination ) ]]; then
     echo "hooks: refusing unsafe pre-push destination: $destination" >&2
