@@ -17,8 +17,11 @@ if [[ -n $native_apt_cache ]]; then
 	mkdir "$SCRATCH/lists" "$SCRATCH/sources.list.d"
 	: >"$SCRATCH/status"
 	: >"$SCRATCH/sources.list"
+	# A workstation's default release cannot exist in this deliberately empty cache.
+	printf '%s\n' 'APT::Default-Release "adept-fixture-no-index";' >"$SCRATCH/apt.conf"
 	probe_status=0
-	LC_ALL=C "$native_apt_cache" \
+	APT_CONFIG="$SCRATCH/apt.conf" LC_ALL=C "$native_apt_cache" \
+		-o APT::Default-Release= \
 		-o "Dir::Etc::sourcelist=$SCRATCH/sources.list" \
 		-o "Dir::Etc::sourceparts=$SCRATCH/sources.list.d" \
 		-o "Dir::State::status=$SCRATCH/status" \
@@ -48,11 +51,12 @@ mkdir "$SCRATCH/bin"
 cat >"$SCRATCH/bin/sudo" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
-exec "$@"
+PANDOC_APT_SUDO=1 exec "$@"
 STUB
 cat >"$SCRATCH/bin/apt-get" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
+[[ ${PANDOC_APT_SUDO:-} == 1 ]] || exit 93
 printf 'apt-get %s\n' "$*" >>"$CALLS"
 case "$*" in
 update)
@@ -90,7 +94,7 @@ run_case() {
 	CASE_NAME=$1
 	: >"$SCRATCH/calls"
 	RUN_STATUS=0
-	RUN_OUTPUT=$(PATH="$SCRATCH/bin:$PATH" CALLS="$SCRATCH/calls" \
+	RUN_OUTPUT=$(PATH="$SCRATCH/bin:$PATH" CALLS="$SCRATCH/calls" PANDOC_APT_SUDO=0 \
 		POLICY_OUTPUT="${CASE_POLICY:-}" POLICY_STATUS="${CASE_QUERY_STATUS:-0}" \
 		UPDATE_STATUS="${CASE_UPDATE_STATUS:-0}" INSTALL_STATUS="${CASE_INSTALL_STATUS:-0}" \
 		PANDOC_STATUS="${CASE_PANDOC_STATUS:-0}" \
