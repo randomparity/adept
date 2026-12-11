@@ -103,6 +103,15 @@ section current with the diff: when a later push adds an observable behavior cha
 section in place without altering the rest of the body, including any appended `## Review exit
 payloads`; any `pr-edit` body rewrite keeps the section present and current.
 
+When `## Behavior changes` lists a change and the repository uses typed PR
+titles, use its convention's type for that change, such as `fix` or `feat`.
+Do not use `refactor`, `style`, or another type when the repository's own
+definitions exclude behavior change from that type. Those definitions govern;
+a repository with no typed-title convention is unaffected. When a `pr-edit`
+introduces or changes a listed behavior change, keep the title consistent
+with this rule. The body-only helper stays unchanged; use the existing
+separately claim-verified metadata path for an issue-backed title correction.
+
 Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
 Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
