@@ -2,73 +2,119 @@
 
 Issue #587; [scope](https://github.com/randomparity/adept/issues/587#issuecomment-7604460611).
 Spec: `docs/workflow/specs/2026-12-10-quest-forge-lanes-design.md`.
-Expected implementation size: 65–115 changed lines (S).
-File map: quest prose 15–25, publisher 5–10, fixture 43–78, version 2.
-Branch `feat/quest-forge-lanes-587`; BASE_BRANCH `main`; no ADR or migration.
+Expected implementation size: 75–125 changed lines (S).
+File map: quest prose 15–25, publisher 8–12, fixture 50–86, version 2.
+Branch `feat/quest-forge-lanes-587`; BASE_BRANCH `main`; no ADR/migration.
 
-## One Cast unit: restore the build-to-publication entry
+## One coupled Cast unit
 
-The changes are one coupled handoff contract; execute directly in forge Cast mode.
 Files: `skills/quest/SKILL.md`, `skills/quest/scripts/publish-forge-review`,
 `tests/fixtures/quest/publish-forge-review-test.sh`, `.claude-plugin/plugin.json`.
-Current and intended owners remain quest for routing, forge for results, publisher for
-validation; direct callers remain quest publication and its fixture. No migration or obsolete
-path is introduced; the strict handoff and ADR 0016 retained-result contracts are preserved.
+Quest owns routing, forge owns results, publisher owns validation; no ownership migration or
+obsolete path. Preserve strict handoff formats, resume routes and ADR 0016 retention.
 
 ### Interfaces
 
-`validate_content()` consumes the existing positional ledger path before its parent privacy
-check. `new_case not-required <reason>` supplies fixture-only Cast rows;
-`run_helper not-required <reason>` drives the installed publisher. `assert_no_post <name>`
-asserts no GitHub write; `$STATE/gh-invoked` additionally reveals premature reads.
-The existing publisher argument/result shape and real forge result contract remain unchanged.
+`validate_content()` consumes the existing positional ledger before parent validation.
+`new_case not-required <reason>` supplies fixture-only rows; `run_helper <mode> <source> env`
+drives the installed helper. `$STATE/comment-body`, `OUTPUT`, `STATUS` and `LEDGER` expose
+publication/readback. `assert_no_post <name>` and absent `$STATE/gh-invoked` prove local refusal.
+No argument, result or persistent format changes.
 
 ### Verification inventory
 
-- Missing ledger diagnostic: Mode: focused-test. Add `case_missing_cast_ledger` covering
-  an absent file and absent parent, assert nonzero status, quest §5 / `$forge` next action,
-  no improvised records, and no GitHub invocation. Red: current helper reports only invalid
-  ledger/directory. Green: `just test publish-forge-review`.
-- Trivial-bugfix Cast composition: Mode: focused-test. Add a named fixture using the
-  existing not-required result shape and checking verified review text and preserved ledger
-  result. Run with the diagnostic cases; the latter supply the meaningful pre-repair failure.
-  This fixture uses stub rows and does not prove authorship or actual forge execution.
-- Quest lane instructions: Mode: task-test-not-applicable. Human instructions are not an
-  executable parser contract; read them and run a bounded fresh evaluator rather than
-  asserting document wording. Cases: trivial and governed skip only audit then forge without
-  plan; light passes spec only; full passes plan; validated resume does not rerun forge.
-- Version: Mode: focused-test. `just version-check` validates reserved `7.47.2`; controlled
-  invalid-version mutation is already covered by `just test plugin-version`.
+- Unavailable ledger diagnostic: Mode: focused-test. `case_missing_cast_ledger` tests missing
+  file, missing parent and file parent in both modes; assert nonzero, phase-aware quest §5 /
+  `$forge`, path/access and no-improvisation advice, no GitHub invocation. Red: old generic
+  invalid-ledger/directory diagnostics. Green: `just test publish-forge-review`.
+  Companion `case_trivial_bugfix_cast` preserves verified Cast publication and matching result.
+  Independently remove its result row temporarily, observe positive assertion fail, then restore
+  and pass. Fixture rows are stubs, never actual forge execution evidence.
+- Quest instructions: Mode: task-test-not-applicable. Instructions have no executable parser
+  contract; no prose grep test. Read directly and run the spec's bounded AI cases with a fresh
+  evaluator, inspecting its actions against the complete case traits.
+
+The design commit already carries reserved version `7.47.2`. Verify it directly with
+`jq -e '.version == "7.47.2"' .claude-plugin/plugin.json`; `just version-check` is general policy.
 
 ### Steps
 
-1. Write the two named fixture cases, preserving the existing `new_case` stubs and fake gh
-   boundary. Comment that their records are fixture-only. Run `just test publish-forge-review`
-   and retain its actual red missing-ledger observation; do not alter implementation first.
-2. Add this code at the start of `validate_content()` before deriving the parent directory:
+1. Add these cases before the final case invocations, and invoke both before the final totals:
 
    ```bash
-   [ -e "$ledger" ] || [ -L "$ledger" ] ||
-       fail 'publication ledger is absent; return to quest §5 and run $forge; do not improvise ledger records'
+   case_trivial_bugfix_cast() {
+       local name='trivial-bugfix Cast result reaches verified publication' reason result
+       reason='Cast for trivial-bugfix with explicit acceptance criteria and no plan'
+       new_case not-required "$reason"
+       result="Final review: not-required (reason $reason, ledger $LEDGER)"
+       # Fixture-authored records exercise composition, not actual forge execution.
+       run_helper not-required "$reason" env GH_MODE=success
+       if [ "$STATUS" -ne 0 ] ||
+           [ "$OUTPUT" != https://github.com/acme/widgets/pull/42#issuecomment-73 ] ||
+           ! grep -qxF "$result" "$LEDGER" ||
+           ! grep -qxF "    forge review: not required ($reason)" "$STATE/comment-body" ||
+           ! grep -qxF "review-publication-verified: $OUTPUT" "$LEDGER"; then
+           fail "$name" 'Cast result was not preserved through verified publication'
+           return
+       fi
+       ok "$name"
+   }
+   case_missing_cast_ledger() {
+       local name='unavailable ledger returns to the owning build step' mode kind source
+       for mode in required not-required; do
+           for kind in missing-file missing-parent file-parent; do
+               new_case "$mode"
+               source=$REVIEW
+               [ "$mode" = required ] || source='review was not required after verified scope'
+               case $kind in
+               missing-file) rm "$LEDGER" ;;
+               missing-parent) LEDGER="$REPO/missing/progress.md" ;;
+               file-parent) LEDGER="$SUMMARY/progress.md" ;;
+               esac
+               run_helper "$mode" "$source" env GH_MODE=success
+               if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name" ||
+                   [ -e "$STATE/gh-invoked" ] ||
+                   ! grep -qF 'quest §5' "$REPO/error" ||
+                   ! grep -qF '$forge for a new handoff' "$REPO/error" ||
+                   ! grep -qF 'park an existing handoff' "$REPO/error" ||
+                   ! grep -qF 'check path/access' "$REPO/error" ||
+                   ! grep -qF 'do not improvise ledger records' "$REPO/error"; then
+                   fail "$name" "$mode/$kind did not fail locally with phase-aware direction"
+                   return
+               fi
+           done
+       done
+       ok "$name"
+   }
    ```
 
-   Dangling symlinks continue to fail existing private-file validation. Present invalid or
-   non-private files retain existing failures. Empty files still fail phase evidence.
-3. Change §4's first paragraph to state that no-spec skips only this scope audit and enters
-   §5, which runs forge. In §5 explicitly name trivial-bugfix classification and acceptance
-   criteria with no plan; state that all new publication handoffs require forge in each lane.
-   Preserve existing same-scope handoff resume handling. Set plugin version to `7.47.2`.
-4. Run `just test publish-forge-review plugin-version`, relevant `shellcheck` and `shfmt -d`,
-   and `just commit-check`; expect all pass. Read prose against the five evaluator cases;
-   dispatch one fresh evaluator, allowing one confirmation only after evidence-backed repair.
-5. Commit the logical fix after green checks. Run assembled integration with `just test quest`
-   once, retaining the result in forge's private ledger. Return the actual Cast result only
-   after its verified unit/integration evidence, without fabricating review records.
+   Add `cd "$REPO"` at the start of `run_helper`'s existing command-substitution subshell to
+   execute the installed helper from its consumer checkout. Apply repository tab indentation.
+   Run the positive controlled violation before enabling the diagnostic case, restore and pass.
+   Then enable the diagnostic case and run `just test publish-forge-review`; retain its red.
+2. At the start of `validate_content()`, before deriving the parent directory, add:
 
-## Delivery and cleanup
+   ```bash
+   local missing_ledger
+   missing_ledger='publication ledger is unavailable; check path/access; return to quest §5: '
+   missing_ledger+='$forge for a new handoff; park an existing handoff with lost evidence; '
+   missing_ledger+='do not improvise ledger records'
+   [ -e "$ledger" ] || [ -L "$ledger" ] || fail "$missing_ledger"
+   ```
 
-Fresh design review and scope audit precede build. Iterating branch review covers the final
-authored head, simplification follows, and any authored simplification returns to review.
-Managed pre-push owns final full `just ci`; CI supplies Ubuntu/macOS Verify and Pages build.
-No merge or worktree cleanup is authorized; retain the branch for campaign handoff.
-No deferrals or follow-up candidates at plan creation. Tests clean their own scratch fixtures.
+   Existing symlink, present-file privacy and phase checks remain authoritative.
+3. §4 explicitly skips only the audit and enters §5. §5 names trivial-bugfix classification,
+   acceptance criteria, direct Cast without a plan/discovery, and forge for each new handoff.
+   Preserve light/full/governed inputs and validated same-scope resume behavior.
+4. Run `just test publish-forge-review plugin-version`, affected shellcheck/shfmt, exact-version
+   jq and `just commit-check`; expect exit0. Run one fresh evaluator over the spec case table;
+   allow only one confirmation after evidence-backed repair. Commit the green logical fix.
+5. Run assembled integration `just test quest` once, retaining actual forge unit/integration
+   evidence. Return the Cast result only after these pass. Never fabricate evidence to publish.
+
+## Delivery
+
+Fresh design review and scope audit precede build. Iterating exact-head branch review and
+simplification follow; any authored simplification returns to review. Managed pre-push owns
+final full `just ci`; CI covers Ubuntu/macOS Verify and Pages. No merge/cleanup authorized.
+No deferrals or follow-up candidates. Fixtures clean their own temporary state.
