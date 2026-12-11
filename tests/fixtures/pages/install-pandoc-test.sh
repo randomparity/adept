@@ -38,14 +38,44 @@ else
 fi
 
 # Execute the production block, so a change to the workflow is what the cases observe.
-awk '
+extract_install() {
+	awk '
+install && /^      - / { exit }
 /^      - name: Install pandoc$/ { install = 1; next }
-install && /^        run: \|$/ { body = 1; next }
+install && /^        run: \|[-+]?$/ { body = 1; next }
 body && /^          / { print substr($0, 11); next }
 body && /^[[:space:]]*$/ { print ""; next }
 body { exit }
-' "$ROOT/.github/workflows/pages.yml" >"$SCRATCH/install.sh"
+' "$1"
+}
+
+extract_install "$ROOT/.github/workflows/pages.yml" >"$SCRATCH/install.sh"
 [[ -s $SCRATCH/install.sh ]] || fail 'Install pandoc run block was not found'
+
+for chomp in '|-' '|+'; do
+	awk -v chomp="$chomp" '
+/^      - name: Install pandoc$/ { install = 1 }
+install && /^        run: / { sub(/\|$/, chomp); install = 0 }
+{ print }
+' "$ROOT/.github/workflows/pages.yml" >"$SCRATCH/chomp.yml"
+	extract_install "$SCRATCH/chomp.yml" >"$SCRATCH/chomp.sh"
+	cmp -s "$SCRATCH/install.sh" "$SCRATCH/chomp.sh" ||
+		fail "literal chomping indicator $chomp changed the extracted step"
+done
+
+cat >"$SCRATCH/unsupported.yml" <<'WORKFLOW'
+      - name: Install pandoc
+        run: >
+          exit 71
+      - name: Build the site
+        run: |
+          exit 72
+WORKFLOW
+extract_install "$SCRATCH/unsupported.yml" >"$SCRATCH/unsupported.sh"
+[[ ! -s $SCRATCH/unsupported.sh ]] || fail 'extractor crossed the named step boundary'
+sed 's/Build the site/Install pandoc/' "$SCRATCH/unsupported.yml" >"$SCRATCH/repeated.yml"
+extract_install "$SCRATCH/repeated.yml" >"$SCRATCH/repeated.sh"
+[[ ! -s $SCRATCH/repeated.sh ]] || fail 'extractor crossed into a repeated step name'
 
 mkdir "$SCRATCH/bin"
 cat >"$SCRATCH/bin/sudo" <<'STUB'
