@@ -14,13 +14,22 @@ if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == Linux &&
 fi
 if [[ -n $native_apt_cache ]]; then
 	[[ $native_apt_cache == /* ]] || fail 'native apt-cache path must be absolute'
-	mkdir "$SCRATCH/lists" "$SCRATCH/sources.list.d"
+	mkdir "$SCRATCH/lists" "$SCRATCH/sources.list.d" "$SCRATCH/apt.conf.d" \
+		"$SCRATCH/preferences.d"
 	: >"$SCRATCH/status"
 	: >"$SCRATCH/sources.list"
+	: >"$SCRATCH/apt.conf"
+	config_root=${SCRATCH//\\/\\\\}
+	config_root=${config_root//\"/\\\"}
 	# A workstation's default release cannot exist in this deliberately empty cache.
-	printf '%s\n' 'APT::Default-Release "adept-fixture-no-index";' >"$SCRATCH/apt.conf"
+	# Dir::Etc must be set in the initial file, before apt loads config fragments.
+	{
+		printf 'Dir::Etc "%s";\n' "$config_root"
+		printf '%s\n' 'Dir::Etc::parts "apt.conf.d";' 'Dir::Etc::main "apt.conf";' \
+			'APT::Default-Release "adept-fixture-no-index";'
+	} >"$SCRATCH/apt-initial.conf"
 	probe_status=0
-	APT_CONFIG="$SCRATCH/apt.conf" LC_ALL=C "$native_apt_cache" \
+	APT_CONFIG="$SCRATCH/apt-initial.conf" LC_ALL=C "$native_apt_cache" \
 		-o APT::Default-Release= \
 		-o "Dir::Etc::sourcelist=$SCRATCH/sources.list" \
 		-o "Dir::Etc::sourceparts=$SCRATCH/sources.list.d" \
