@@ -1,14 +1,15 @@
 # Quest forge lanes implementation plan
 
-Issue #587; [scope](https://github.com/randomparity/adept/issues/587#issuecomment-7604460611).
+Issue #587; [scope](https://github.com/randomparity/adept/issues/587#issuecomment-7605071636).
 Spec: `docs/workflow/specs/2026-12-10-quest-forge-lanes-design.md`.
 Expected implementation size: 75–125 changed lines (S).
-File map: quest prose 15–25, publisher 8–12, fixture 50–86, version 2.
+File map: quest/forge prose 19–29, publisher 5–8, fixture 49–86, version 2.
 Branch `feat/quest-forge-lanes-587`; BASE_BRANCH `main`; no ADR/migration.
 
 ## One coupled Cast unit
 
-Files: `skills/quest/SKILL.md`, `skills/quest/scripts/publish-forge-review`,
+Files: `skills/quest/SKILL.md`, `skills/forge/SKILL.md` entry routing,
+`skills/quest/scripts/publish-forge-review`,
 `tests/fixtures/quest/publish-forge-review-test.sh`, `.claude-plugin/plugin.json`.
 Quest owns routing, forge owns results, publisher owns validation; no ownership migration or
 obsolete path. Preserve strict handoff formats, resume routes and ADR 0016 retention.
@@ -32,7 +33,9 @@ No argument, result or persistent format changes.
   and pass. Fixture rows are stubs, never actual forge execution evidence.
 - Quest instructions: Mode: task-test-not-applicable. Instructions have no executable parser
   contract; no prose grep test. Read directly and run the spec's bounded AI cases with a fresh
-  evaluator, inspecting its actions against the complete case traits.
+  evaluator, inspecting its actions against the complete case traits. The same mode covers
+  forge's matching trivial receiving instruction. Retain the first evaluator's conflict
+  observation and use its sole confirming pass after the approved receiving correction.
 
 The design commit already carries reserved version `7.47.2`. Verify it directly with
 `jq -e '.version == "7.47.2"' .claude-plugin/plugin.json`; `just version-check` is general policy.
@@ -97,7 +100,7 @@ The design commit already carries reserved version `7.47.2`. Verify it directly 
    ```bash
    local missing_ledger
    missing_ledger='publication ledger is unavailable; check path/access; return to quest §5: '
-   missing_ledger+='$forge for a new handoff; park an existing handoff with lost evidence; '
+   missing_ledger+="run \$forge for a new handoff; park an existing handoff with lost evidence; "
    missing_ledger+='do not improvise ledger records'
    [ -e "$ledger" ] || [ -L "$ledger" ] || fail "$missing_ledger"
    ```
@@ -106,6 +109,13 @@ The design commit already carries reserved version `7.47.2`. Verify it directly 
 3. §4 explicitly skips only the audit and enters §5. §5 names trivial-bugfix classification,
    acceptance criteria, direct Cast without a plan/discovery, and forge for each new handoff.
    Preserve light/full/governed inputs and validated same-scope resume behavior.
+   Before forge's governed-entry paragraph, add the matching receiver:
+
+   ```text
+   When the caller supplies the `trivial-bugfix` classification and acceptance criteria,
+   require no plan path and skip plan discovery for this invocation. Construct the Cast
+   inventory and implement directly; an unrelated retained plan is not this caller's work.
+   ```
 4. Run `just test publish-forge-review plugin-version`, affected shellcheck/shfmt, exact-version
    jq and `just commit-check`; expect exit0. Run one fresh evaluator over the spec case table;
    allow only one confirmation after evidence-backed repair. Commit the green logical fix.

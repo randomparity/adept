@@ -1,6 +1,6 @@
 # Quest forge entry and missing-ledger direction
 
-Issue #587; authority: [frozen scope](https://github.com/randomparity/adept/issues/587#issuecomment-7604460611).
+Issue #587; authority: [frozen scope](https://github.com/randomparity/adept/issues/587#issuecomment-7605071636).
 Full-spec; S; fixed denominator 100 from live issue and quest/forge responsibilities.
 
 ## Problem
@@ -14,6 +14,9 @@ Quest continues to select the lane, forge produces Cast/Party results, and the p
 validates supplied evidence before GitHub writes. No ownership migration is needed.
 Clarify §4 to skip only audit and enter §5. For trivial-bugfix pass classification and
 acceptance criteria, explicitly select direct Cast without a plan or plan discovery.
+Forge's receiving entry recognizes that explicit classification and criteria, requires no
+supplied plan, skips discovery and constructs the Cast inventory. This is the operator's
+approved matching routing update; it does not change other forge entry or evidence policy.
 Retain light/full/governed inputs and the existing validated-handoff resume routes.
 
 Before parent-directory validation, an unavailable ledger lookup reports path/access advice,
