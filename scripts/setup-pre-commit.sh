@@ -83,4 +83,5 @@ if [[ -n $assignment ]]; then
 	fi
 	[[ $path -ef $installed ]] || refuse 'pre-commit launcher does not identify the installed prek'
 fi
-standard_shim "$assignment" | cmp -s - "$hook" || refuse 'incompatible pre-commit hook; inspect the existing hook'
+standard_shim "$assignment" | cmp -s - "$hook" ||
+	refuse 'incompatible pre-commit hook; inspect the existing hook'

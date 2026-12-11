@@ -8,7 +8,8 @@ fixture_init setup-pre-commit
 clear_git_env
 unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_CONFIG
 export HOME="$SCRATCH/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig"
-export PREK_HOME="$SCRATCH/cache" XDG_CONFIG_HOME="$SCRATCH/xdg" GIT_TEMPLATE_DIR="$SCRATCH/template"
+export PREK_HOME="$SCRATCH/cache" XDG_CONFIG_HOME="$SCRATCH/xdg"
+export GIT_TEMPLATE_DIR="$SCRATCH/template"
 mkdir -p "$HOME" "$GIT_TEMPLATE_DIR"
 primary="$SCRATCH/owning checkout"
 linked="$SCRATCH/detached checkout"
