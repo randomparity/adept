@@ -11,10 +11,13 @@ export HOME="$SCRATCH/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gi
 export PREK_HOME="$SCRATCH/cache" XDG_CONFIG_HOME="$SCRATCH/xdg"
 export GIT_TEMPLATE_DIR="$SCRATCH/template"
 mkdir -p "$HOME" "$GIT_TEMPLATE_DIR"
-primary="$SCRATCH/owning checkout"
-linked="$SCRATCH/detached checkout"
+mkdir "$SCRATCH/repos"
+ln -s "$SCRATCH/repos" "$SCRATCH/alias"
+primary="$SCRATCH/alias/owning checkout"
+linked="$SCRATCH/alias/detached checkout"
 git init -q "$primary"
 cd "$primary"
+primary=$(pwd -P)
 mkdir scripts
 cp "$scripts/../Justfile" .
 cp "$scripts/pre-push-hook" scripts/
@@ -48,16 +51,28 @@ new_shim default
 new_shim direct --hook-command prek
 new_shim custom --hook-command false
 default="$SCRATCH/default/hooks/pre-commit"
-sed -E 's@^PREK=(/[^"]*)$@PREK="\1"@' "$default" >"$SCRATCH/quoted"
+installed=$(type -P prek)
+for spelling in quoted bare; do
+	assignment="PREK=$installed"
+	if [[ $spelling == quoted ]]; then assignment="PREK=\"$installed\""; fi
+	ASSIGNMENT=$assignment awk 'NR == 6 { $0 = ENVIRON["ASSIGNMENT"] } { print }' \
+		"$default" >"$SCRATCH/$spelling"
+done
 run_event() {
 	: >guardrail.log
 	git hook run pre-commit
 	[[ $(cat guardrail.log) == ran ]] || fail 'expected exactly one effective pre-commit check'
 }
-for standard in "$SCRATCH/quoted" "$default" "$SCRATCH/direct/hooks/pre-commit"; do
+mkdir "$SCRATCH/outer"
+printf 'setup:\n  exit 91\nhooks:\n  exit 92\n' >"$SCRATCH/outer/Justfile"
+export JUST_JUSTFILE="$SCRATCH/outer/Justfile" JUST_WORKING_DIRECTORY="$SCRATCH/outer"
+fixture_just() {
+	just --justfile "$linked/Justfile" --working-directory "$linked" "$@"
+}
+for standard in "$SCRATCH/quoted" "$SCRATCH/bare" "$SCRATCH/direct/hooks/pre-commit"; do
 	cp "$standard" "$hook"
 	chmod 751 "$hook"
-	just setup
+	fixture_just setup
 	cmp "$standard" "$hook"
 	[[ -n $(find "$hook" -prune -perm 0751) ]] || fail 'compatible hook mode changed'
 	run_event
@@ -65,7 +80,7 @@ done
 
 expect_refusal() {
 	local diagnostic=$1 wanted=${2:-} output result=0
-	output=$(just hooks 2>&1) || result=$?
+	output=$(fixture_just hooks 2>&1) || result=$?
 	((result != 0)) || fail "expected refusal for $diagnostic"
 	[[ -z $wanted || $result == "$wanted" ]] || fail "expected exit $wanted, got $result"
 	[[ $output == *"$diagnostic"* ]] || fail "missing $diagnostic diagnostic: $output"
@@ -104,9 +119,11 @@ expect_refusal pre-commit
 unlink "$hook"
 
 mkdir -p "$SCRATCH/external"
+git config --global core.hooksPath "$SCRATCH/external"
+expect_refusal core.hooksPath
+[[ -z $(ls -A "$SCRATCH/external") ]] || fail 'empty global hooks directory changed'
 cp "$default" "$SCRATCH/external/pre-commit"
 chmod +x "$SCRATCH/external/pre-commit"
-git config --global core.hooksPath "$SCRATCH/external"
 expect_refusal core.hooksPath
 cmp "$default" "$SCRATCH/external/pre-commit"
 [[ ! -e $SCRATCH/external/pre-push ]] || fail 'global pre-push created'
@@ -114,7 +131,7 @@ git config --local core.hooksPath 'local hooks'
 mkdir 'local hooks'
 cp "$default" 'local hooks/pre-commit'
 chmod +x 'local hooks/pre-commit'
-just hooks
+fixture_just hooks
 cmp "$default" 'local hooks/pre-commit'
 cmp scripts/pre-push-hook 'local hooks/pre-push'
 git config --local core.hooksPath scripts/check
@@ -126,5 +143,5 @@ mkdir "$SCRATCH/stub"
 printf '#!/bin/sh\nprintf "installer refused\\n" >&2\nexit 7\n' >"$SCRATCH/stub/prek"
 chmod +x "$SCRATCH/stub/prek"
 PATH="$SCRATCH/stub:$PATH" expect_refusal 'installer refused' 7
-just hooks
+fixture_just hooks
 run_event

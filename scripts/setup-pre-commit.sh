@@ -18,13 +18,8 @@ while [[ -n $parent && ! -d $parent ]]; do
 done
 [[ -x ${parent:-/} ]] || refuse 'inaccessible pre-commit directory'
 [[ ! -L $hook ]] || refuse 'unsafe pre-commit symlink'
-if [[ ! -e $hook ]]; then
-	exec prek install
-fi
-[[ -f $hook && -r $hook && -x $hook ]] || refuse 'expected an executable regular pre-commit file'
-
-# Prek refuses a preexisting shim in a global/system hooks directory. Reuse
-# must preserve that boundary before the recipe installs the managed pre-push.
+# Both registration and reuse lead to a pre-push write. Limit that write to
+# the default Git hook path or one explicitly configured by this repository.
 if setting=$(git config --show-scope --get core.hooksPath); then
 	case ${setting%%$'\t'*} in
 	local | worktree) ;;
@@ -34,6 +29,11 @@ else
 	status=$?
 	((status == 1)) || exit "$status"
 fi
+
+if [[ ! -e $hook ]]; then
+	exec prek install
+fi
+[[ -f $hook && -r $hook && -x $hook ]] || refuse 'expected an executable regular pre-commit file'
 
 # Compare the entire version-4 launcher, including the final blank line.
 # The legacy default quotes the executable path. The direct launcher uses PATH.

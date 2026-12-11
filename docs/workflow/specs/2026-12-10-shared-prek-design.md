@@ -9,8 +9,8 @@ safeguards continue to protect the commit being pushed.
 
 Resolve the pre-commit file with Git's hook-path rules, including configured
 relative and absolute paths. Reject an unusable directory component before
-classifying the leaf as absent. Preserve prek’s refusal to reuse an existing shim
-under a global or system hooks-path setting before the recipe can write pre-push.
+classifying the leaf as absent. Check that a configured hooks path comes from repository or worktree scope
+before either registration or reuse can authorize a pre-push write.
 When the pre-commit file is genuinely absent, delegate installation to prek and
 propagate its status. For an existing file, check type and executable permission
 before reading bytes. Compare its full contents to the two observed default prek

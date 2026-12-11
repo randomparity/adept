@@ -29,7 +29,7 @@ continues the existing pre-push installation. A nonzero return stops setup.
   For a missing destination require the ordinary install call and its failures.
 - Mode: focused-test. Require a visible failure and preserved state for an
   incompatible regular file, custom launcher, non-executable, or unsafe path.
-  Include a file as a hooks directory, a global hooks directory with an existing
+  Include a file as a hooks directory, a global hooks directory both empty and with an existing
   shim, and a repository-local custom hooks path. Check pre-push remains untouched
   on refusal. Copy the new helper into the temporary repo assembled by
   `scripts/verify-push-test.sh`. Run `just test setup-pre-commit verify-push`.
@@ -48,7 +48,7 @@ continues the existing pre-push installation. A nonzero return stops setup.
 2. In `Justfile`, replace `prek install` with
    `./scripts/setup-pre-commit.sh "$hook_dir/pre-commit"`. Implement the helper:
    validate directory traversal and the existing hook type before opening it;
-   check the origin scope of an effective hooks-path setting before reuse; `exec prek install`
+   check the origin scope of an effective hooks-path setting before registration or reuse; `exec prek install`
    for absence; otherwise compare the complete expected scripts using byte
    comparison and accept only executable standard launchers. Keep paths quoted.
 3. Run the focused suite, exercise real prek 0.6.1 on macOS, and check setup reaches

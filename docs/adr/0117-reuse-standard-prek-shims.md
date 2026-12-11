@@ -13,13 +13,14 @@ leaves the guardrail unrun.
 
 ## Decision
 
-Look up Git's effective pre-commit path. An absent file takes the existing
+Look up Git's effective pre-commit path. At a repository-owned destination, an absent file takes the existing
 `prek install` path, including configuration-based registration where prek selects it.
 Reuse an executable regular file whose complete contents match a standard version-4
 prek pre-commit launcher. Accept the default launcher targeting the installed prek
 with its quoted or unquoted path, and the direct `prek` launcher. Read the file as
-data. Refuse reuse when a global or system hooks-path setting points Git at hooks
-owned outside this repository. Stop before the pre-push installer in that case.
+data. Refuse setup for a hooks-path setting from outside repository configuration,
+including when the pre-commit file is absent. The subsequent pre-push write also
+uses this directory.
 Leave its contents and mode intact. Refuse custom wrappers, unrecognized
 contents, non-executable files, symlinks and special files with a diagnostic.
 
