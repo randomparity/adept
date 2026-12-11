@@ -263,7 +263,7 @@ run_helper() {
 		payload_args=("$PAYLOAD")
 	fi
 	STATUS=0
-	OUTPUT=$(PATH="$FAKES:$ORIGINAL_PATH" \
+	OUTPUT=$(cd "$REPO" && PATH="$FAKES:$ORIGINAL_PATH" \
 		FAKE_STATE="$STATE" FAKE_LEDGER="$LEDGER" REAL_CAT="$SYSTEM_CAT" \
 		REAL_ICONV="$SYSTEM_ICONV" REAL_TAIL="$SYSTEM_TAIL" REAL_UNAME="$SYSTEM_UNAME" \
 		"$@" "$SCRIPT" ${RECONCILE_ARGS[@]+"${RECONCILE_ARGS[@]}"} --claim-token "${CLAIM_TOKEN-q101-12345678}" acme/widgets 42 "$mode" "$source" "$LEDGER" "$SUMMARY" \
@@ -1458,6 +1458,55 @@ case_phase_evidence() {
 case_phase_evidence
 [ "$failed" -eq 0 ] || exit 1
 
+case_trivial_bugfix_cast() {
+	local name='trivial-bugfix Cast result reaches verified publication' reason result
+	reason='Cast for trivial-bugfix with explicit acceptance criteria and no plan'
+	new_case not-required "$reason"
+	result="Final review: not-required (reason $reason, ledger $LEDGER)"
+	# Fixture-authored records exercise composition, not actual forge execution.
+	run_helper not-required "$reason" env GH_MODE=success
+	if [ "$STATUS" -ne 0 ] ||
+		[ "$OUTPUT" != https://github.com/acme/widgets/pull/42#issuecomment-73 ] ||
+		! grep -qxF "$result" "$LEDGER" ||
+		! grep -qxF "    forge review: not required ($reason)" "$STATE/comment-body" ||
+		! grep -qxF "review-publication-verified: $OUTPUT" "$LEDGER"; then
+		fail "$name" 'Cast result was not preserved through verified publication'
+		return
+	fi
+	ok "$name"
+}
+
+case_missing_cast_ledger() {
+	local name='unavailable ledger returns to the owning build step' mode kind source
+	local failures_before=$failed
+	for mode in required not-required; do
+		for kind in missing-file missing-parent file-parent; do
+			new_case "$mode"
+			source=$REVIEW
+			[ "$mode" = required ] || source='review was not required after verified scope'
+			case $kind in
+			missing-file) rm "$LEDGER" ;;
+			missing-parent) LEDGER="$REPO/missing/progress.md" ;;
+			file-parent) LEDGER="$SUMMARY/progress.md" ;;
+			esac
+			run_helper "$mode" "$source" env GH_MODE=success
+			if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name" ||
+				[ -e "$STATE/gh-invoked" ] ||
+				! grep -qF 'quest §5' "$REPO/error" ||
+				! grep -qF "\$forge for a new handoff" "$REPO/error" ||
+				! grep -qF 'park an existing handoff' "$REPO/error" ||
+				! grep -qF 'check path/access' "$REPO/error" ||
+				! grep -qF 'do not improvise ledger records' "$REPO/error"; then
+				fail "$name" "$mode/$kind did not fail locally with phase-aware direction"
+			fi
+		done
+	done
+	[ "$failed" -eq "$failures_before" ] || return
+	ok "$name"
+}
+
+case_trivial_bugfix_cast
+case_missing_cast_ledger
 case_reconcile_verified_publication
 case_reconcile_rejects_mismatched_evidence
 case_foreign_claim_stops_publication

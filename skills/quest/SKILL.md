@@ -437,8 +437,9 @@ and review payloads are droppable once they exist.
 
 ## 4. Scope Audit
 
-Both `light-spec` and `full-spec` run this. A trivial bugfix and a verified governed
-small change use `no-spec`, skip it, and go straight to contract-based verification.
+Both `light-spec` and `full-spec` run this scope audit. A trivial bugfix and a verified
+governed small change use `no-spec` and skip only this audit, then enter §5, Build With
+Contract Evidence, including its required `$forge` invocation.
 
 The report is per-worktree state, so keep it out of Git first. Query whether
 `.agent/.gitignore` is tracked, distinguishing tracked, untracked, and
@@ -542,7 +543,11 @@ its mode rule below. Never replace an existing same-issue, same-scope handoff.
 
 Only when `FORGE_HANDOFF` is absent, run `$forge` to implement the selected artifact lane and
 require its assembled-branch integration results; do not repeat those checks solely for this
-handoff. For `light-spec`, pass the lane, validated complexity and hazards, and
+handoff. Each new publication handoff requires this forge run, including both no-spec
+classifications. For a trivial bugfix, pass the `trivial-bugfix` classification and its
+acceptance criteria, explicitly selecting direct Cast with no plan and no plan discovery;
+an unrelated retained plan must not become this invocation's work. For `light-spec`, pass
+the lane, validated complexity and hazards, and
 the spec path, with no plan path. For `full-spec`, pass the plan path. In both design
 lanes also pass the fixed design denominator and the charter's `interaction` value, and
 route a forge overrun return as forge's overrun checkpoint directs. For a
