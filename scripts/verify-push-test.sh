@@ -424,7 +424,7 @@ chmod +x "$HOOK_BIN/prek"
 new_hook_repo() {
 	rm -R "$HOOK_REPO" 2>/dev/null || :
 	mkdir -p "$HOOK_REPO/scripts"
-	cp "$ROOT/scripts/pre-push-hook" "$HOOK_REPO/scripts/pre-push-hook"
+	cp "$ROOT/scripts/pre-push-hook" "$ROOT/scripts/setup-pre-commit.sh" "$HOOK_REPO/scripts/"
 	cp "$ROOT/scripts/verify-push.sh" "$HOOK_REPO/scripts/verify-push.sh"
 	git -C "$HOOK_REPO" init --quiet -b main
 	git -C "$HOOK_REPO" config user.email push@example.test

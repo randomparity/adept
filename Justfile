@@ -20,7 +20,7 @@ hooks:
   hook_dir="$(git rev-parse --git-path hooks)"
   destination="$hook_dir/pre-push"
   source='scripts/pre-push-hook'
-  prek install
+  ./scripts/setup-pre-commit.sh "$hook_dir/pre-commit"
   mkdir -p "$hook_dir"
   if [[ -L $destination || ( -e $destination && ! -f $destination ) ]]; then
     echo "hooks: refusing unsafe pre-push destination: $destination" >&2
