@@ -175,7 +175,8 @@ demonstrated change; artifact length alone never authorizes `full-spec`.
 Write or update an ADR under `docs/adr/` for a decision that meets two conditions: it has
 viable alternatives, **and** it governs a contract a later reader must not unknowingly
 reverse — a public or persisted interface, a security or failure policy, an ownership
-boundary across modules (layer boundaries, interface splits), or something costly to undo
+boundary across modules (layer boundaries, interface splits, concurrency invariants shared
+across modules), or something costly to undo
 (migration sequencing, rollback strategy). The record carries:
 
 - Status

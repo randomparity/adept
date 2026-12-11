@@ -3407,6 +3407,30 @@ SH
     printf 'FAIL%s\n' "$verdict"
   fi
 
+  # Parentheses alone do not make a date canonical: a one-digit month stays a leftover.
+  d="$SCRATCH/migrate_adr_dated_status"
+  new_adr_repo "$d"
+  cp "$SCRIPT_DIR/migrate-records.sh" "$d/.github/scripts/migrate-records.sh"
+  chmod +x "$d/.github/scripts/migrate-records.sh"
+  write_adr "$d" "0001-canonical.md" "Accepted (2026-01-01)"
+  write_adr "$d" "0002-near-miss.md" "Accepted (2026-1-01)"
+  git -C "$d" add -A
+  git -C "$d" commit -qm base
+  MIGRATE_PROFILES=adr run_migrator "ADR dated status boundary" 0 - "$d"
+  printf '  %-4s %-44s ' "" "only the malformed dated status is a leftover"
+  verdict=""
+  scan_into_verdict malformed-status-unreported "$d.mout" -F \
+    "left for a human: docs/adr/0002-near-miss.md: status 'Accepted (2026-1-01)'"
+  scan_count "$d.mout" -F 'left for a human: docs/adr/0001-canonical.md:'
+  [ "$scan_hits" = 0 ] || verdict="$verdict canonical-status-reported"
+  if [ -z "$verdict" ]; then
+    passed=$((passed + 1))
+    printf 'ok   canonical status excluded, near miss reported\n'
+  else
+    failed=$((failed + 1))
+    printf 'FAIL%s\n' "$verdict"
+  fi
+
   # What migration cannot finish is named, one line per record, rather than stubbed or
   # guessed. Three shapes at once: a section the record does not have, a section with no
   # body, and a banner whose date is not derivable from the text it already carries.
@@ -3429,6 +3453,26 @@ SH
   if [ -z "$verdict" ]; then
     passed=$((passed + 1))
     printf 'ok   missing, empty and malformed all named\n'
+  else
+    failed=$((failed + 1))
+    printf 'FAIL%s\n' "$verdict"
+  fi
+
+  d=$(migrator_dir migrate_banner_date)
+  write_record "$d" "0002-canonical.md" "> **Resolved by a fix** (2026-01-01)"
+  write_record "$d" "0003-near-miss.md" "> **Resolved by a fix** (2026-1-01)"
+  git -C "$d" add -A
+  git -C "$d" commit -qm base
+  run_migrator "banner date boundary" 0 - "$d"
+  printf '  %-4s %-44s ' "" "only the malformed dated banner is a leftover"
+  verdict=""
+  scan_into_verdict malformed-banner-unreported "$d.mout" -F \
+    'left for a human: docs/debt/0003-near-miss.md: the banner must read'
+  scan_count "$d.mout" -F 'left for a human: docs/debt/0002-canonical.md:'
+  [ "$scan_hits" = 0 ] || verdict="$verdict canonical-banner-reported"
+  if [ -z "$verdict" ]; then
+    passed=$((passed + 1))
+    printf 'ok   canonical banner excluded, near miss reported\n'
   else
     failed=$((failed + 1))
     printf 'FAIL%s\n' "$verdict"
