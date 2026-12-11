@@ -50,7 +50,9 @@ in-scope alternative future contract. Reserved ADR 0118 remains consumed unused.
 - Accepted failure classes: model noncompliance remains possible with prose
   guidance; bounded behavioral evaluation and independent review supply evidence.
 - Covered elsewhere: behavior-section accuracy and issue binding stay owned by
-  existing Deliver guidance; repository structural checks stay owned by `just`.
+  existing Deliver guidance, including stopping and reporting a completed body
+  write with title correction outstanding if its separate claim check refuses
+  the write (ADR 0077); repository structural checks stay owned by `just`.
 
 ## Validation
 
@@ -63,7 +65,11 @@ A fresh evaluator reads the candidate instruction and traces controlled inputs:
 (1) conventional typed refactor title plus listed new capability; (2) compatible
 feat title; (3) body-only edit adding a behavior change to a refactor PR;
 (4) repository explicitly permitting behavior-changing refactor titles;
-(5) untyped repository; (6) section `none`; (7) issue-free body edit. Observe
+(5) untyped repository; (6) section `none`; (7) issue-free edit replacing
+only listed defect corrections with a new capability in a repository defining
+fix for defects and feat for capabilities, expecting fix to become feat.
+Case 3 also traces a successful body write followed by a foreign claim at title
+correction: stop and report the completed body write and outstanding title. Observe
 chosen title, convention source, and edit route. Forbidden traits: hard-coded
 ban overriding local definitions, invented typed convention, helper interface
 change, missing issue-backed claim verification, or unnecessary title rewrite.
