@@ -24,13 +24,10 @@ No argument, result or persistent format changes.
 
 ### Verification inventory
 
-- Unavailable ledger diagnostic: Mode: focused-test. `case_missing_cast_ledger` tests missing
-  file, missing parent and file parent in both modes; assert nonzero, phase-aware quest §5 /
-  `$forge`, path/access and no-improvisation advice, no GitHub invocation. Red: old generic
-  invalid-ledger/directory diagnostics. Green: `just test publish-forge-review`.
-  Companion `case_trivial_bugfix_cast` preserves verified Cast publication and matching result.
-  Independently remove its result row temporarily, observe positive assertion fail, then restore
-  and pass. Fixture rows are stubs, never actual forge execution evidence.
+- Unavailable ledger diagnostic: Mode: focused-test. `case_missing_cast_ledger`, defined below,
+  fails red on old generic ledger/directory advice. Green: `just test publish-forge-review`.
+  Companion `case_trivial_bugfix_cast` preserves publication; remove only its result row,
+  observe its assertion fail, restore and pass. Stub rows never prove actual forge execution.
 - Quest instructions: Mode: task-test-not-applicable. Instructions have no executable parser
   contract; no prose grep test. Read directly and run the spec's bounded AI cases with a fresh
   evaluator, inspecting its actions against the complete case traits. The same mode covers
@@ -78,7 +75,7 @@ The design commit already carries reserved version `7.47.2`. Verify it directly 
                if [ "$STATUS" -eq 0 ] || ! assert_no_post "$name" ||
                    [ -e "$STATE/gh-invoked" ] ||
                    ! grep -qF 'quest §5' "$REPO/error" ||
-                   ! grep -qF '$forge for a new handoff' "$REPO/error" ||
+                   ! grep -qF "\$forge for a new handoff" "$REPO/error" ||
                    ! grep -qF 'park an existing handoff' "$REPO/error" ||
                    ! grep -qF 'check path/access' "$REPO/error" ||
                    ! grep -qF 'do not improvise ledger records' "$REPO/error"; then
@@ -113,12 +110,16 @@ The design commit already carries reserved version `7.47.2`. Verify it directly 
 
    ```text
    When the caller supplies the `trivial-bugfix` classification and acceptance criteria,
-   require no plan path and skip plan discovery for this invocation. Construct the Cast
-   inventory and implement directly; an unrelated retained plan is not this caller's work.
+   require no plan path and skip plan discovery. Use those criteria as one Cast work unit
+   and todo, constructing its verification inventory. For this invocation, skip the later
+   plan/light-spec reading and per-plan-task todos; work directly from the criteria and
+   inventory. An unrelated retained plan is not this caller's work.
    ```
 4. Run `just test publish-forge-review plugin-version`, affected shellcheck/shfmt, exact-version
-   jq and `just commit-check`; expect exit0. Run one fresh evaluator over the spec case table;
-   allow only one confirmation after evidence-backed repair. Commit the green logical fix.
+   jq and `just commit-check`; expect exit0. Consume only the one remaining fresh evaluator
+   confirmation over the spec cases, using absolute paths to both corrected skills in a
+   candidate plugin copy from a separate consumer checkout. Record the source-copy hashes.
+   If a required trait still fails, checkpoint without another evaluation. Commit the green fix.
 5. Run assembled integration `just test quest` once, retaining actual forge unit/integration
    evidence. Return the Cast result only after these pass. Never fabricate evidence to publish.
 
