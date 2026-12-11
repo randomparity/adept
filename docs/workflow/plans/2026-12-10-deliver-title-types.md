@@ -67,4 +67,5 @@ Acceptance: all three sourced criteria in the specification are satisfied;
 existing body-only and claim boundaries remain intact. The managed pre-push
 hook owns the final full local `just ci`; independent branch review and Linux /
 macOS Verify plus Pages CI follow. No separate pre-push duplicate full run.
-Rollback: revert the logical implementation commit; no migration or data cleanup.
+Rollback: reverse the skill change and give the rollback PR a fresh manifest
+version above its target base, per ADR 0022. No migration or data cleanup.
