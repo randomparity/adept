@@ -709,6 +709,7 @@ Bounded examples for this decision, with all existing authorization gates still 
 | No adequate stronger permitted model is available | Name the unmet capability and hold; do not guess an identifier or weaken final review. |
 | Review rounds or the one liveness replacement are exhausted | Keep each exhausted state; another tier grants neither a review pass nor a replacement. |
 | A worker asks to bypass safety or change approved scope | Stop at the owning safety or scope checkpoint; capability selection grants no authority. |
+| A worker reports `contract-gap`, or a diff adds seam behavior to one implementation only | Stop at the caller's scope checkpoint with the gap sentence; do not re-dispatch with a brief that permits the local patch. |
 | A successor sees partial scope, stale head, foreign claim or live predecessor | Reconcile under quest-log and dispatch-liveness before mutation; preserve prior budget use. |
 | A report identifies missing context that the brief omitted | Supply those facts, record the change and use the existing returned-worker route; do not infer a reasoning gap. |
 
@@ -963,6 +964,15 @@ correction, allow one confirming pass. A second failure parks instead of startin
 - **Do not weaken test gating.** Integration/e2e tests gated behind an env
   flag, feature, or external tool stay gated. Do not un-gate them to make a
   run pass, and do not widen what an existing gate admits.
+- **Do not compensate in one implementation for a missing contract.** When
+  `CONTRACT_SEAMS` is declared and a task needs behavior a second implementation of the
+  same seam would also need, stop under [contract seams](../../references/contract-seams.md).
+  A worker reports `CANNOT_COMPLETE` with class `contract-gap`; this session routes it to
+  the caller's scope checkpoint, not to a stronger model.
+- **Move the reference implementation with the contract.** A task that changes a declared
+  seam changes the reference implementation and its contract suite in the same commit, and
+  its first red test runs against the reference implementation. A task whose plan omits
+  that step is an incomplete plan and returns to the plan checkpoint.
 - **Test at the boundary the project prescribes.** Drive the unit directly
   with injected dependencies unless repo convention says to test through
   transport, IPC, CLI, or another boundary.

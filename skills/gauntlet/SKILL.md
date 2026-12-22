@@ -112,6 +112,9 @@ Prioritize failures that are expensive, dangerous, or hard to detect:
 - race conditions, ordering assumptions, stale state, and re-entrancy
 - empty-state, null, timeout, and degraded-dependency behavior
 - version skew, schema drift, migration hazards, and compatibility regressions
+- contract drift: behavior added to one implementation of a declared seam that the
+  contract, shared caller, or reference implementation lacks
+  ([contract seams](../../references/contract-seams.md))
 - observability gaps that hide failure or slow recovery
 
 ### Attack surfaces — document targets (specs, plans, RFCs, design docs)
