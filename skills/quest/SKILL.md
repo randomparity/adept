@@ -272,6 +272,14 @@ and any protected contract or justified compatibility path. Link a proposed move
 path to its completion criterion; file count alone does not justify or reject it. Do not
 add a charter field or absorb unrelated restructuring into the surface.
 
+**Carry the reference implementation with a seam.** When `$attunement` recorded
+`CONTRACT_SEAMS`, and the outcome changes behavior at one of them, the `surface` names the
+contract, its shared caller, the reference implementation, and the contract suite, or an
+exclusion names the issue that owns each one left out. A surface that reaches one real
+implementation of a seam and none of these is incomplete; complete it before approval.
+A contract gap found after freezing is a material change: return to `SCOPE CHECKPOINT`
+under [contract seams](../../references/contract-seams.md).
+
 **Approve the exclusions before freezing.** Propose concrete non-goals and their owners from the
 request and scope evidence, including an explicitly empty set when nothing is excluded. An
 interactive root presents that set and obtains an explicit operator decision. A dispatched run
