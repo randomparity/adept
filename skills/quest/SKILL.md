@@ -831,9 +831,11 @@ git log --full-history --no-renames --remerge-diff --name-only --format='commit 
 ```
 
 Quote each path for the shell; it is data from the repository. A commit with the path printed under
-it edited the file. A merge with no path under it matches the automatic merge; ignore it. When a
-listed commit removed the path, look for its new name with `git show -M --name-status <commit>`, add
-that name to the entry, and run the command again for it from that commit. An edit by a later task or by an authorized fix is still listed.
+it edited the file. A merge with no path under it matches the automatic merge; ignore it. When the
+path no longer exists at HEAD, list it as gone, whoever removed it, and look for its new name in
+`git -c core.quotePath=false diff -M --name-status <confirming-sha> HEAD`. If there is one, add it to
+the entry and run the command for it too. A name Git prints in quotes makes that path `not computed`.
+An edit by a later task or by an authorized fix is still listed.
 
 Then look for gaps in this scope's lines, which end at its `forge-scope-token:` boundary and start
 after the one before it. Each of these is `not computed`, naming the unit:
@@ -868,7 +870,8 @@ git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expe
 ```
 
 Also read the added lines of any changed test-runner configuration, such as pytest `addopts`, whether
-or not the pattern matched it. List a line that skips, disables, or expects failure from a test, that narrows a run to selected
+or not the pattern matched it. A changed test file that `git diff --numstat "$base" HEAD` shows with
+`-` counts is hidden from this search, so the class is `not computed` for it. List a line that skips, disables, or expects failure from a test, that narrows a run to selected
 tests, or that excludes tests in a runner's configuration. Drop matches in documents and product
 code. The pattern has some common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
 .NET. For a changed test file in another framework, search for that framework's own marker; if you do
