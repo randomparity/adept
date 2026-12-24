@@ -18,13 +18,12 @@ When that prek is too old, setup acts before it installs anything:
 - **In uv's tool bin directory** (`uv tool dir --bin`): plan `uv tool install prek@latest`. It
   replaces an exact pin; `uv tool upgrade` and plain `uv tool install prek` keep the pin
   (checked with uv 0.12.19). Without `--force`, uv refuses to overwrite a file it does not own.
-- **Anywhere else:** exit 1. Another manager owns the copy, and a second one would shadow it or
-  be shadowed.
+- **Anywhere else:** exit 1. Another manager owns that copy; a second would shadow it or be shadowed.
 
 A missing prek installs as today, with `prek@latest` on the uv route. After the installs setup
 resolves prek again and exits 1 if it is still too old. Each prek failure, a failed uv install
 included, names the minimum and the remedy: upgrade or remove the old copy, then re-run.
-`--dry-run` makes the same checks, so it prints the reinstall or fails as a real run would.
+`--dry-run` makes the same checks, so it prints the reinstall or fails likewise.
 
 `setup-pre-commit-test.sh` keeps its `--hook-command` probe, which also covers hosts that never
 ran setup. Its message reads the version from `setup.sh`. README states the behavior. No
