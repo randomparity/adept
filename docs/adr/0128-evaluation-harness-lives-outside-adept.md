@@ -46,7 +46,7 @@ the evaluation repository.
      shows that the probes work.
 
    A change to the image, mounts, network or provider settings needs a new proof. The operator reads the
-   result before any harness code is published.
+   result before a benchmark trial runs on that image and before any harness code is published.
 5. **Packages** go into the image when it is built, where no key and no scoring material is present. A task
    that still needs a download gets a read-only copy of the named packages, the same for every arm.
    Otherwise the task is left out. No trial gets a public registry.
