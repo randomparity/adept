@@ -922,8 +922,9 @@ not terminal. The operator may answer it, and this subsection defines the resume
     same scope instead of building. Release the claim, acquire it again with the new token, and freeze
     the charter under it. Under `$campaign`, use the token the orchestrator sends with the decision.
     Task lines in the forge ledger up to the replaced scope's `forge-scope-token:` line belong to the
-    old plan and close no task of the new one; only lines after it do. Append that rule to the ledger
-    before the build, so a resumed build reads it there, and tell `$forge`.
+    old plan and close no task of the new one; only lines after it do. Before the build, append
+    `replaced-scope: <replaced token>; earlier task lines close no task of this plan` to the ledger,
+    read it back, and tell `$forge`. The line is not a scope boundary.
   - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
     one approved iteration. If the run finishes, settle the obligations below, make no simplification
     edit, and go to step 8.
