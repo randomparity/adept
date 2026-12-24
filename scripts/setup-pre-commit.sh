@@ -2,7 +2,7 @@
 #
 # Install the pre-commit hook, or reuse the one linked worktrees already share.
 # Called by `just hooks` with Git's effective pre-commit path, before that recipe
-# writes pre-push beside it. An existing hook is only read. See ADR 0117.
+# writes pre-push beside it. An existing hook is only read. See ADR 0119.
 set -euo pipefail
 
 hook=$1

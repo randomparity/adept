@@ -2,7 +2,7 @@
 
 ## Scope and success
 
-Issue #586 and [ADR 0117](../../adr/0117-reuse-standard-prek-shims.md) govern the pre-commit
+Issue #586 and [ADR 0119](../../adr/0119-reuse-standard-prek-shims.md) govern the pre-commit
 step of `just hooks`, which `just setup` runs last. It succeeds when a detached linked
 worktree that shares a standard prek launcher finishes setup, the shared hook keeps its
 bytes and mode, and the guardrail starts.
