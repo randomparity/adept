@@ -101,8 +101,8 @@ and "covered of bound", such as `0.75 per merged PR (9 over 12 of 30)`. It also 
   - Wrong counts by a trusted writer: a reader cannot detect them.
   - A comment past what `gh issue view` returns is missed. ADR 0030 records this.
   - A record edited in the web form may gain carriage returns, and then no reader or writer sees it as complete.
-- **Covered elsewhere:** rounds, charters and dispatches (#161); the #602 stop (ADR 0124); the
-  other annotations' lack of a trust filter, which predates this change.
+  - The collector's other annotations have no trust filter. This predates the change, and nobody owns it.
+- **Covered elsewhere:** rounds, charters and dispatches (#161); the #602 stop (ADR 0124).
 
 ### Threat model
 
