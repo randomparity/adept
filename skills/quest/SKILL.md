@@ -892,20 +892,20 @@ does not show that every test runs, since an early return or a deleted assertion
 
 When the loop stops at its
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included, or
-T3 stops this step before another pass, the park protocol at the end of this skill applies: a `WORK:TRAJECTORY` note holding the whole
-checkpoint, then `status:needs-human`. An unattended run chooses no option. That stop is
+T3 stops this step before another pass, the park protocol at the end of this skill applies: a
+`WORK:TRAJECTORY` note holding the whole checkpoint, then `status:needs-human`. An unattended run chooses no option. That stop is
 not terminal. The operator may answer it, and this subsection defines the resume:
 
 - **Approval** is an explicit human decision from the operator who received the park,
   naming the parked run (issue, branch, or PR) and one option of the checkpoint. It
-  covers that option once, and at most one pass. It reaches the run as an interactive reply in the resuming turn, a
-  durable record on the issue or PR, or an explicit term of the dispatch that resumes
+  covers that option once, and at most one pass. It reaches the run as an interactive
+  reply in the resuming turn, a durable record on the issue or PR, or an explicit term of the dispatch that resumes
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
   where the approval is recorded, and what it authorized, with items 1 and 4 of the checkpoint
-  repeated, because this note replaces the park note as the latest — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
-  split or redesign, in a single-active edit. Record before
-  label: the same exit-edges discipline the park itself followed. Compose it with both
+  repeated, because this note replaces the park note as the latest — then swap
+  `status:needs-human` → `status:in-review`, or `status:in-progress` for a split or
+  redesign, in a single-active edit. Record before label: the same exit-edges discipline the park itself followed. Compose it with both
   markers and post it through the
   [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses
   a block missing either.

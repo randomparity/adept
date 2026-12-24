@@ -996,8 +996,9 @@ are almost always one step inside a larger workflow. After the loop exits:
   since each loop's own report was never the thing that was wrong. Only the caller can
   do this: the loops span targets and run tokens, and nothing inside a run can see the
   one before it. A dispatch that is one reviewer pass rather than a loop still spent a
-  round; count it, unless it is a security scan. Carry the pass records with it, as `prior_passes`, and check the
-  [convergence checkpoint](#convergence-checkpoint)'s T3 before asking for any further pass.
+  round; count it, unless it is a security scan. Carry the pass records with it, as
+  `prior_passes`, and check the [convergence checkpoint](#convergence-checkpoint)'s T3 before
+  asking for any further pass.
 - **A run reported as finished means the caller advances to the next phase**, carrying
   the run's deferral list — each entry with its owning record path or tracker issue — its
   follow-up-candidates table, rejected findings, and outstanding notes into the caller's own
