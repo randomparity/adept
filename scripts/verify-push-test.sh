@@ -421,7 +421,7 @@ new_hook_repo() {
 	mkdir -p "$HOOK_REPO/scripts"
 	cp "$ROOT/scripts/pre-push-hook" "$ROOT/scripts/setup-pre-commit.sh" "$HOOK_REPO/scripts/"
 	cp "$ROOT/scripts/verify-push.sh" "$HOOK_REPO/scripts/verify-push.sh"
-	git -C "$HOOK_REPO" init --quiet -b main
+	git -C "$HOOK_REPO" init --quiet --template= -b main
 	git -C "$HOOK_REPO" config user.email push@example.test
 	git -C "$HOOK_REPO" config user.name Push
 	printf 'repos: []\n' >"$HOOK_REPO/.pre-commit-config.yaml"
