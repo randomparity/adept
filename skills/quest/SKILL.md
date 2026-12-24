@@ -767,6 +767,12 @@ count each `single-pass` dispatch as one round. Report the figure the loop retur
 transcript beside the routed depth. It is what makes the issue's whole review cost visible in
 one place; per-run reports are individually accurate and sum to nothing a reader can see.
 
+Carry the loop's `review pass` records the same way, as `prior_passes`. Append each one to the forge
+ledger and read it back; write one for a `single-pass` dispatch too. Before any further pass on this
+branch, whatever asks for it, check trigger T3 of the
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint). A session without the ledger
+takes the records from the latest complete `WORK:TRAJECTORY`; without either, they are lost.
+
 **Route on finished-versus-blocked, which the loop states outright** — never on the
 last verdict. A finished run's last verdict is `approve` when the reviewer cleared the
 branch, and `needs-attention` when the only blocking findings left were ones that run
@@ -884,37 +890,52 @@ does not show that every test runs, since an early return or a deleted assertion
 
 ### Approved continuation from a budget stop
 
-When the loop stops blocked at the iteration budget, the park protocol at the end of
-this skill applies: a `WORK:TRAJECTORY` note, then `status:needs-human`. That stop is
-not terminal. The operator may approve continuing, and this subsection defines the
-resume:
+When the loop stops at its
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included,
+the park protocol at the end of this skill applies: a `WORK:TRAJECTORY` note holding the whole
+checkpoint, then `status:needs-human`. An unattended run chooses no option. That stop is
+not terminal. The operator may answer it, and this subsection defines the resume:
 
 - **Approval** is an explicit human decision from the operator who received the park,
-  naming the parked run (issue, branch, or PR) and directing continuation past the
-  budget stop. It reaches the run as an interactive reply in the resuming turn, a
+  naming the parked run (issue, branch, or PR) and one option of the checkpoint. It
+  covers that option once, and at most one pass. It reaches the run as an interactive reply in the resuming turn, a
   durable record on the issue or PR, or an explicit term of the dispatch that resumes
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
-  where the approval is recorded, and what it authorized — then swap
-  `status:needs-human` → `status:in-review` in a single-active edit. Record before
+  where the approval is recorded, and what it authorized, with the pass records, the
+  cumulative rounds, and the blockers the run deferred or rejected, one public-safe line
+  each — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
+  split or redesign, in a single-active edit. Record before
   label: the same exit-edges discipline the park itself followed. Compose it with both
   markers and post it through the
   [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses
   a block missing either.
-- **Resume at step 7** (Simplify). The approval alone never re-enters the loop —
-  `$trial-loop`'s caller contract forbids a budget-stopped run from re-entering — so
-  the budget stop stands as the run's ending. One exception, already governed: if a
-  settled obligation yields an accepted fix that changes behavior, step 6's round-trip
-  rule runs one more loop pass and ADR 0021's replacement rule rewrites the run fields
-  from that ending. Before simplification, settle whatever step-6 obligations the stop
-  cut short: the security pass above all, judged and dispositioned under step 6's
-  Security-pass terms (below in this skill), recording `security: not triggered` where
-  its trigger does not fire.
+- **Resume by the option approved:**
+  - **Split** — file the units this issue does not keep through `$bounty decompose #<issue>`, which
+    still shows its drafts for confirmation; under `$campaign` the orchestrator files them and sends
+    their numbers. Return to SCOPE CHECKPOINT with those units excluded under their issues, and start a
+    new design cycle that removes them from the branch, as after forge's overrun split.
+  - **Redesign or narrow** — return to SCOPE CHECKPOINT, record the decision, and start a new design
+    cycle from step 3.
+  - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
+    one approved iteration. Then go on in this step from what that pass returns.
+  - **Ship** — when commits follow the last reviewed one, keep them on another branch and move this
+    branch back to the reviewed commit. A later commit that is already pushed, or that the change
+    needs, rules this option out. Then settle the obligations below, make no simplification edit, and
+    go to step 8.
+  - **Park** — the issue stays parked.
+
+  An operator may also direct shipping with a blocker outstanding, though the checkpoint does not offer
+  it. That resumes like **ship**, and the budget stop stands as the run's ending.
+- **Settle what the stop cut short** before step 8: the security pass above all, judged and
+  dispositioned under step 6's Security-pass terms (below in this skill), recording
+  `security: not triggered` where its trigger does not fire. If that yields an accepted fix that
+  changes behavior, step 6's round-trip rule asks for another pass, which T3 may stop first.
 - **Carry the stop's disclosure** into step 8's payload destinations: the three lists
   this step already carries (deferrals with their owning records, rejected findings,
   outstanding notes) plus the remaining-findings summary the cap bullet makes the stop
-  produce. In the ordinary case — no behavior-changing settlement — the summary writes
-  `exit: blocked-at-budget`, per step 8 and ADR 0021.
+  produce. The summary describes how the last run ended: `exit: blocked-at-budget` when it shipped
+  with a blocker outstanding, `exit: none` when it finished, per step 8 and ADR 0021.
 
 When step 4 ran, append the audit's surface to that focus and ask the reviewer
 to flag unexplained divergence -- components, contracts, files, tests, runtime
@@ -1116,8 +1137,8 @@ records it, in this order:
    - **`status:needs-human`** -- the pipeline itself cannot proceed: a guardrail
      that cannot be made green, a `$trial-loop` finding you cannot resolve or
      reject, a design question only the operator can settle. A `$trial-loop`
-     budget stop parks here too, and it is the one park with a defined resume:
-     step 6's approved-continuation path.
+     convergence checkpoint parks here too, with the whole checkpoint in the note, and it
+     is the one park with a defined resume: step 6's approved-continuation path.
 3. **Then write the [run record](../quest-log/SKILL.md#the-run-record)**, with this park and
    what it asks for counted.
 

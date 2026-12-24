@@ -482,7 +482,7 @@ Markdown except the body.
 | `WORK:DIVINATION` | issue | after pre-work assessment | authenticated advisory blast radius, change hazards, complexity, and decompose verdict |
 | `WORK:SCOPE` | issue | after scoping, before building | eight-field charter plus blast radius, change hazards, complexity (S/M/L), decompose verdict, classification, artifact lane, review depth, and fixed design denominator with provenance |
 | `WORK:REVIEW` | PR | after PR creation | compact summary plus labelled forge-review payload |
-| `WORK:TRAJECTORY` | issue | at the terminal hand-off, and before parking an issue at `blocked`/`needs-human` (exit-edges rule above) | outcome or parked phase, branch/PR #, guardrail status, what a human must decide or supply, surprises worth remembering |
+| `WORK:TRAJECTORY` | issue | at the terminal hand-off, and before parking an issue at `blocked`/`needs-human` (exit-edges rule above) | outcome or parked phase, branch/PR #, guardrail status, what a human must decide or supply, surprises worth remembering; for a review stop, the whole [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint) |
 | `WORK:RUN-RECORD` | issue | when a run parks, ends its turn on a question to its dispatcher or hands off, and when a campaign row ends | cumulative counts of review, operator requests, stops, parks and deferrals, one row per run ([The run record](#the-run-record)) |
 | `WORK:CLOSE-NOT-PLANNED` | issue | after the campaign plan is visible, before closing a confirmed defect as not planned | evidence, trigger, likely impact, remediation/quest cost, cost/benefit rationale, and observable reconsideration condition |
 | `WORK:RESCORE` | issue | before a campaign changes a deferred issue's priority label | prior and new priority, evidence citations, and the batch merge that changed the assessment |
@@ -540,12 +540,12 @@ keys in this order, separated by single spaces:
 |---|---|
 | `review-rounds`, `charters` | the two halves of the cumulative figure in `$quest` step 6, without what an earlier token brought in |
 | `reviewer-dispatches` | fresh-context reviewers started for design review, scope audit, forge's whole-branch review, branch review and the security pass, failed and malformed ones included |
-| `ask-scope` | decisions requested that choose or change the work's scope or design, a split or forge's overrun question included |
+| `ask-scope` | decisions requested that choose or change the work's scope or design, a `split` verdict or forge's overrun question included |
 | `ask-approval` | approvals requested: exclusions, branch reuse, claim recovery, closure, or a held merge |
-| `ask-budget` | requests to continue past a review budget stop |
+| `ask-budget` | questions put by a review [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included |
 | `ask-diagnosis` | parks at `status:needs-human` that fit no other `ask-` key |
 | `ask-publication` | requests to authorize recovery of an interrupted publication |
-| `budget-stops` | `$trial-loop` runs that ended as blocked at the iteration budget |
+| `budget-stops` | times `$trial-loop` stopped as blocked at the iteration budget; a checkpoint with nothing blocking is not one |
 | `parks` | times this run set `status:blocked` or `status:needs-human` |
 | `deferrals` | concerns this run gave a `deferred-tracked` disposition, each once |
 
