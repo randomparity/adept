@@ -6,7 +6,9 @@ scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$scripts/test-fixture-helpers.sh"
 fixture_init setup-pre-commit
 clear_git_env
-[[ $(prek install --help) == *--hook-command* ]] || fail 'this suite needs prek 0.6.0 or later'
+[[ $(prek install --help) == *--scope* ]] || fail "this suite needs prek $(
+	sed -n "s/^PREK_MINIMUM_VERSION='\(.*\)'\$/\1/p" "$scripts/setup.sh"
+) or later"
 export HOME="$SCRATCH/home" XDG_CONFIG_HOME="$SCRATCH/xdg" PREK_HOME="$SCRATCH/cache"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig"
 export GIT_TEMPLATE_DIR="$SCRATCH/template"
