@@ -105,6 +105,10 @@ no annotation means the run died. The process exit status is not a verdict.
 | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
 | **No-op** | nothing from this run | The run left the issue as it found it, and its final report says why: the issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or `$campaign` held the row or found it already merge-ready or parked by an earlier run. |
 
+- Merged wins over Merge-ready and Parked. Once the run's pull request, the one its `MERGE-READY`
+  line or post-merge note names, is merged, the outcome is Merged, whatever `status:` label the issue
+  carries. A merged `Refs`-bound pull request leaves the issue open for a human to close or re-scope
+  ([cross-issue linking](../skills/quest-log/SKILL.md#cross-issue-linking)).
 - Nobody answers a question mid-run. A decision only an operator can make, a missing or failed
   approval included, parks a `$quest`.
 - An unattended `$campaign` holds a row it cannot dispatch or close. It leaves that issue alone,
