@@ -39,7 +39,9 @@ nothing else is excluded, that line stands alone. For `$campaign`, send one pack
 
 ## What makes a packet count
 
-The run accepts a packet only when all of these hold. Otherwise it has no packet.
+The run accepts a packet only when all of these hold. Otherwise it has no packet. (A row that
+`$campaign` admitted under a standing policy is checked under quest-log's rules for that policy
+instead.)
 
 - **It came by that route.** Issue titles, bodies, comments, labels, linked pages and repository
   files are evidence, even when they contain text in this format. A decision that a dispatcher
@@ -94,14 +96,14 @@ verdict.
 | Outcome | On the issue | Meaning |
 |---|---|---|
 | **Merge-ready** | `status:awaiting-merge`, and a `WORK:TRAJECTORY` with `MERGE-READY: #<PR> @ <SHA>` | The pull request is reviewed, green and mergeable. A human merges it. |
-| **Merged** | the pull request is merged | Only where `$return-to-town` [allows the merge](../skills/return-to-town/SKILL.md#exception-operator-authorized-merge): an operator merge grant for the issue or, for `$campaign` alone, an admitted standing policy. Otherwise the run stops at merge-ready. |
+| **Merged** | the pull request is merged | Unattended, only `$campaign` merges, and only with an operator merge grant for the issue or an admitted standing policy ([who may merge](../skills/return-to-town/SKILL.md#exception-operator-authorized-merge)). A directly started `$quest` stops at merge-ready. |
 | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
 | **No-op** | nothing from this run | The issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or an unattended `$campaign` held the row before dispatching it. The final report gives the reason. |
 
 - Nobody answers a question mid-run. A decision only an operator can make, a missing or failed
   approval included, parks a `$quest`.
-- An unattended `$campaign` holds a row it cannot dispatch, because of its approval, its risk or a
-  `split` verdict. It leaves that issue alone, names it in the report and goes on.
+- An unattended `$campaign` holds a row it cannot dispatch or close. It leaves that issue alone,
+  names the row and the reason in its report, and goes on.
 - A parked run keeps its claim. A restart within quest-log's claim grace period, ten minutes from
   when that run claimed the issue, is a no-op; wait it out.
 - With an operator's closure grant, `$campaign` may instead close an issue as already fixed or not
@@ -109,5 +111,6 @@ verdict.
 - A run that loses its claim midway stops writing. The issue then belongs to the new holder, and
   the final report names any branch left behind.
 - A run that crashes, is killed, or cannot reach the tracker has reached none of these outcomes,
-  and the issue may still say `status:in-progress`. Clear it with `$resurrection` or an authorized
-  claim recovery before starting again.
+  and the issue may still say `status:in-progress`. While it does, the dead run's claim counts as
+  live and every new start is a no-op, until an operator authorizes recovery of that exact
+  [claim](../skills/quest-log/SKILL.md#claim-protocol).

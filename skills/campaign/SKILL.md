@@ -532,9 +532,10 @@ before design, name the missing approval in the run output, and continue drainin
 queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
 authorizes sibling implementation.
 
-A row an unattended root holds before dispatch, for its risk, its approval or a `split`
-verdict, is recorded `blocked` with the reason in the manifest only: step 8's tracker note and
-label do not apply, because the issue may still be good daytime work or another run's.
+A row an unattended root holds before dispatch or closure is recorded `blocked` with the reason
+in the manifest only, whatever the reason: risk, approval, a `split` verdict, inconclusive
+triage, a closure without a grant, or an unmerged predecessor. Step 8's tracker note and label
+do not apply, because the issue may still be good daytime work or another run's.
 
 **A `split` row is held from dispatch.** This is the checkpoint the decompose verdict was
 always missing a consumer for: you own the queue, so you are the one actor that can turn one
