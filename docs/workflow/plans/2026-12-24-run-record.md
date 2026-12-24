@@ -30,10 +30,10 @@ One task: a definition nobody writes, or a writer with no definition, is not acc
 
 - Contract: the record's definition and the writers' moments.
   Mode: task-test-not-applicable. They are prose that an agent follows, and no shipped code parses
-  the record until #608, so no executable observation can fail on them; cases E1–E10 judge them.
-- Contract: the read command returns the latest trusted record, or `none`.
+  the record until #608, so no executable observation can fail on them; cases E1–E11 judge them.
+- Contract: the read command returns the latest trusted record, or `none`, and the names from every block.
   Mode: task-test-not-applicable for the repository's suites, since no shipped file executes it. Run
-  its filter by hand on a live issue without a record and on fixture JSON with a stranger's record.
+  its filter by hand on a live issue without a record and on fixture JSON with a stranger's and a bot's record.
 - Contract: the declared version.
   Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just version-check` fails on the
   committed design before the bump, saying the version is not greater than the base's, and passes
@@ -47,27 +47,36 @@ One task: a definition nobody writes, or a writer with no definition, is not acc
    one-class rule, value and absence rules, tally rule, write procedure, failure rule, and this read:
 
    ```bash
-   gh issue view "$N" --repo "$REPO" --json comments --jq '[.comments[]
-     | select(.viewerDidAuthor or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))
-     | .body | select(test("(?m)^<!-- WORK:RUN-RECORD -->$")
-         and test("(?m)^<!-- RUN-RECORD:COMPLETE -->$"))] | last // "none"'
+   gh issue view "$N" --repo "$REPO" --json number,comments --jq '
+     def block($t): .body | test("(?m)^<!-- WORK:" + $t + " -->$")
+       and test("(?m)^<!-- " + $t + ":COMPLETE -->$");
+     ([.comments[] | select(block("RUN-RECORD"))
+       | select(.viewerDidAuthor or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))
+       | .body] | last // "none"),
+     "named on the issue:",
+     ("\\bq\(.number)-[0-9a-f]{8}\\b" as $run
+       | "[0-9A-Za-z-]+-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+       | [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
+           | match($run, $campaign; "g").string] | unique[])'
    ```
 
-   Say that a nonzero exit is a failed read, which is not `none`.
+   Say that a nonzero exit is a failed read, which is not `none`, and that a campaign's row key is
+   `campaign:` and the identity.
 3. In `skills/quest/SKILL.md`: in **Keep the durable facts durable**, add the run-record tally to the
    facts to keep; in SCOPE CHECKPOINT, write the record before ending the turn on a question to the
    dispatcher, and after an unattended park; in *On a Blocker*, add step 3, write the record after
    the label.
 4. In `skills/return-to-town/SKILL.md`, *Record the author handshake*: before the helper, a quest's
-   hand-off writes the record with the quest's counts. Restock's PR-only mode and a caller with no
-   counts skip it.
+   hand-off writes the record with the quest's counts, as `unknown` where its tally is lost. A park
+   this skill makes inside a quest writes it again. Restock's PR-only mode and a caller that is not a
+   `$quest` run skip it.
 5. In `skills/campaign/SKILL.md`: keep each row's own counts in the manifest's private notes; write
-   them when the row is recorded `merged` (step 6) or `blocked` with tracker state (step 8). A row
-   blocked in the manifest only writes nothing.
+   them when a row it dispatched or parked is recorded `merged` or `blocked`, `blocked: awaiting human
+   merge` (step 6) included. A row held before dispatch writes nothing.
 6. Set the version. Run `just shape-check`, `just version-check`, `just records` and the Markdown
    checks; commit.
 7. Run the evaluation with a fresh evaluator. Repair and run one confirming pass if a case fails; a
    second failure parks.
 
-**Acceptance.** The spec's Success items hold when read against the diff, and E1–E10 pass.
+**Acceptance.** The spec's Success items hold when read against the diff, and E1–E11 pass.
 **Rollback.** Revert the commits. Posted records stay as inert comments.

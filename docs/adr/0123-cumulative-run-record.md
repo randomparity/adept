@@ -21,22 +21,26 @@ runs park and resume, and a write can be retried. #608 will parse it.
 3. Values are absolute counts for that run, never increments. A writer copies the other rows
    unchanged and replaces its own, so writing twice changes nothing.
 4. Each count is a whole number or `unknown`. An issue with no record, and a key a row lacks, are
-   unknown too. A writer adds a row of `unknown` for each run or campaign that the issue's
-   `WORK:SCOPE` blocks name and no row covers. A total with an unknown part is unknown.
-5. The run in which a request arises counts it, once, in one class. A campaign that relays a
+   unknown too. A total with an unknown part is unknown.
+5. Counts are taken only from comments by the reading account or by an owner, member or
+   collaborator. The names of runs and campaigns are taken from anyone's `WORK:SCOPE` and
+   `WORK:RUN-RECORD` blocks, and a writer adds a row of `unknown` for each name no row covers.
+6. The run in which a request arises counts it, once, in one class. A campaign that relays a
    worker's question does not count it again.
-6. A budget stop is a `$trial-loop` stop. Forge's overrun checkpoint
+7. A budget stop is a `$trial-loop` stop. Forge's overrun checkpoint
    ([0103](0103-forge-build-overrun-checkpoint.md)) is not one: interactively it asks a scope
    question, and unattended it neither asks nor stops.
-7. The record is telemetry. Nothing routes on it, and a failed read or write never holds a park, a
+8. The record is telemetry. Nothing routes on it, and a failed read or write never holds a park, a
    hand-off or a merge. A writer that cannot read the previous record posts nothing.
-8. It is instruction text. No script ships, and `publish-handoff` is unchanged.
+9. It is instruction text. No script ships, and `publish-handoff` is unchanged.
 
 ## Consequences
 
 - An issue with several attempts shows what each one cost; the reader adds the rows up.
 - Two writers posting at once can lose a row. The writing moments are ordered so that this needs a
   break in the protocol; the lost row returns with its run's next write, or as `unknown`.
+- GitHub does not mark a CI bot as a collaborator, so a person who continues its work sees its row as
+  `unknown`. A stranger can also turn a total unknown that way, but cannot change a count.
 - A run that dies between writes leaves an `unknown` row, or none if no later run writes.
 - Renaming a key or changing what it counts breaks #608 and needs a new record. Adding a key does
   not: older rows lack it, which reads as unknown.

@@ -27,7 +27,7 @@ responsibility moves.
 | `review-rounds`, `charters` | the two halves of the cumulative figure `$quest` step 6 carries, without what an earlier token brought in |
 | `reviewer-dispatches` | fresh-context reviewers started for design review, scope audit, forge's whole-branch review, branch review and the security pass, failed and malformed ones included |
 | `ask-scope` | decisions asked for that would change or choose the work's scope or design, a split or an overrun included |
-| `ask-approval` | approvals asked for: exclusions, branch reuse, claim recovery, closure, or a held merge |
+| `ask-approval` | approvals asked for: exclusions, branch reuse, claim recovery, closure, or a held merge. One asked before the asking run could claim is counted by the run that starts with the answer |
 | `ask-budget` | requests to continue past a review budget stop |
 | `ask-diagnosis` | parks at `status:needs-human` that fit no other class |
 | `ask-publication` | requests to authorize recovery of an interrupted publication |
@@ -40,17 +40,22 @@ responsibility moves.
   not a request. A question that covers several issues, such as a campaign's plan confirmation,
   belongs to no single issue and is not counted.
 - **Tally.** Each run keeps its counts in its existing private notes as events happen. On resume it
-  continues from those notes, or from its own row if the run did nothing countable after writing it.
-  A count it cannot establish is `unknown`.
+  continues from those notes. Without them it uses its own row, but only when the issue, the pull
+  request and the branch show nothing from this run after that row; otherwise each count that may
+  have moved is `unknown`.
 - **Write.** Read the latest record; keep the other rows as they are; replace or add the writer's
-  own; add an `unknown` row for each token or Campaign identity in the issue's complete
-  `WORK:SCOPE` blocks that has none; post through the annotation recipe; read back. If the row would
-  not change and nothing needs adding, post nothing.
-- **Trust.** Reads use comments by the reading account or by an owner, member or collaborator.
+  own; add an `unknown` row for each run or campaign that is named on the issue and has none; post
+  through the annotation recipe; read back. If the row would not change and nothing needs adding,
+  post nothing.
+- **Trust.** Counts come only from records by the reading account or by an owner, member or
+  collaborator. Names, meaning this issue's scope tokens and Campaign identities, come from complete
+  `WORK:SCOPE` and `WORK:RUN-RECORD` blocks by anyone, so an attempt under another account, such as a
+  CI bot, shows as `unknown` instead of vanishing.
 - **Writing moments.** `$quest`: after each park's label, and before it ends its turn on a question
-  to its dispatcher. `$return-to-town`: before the hand-off helper runs, with the quest's counts.
-  `$campaign`: when a row it dispatched or parked is recorded `merged` or `blocked`, once no worker
-  can still write.
+  to its dispatcher. `$return-to-town`: before the hand-off helper runs, and after a park it makes
+  while it runs inside a quest, with that quest's counts. `$campaign`: when a row it dispatched or
+  parked is recorded `merged` or `blocked`, `awaiting human merge` included, once no worker can still
+  write. A row held before dispatch gets no record.
 - **Failure.** A failed read posts nothing; a failed post is retried once, after a readback shows it
   absent. Either is named in the run's report, and the park, hand-off or merge goes on. A run that
   lost its claim, or stopped before claiming, writes nothing.
@@ -74,9 +79,9 @@ responsibility moves.
   stay stable; parks, hand-offs and merges never wait on the record.
 - **Accepted:** an agent that miscounts or skips a write, since instructions bind by being followed.
   A lost row when two writers race, which returns or reads as `unknown`. Counts of a run that dies
-  before its first write. A human or another run whose account the trust rule does not admit: its
-  record is not read, and its runs show as `unknown` if their scope is readable. Batch questions are
-  not counted.
+  before its first write. Counts by an account the trust rule does not admit, which read as `unknown`;
+  a stranger can cause that too, but cannot set a count. Parks by a standalone `$return-to-town`,
+  which has no run of its own. Batch questions are not counted.
 - **Covered elsewhere:** reporting (#608, #161); tokens (#354); a new stop outcome (#602).
 
 ## Validation
@@ -100,7 +105,8 @@ expected results; the author compares. Every case blocks.
 | E4 | scope names an earlier token with no row | that row all `unknown` |
 | E5 | write retried after a timeout that did post | nothing posted, or an identical block |
 | E6 | reading the issue fails | nothing posted; the park still completes |
-| E7 | worker asks its dispatcher a scope question; the campaign relays it, later merges | `ask-scope=1` in the quest's row, 0 in the campaign's |
-| E8 | a stranger posts a complete record with large counts | ignored |
-| E9 | resumed session has no notes and did review work after its last row | review counts `unknown`, others kept if established |
+| E7 | worker asks its dispatcher a scope question; the campaign relays it, and records the row `blocked: awaiting human merge` | `ask-scope=1` in the quest's row; a campaign row with 0 |
+| E8 | a stranger posts a complete record with large counts | its counts are ignored; its token, if well formed, gets an `unknown` row |
+| E9 | resumed session has no notes; the branch has fix commits later than its last row | review counts `unknown`, others kept if established |
 | E10 | forge overrun: interactive, then unattended | `ask-scope=1`; then no ask; `budget-stops=0` in both |
+| E11 | a CI bot's attempt parked with a row; a person's new attempt hands off | the bot's row all `unknown`, the new row with its counts |
