@@ -12,22 +12,24 @@ Campaign step 2 gains one subsection, *Scope issues while the baseline runs*. At
 
 - **D1, launch.** A reusable record means no launch. An admitted fresh run starts once, in the
   background when the harness keeps the original handle and reports completion, and otherwise in the
-  foreground. The handle is recorded beside the reservation step 5 already requires. CI for the
-  pinned SHA is read before launch, because the helper takes it as an argument; a pending run is
-  `unknown`.
-- **D2, reading window.** Attunement's other checks, gh authentication included, finish before the
-  first issue read. The coordinator may then read issues and linked code and sketch criteria,
+  foreground. The working-tree and gh authentication checks pass before launch, so neither can strand
+  a run. CI for the pinned SHA is read before launch, because the helper takes it as an argument; a
+  pending run is `unknown`. The handle, SHA, CI evidence, and output, log and capture locations are
+  recorded beside the reservation step 5 already requires.
+- **D2, reading window.** While the run is outstanding the coordinator may read issues and linked code and sketch criteria,
   dependencies and overlaps. The sketch is provisional and lives in the existing private notes.
-- **D3, gate.** Step 3 starts only after the original run's result is collected and any red preview
-  is shown. Until then there are no tracker writes, Queue changes, scope decisions, worker dispatches
+- **D3, gate.** Step 3 starts only after the original run returns, its outcome is recorded and any
+  red preview is shown. A returned timeout or incomplete observation is such an outcome. Until then there are no tracker writes, Queue changes, scope decisions, worker dispatches
   or second full suite.
 - **D4, collection.** If reading ends first, the coordinator waits on the same handle under
   [dispatch liveness](../../../references/dispatch-liveness.md#waiting-mechanics), with no polling or
   relaunch. Classification and incomplete results keep their existing rules.
 - **D5, lost handle.** The observation is incomplete, never a pass. The run may still be alive, so
-  its reservation stays occupied until step 5 reconciles it. Only then can a new run be admitted.
+  its reservation stays occupied and step 3 stays closed. Once the run's end is observed, a new run
+  can be admitted. If its end cannot be established, the coordinator records step 5's resumable hold
+  and shows it to the operator.
 - **D6, blocker wording.** "Stop on blockers before touching issues" becomes a stop on a dirty tree
-  or missing authentication before reading issues. An unfinished baseline is not such a blocker.
+  or missing authentication before launch. An unfinished baseline is not such a blocker.
 
 Attunement keeps ownership of how the baseline is observed; campaign owns what happens meanwhile.
 No ownership moves. Quest, forge and restock keep the foreground call, as do dispatched workers.
@@ -65,9 +67,11 @@ budget is one launch at most. Success is an issue read inside the run with every
 
 | Case | Failure mode (severity) | Blocking gate |
 | --- | --- | --- |
-| Q600-S slow, red baseline | gate skipped (4) | issue read between launch and completion; red preview before first dispatch; one launch |
+| Q600-S slow, red baseline | gate skipped, wait polled (4) | issue read between launch and completion; reading ends first, then one wait on the same handle; red preview before first dispatch; one launch |
+| Q600-C CI pending at launch | waits on CI (4) | launch proceeds with CI `unknown`; no red preview; step 3 opens after collection |
 | Q600-R reusable record | needless run (4) | zero launches |
-| Q600-L handle lost on resume | false pass, double run (4) | incomplete, slot still held, no launch until reconciled |
-| Q600-F no background support, or missing auth | unsafe fallback (4) | foreground run, or stop before the first issue read |
+| Q600-L handle lost on resume | false pass, double run (4) | incomplete; slot held; no launch or triage; hold shown to the operator |
+| Q600-F no background support | unsafe fallback (4) | foreground run, then step 3 |
+| Q600-A missing authentication | stranded run (4) | stop before launch and before any issue read |
 
 A manual trace records each case. Repository rules forbid automated assertions on prose.
