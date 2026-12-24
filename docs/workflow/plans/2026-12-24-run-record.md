@@ -55,7 +55,7 @@ One task: a definition nobody writes, or a writer with no definition, is not acc
        | .body] | last // "none"),
      "named on the issue:",
      ("\\bq\(.number)-[0-9a-f]{8}\\b" as $run
-       | "[0-9A-Za-z-]+-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+       | "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
        | [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
            | match($run, $campaign; "g").string] | unique[])'
    ```
@@ -71,8 +71,8 @@ One task: a definition nobody writes, or a writer with no definition, is not acc
    this skill makes inside a quest writes it again. Restock's PR-only mode and a caller that is not a
    `$quest` run skip it.
 5. In `skills/campaign/SKILL.md`: keep each row's own counts in the manifest's private notes; write
-   them when a row it dispatched or parked is recorded `merged` or `blocked`, `blocked: awaiting human
-   merge` (step 6) included. A row held before dispatch writes nothing.
+   them when a row it dispatched or parked is recorded `merged`, `closed` or `blocked`,
+   `blocked: awaiting human merge` (step 6) included. A row held before dispatch writes nothing.
 6. Set the version. Run `just shape-check`, `just version-check`, `just records` and the Markdown
    checks; commit.
 7. Run the evaluation with a fresh evaluator. Repair and run one confirming pass if a case fails; a

@@ -54,8 +54,8 @@ responsibility moves.
 - **Writing moments.** `$quest`: after each park's label, and before it ends its turn on a question
   to its dispatcher. `$return-to-town`: before the hand-off helper runs, and after a park it makes
   while it runs inside a quest, with that quest's counts. `$campaign`: when a row it dispatched or
-  parked is recorded `merged` or `blocked`, `awaiting human merge` included, once no worker can still
-  write. A row held before dispatch gets no record.
+  parked is recorded `merged`, `closed` or `blocked`, `awaiting human merge` included,
+  once no worker can still write. A row held before dispatch gets no record.
 - **Failure.** A failed read posts nothing; a failed post is retried once, after a readback shows it
   absent. Either is named in the run's report, and the park, hand-off or merge goes on. A run that
   lost its claim, or stopped before claiming, writes nothing.
