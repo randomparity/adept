@@ -586,9 +586,9 @@ each count that may have moved is `unknown`.
    from anyone's blocks, so a run under another account, such as a CI bot, still shows. A nonzero
    exit is a failed read, not `none`: post nothing, because a new record would drop the other rows.
 2. Copy every other row unchanged. Replace or add your own. Add a row with every value `unknown`
-   for each name that has none. When more than 20 names have none, keep or add the single row
-   `run=others`, every value `unknown`, instead: names come from anyone, and a comment has a size
-   limit.
+   for each name that has none. When that would leave more than 20 such rows in the record, keep or
+   add the single row `run=others`, every value `unknown`, instead of the new ones: names come from
+   anyone, and a comment has a size limit.
 3. If nothing differs from the latest record, stop. Otherwise post through the
    [recipe below](#recipe-post-an-annotation) and read it back. After a failed post, read first, and
    retry once only if the block is absent.
