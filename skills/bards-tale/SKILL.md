@@ -255,12 +255,15 @@ Sections:
    - **Operator load per merged pull request** — `metrics.per_merged_pr`: one
      line each for operator-assistance requests, budget stops and parks, with
      the rate, the sum and the coverage, such as "0.75 per merged PR (9 over 12
-     of 30 PRs)": `rate`, `covered_sum`, `covered`, `bound_prs`. Name the
-     unknown and errored PRs apart. Print a sentinel as it stands, never as
+     of 30 PRs)": `rate`, `covered_sum`, `covered`, `bound_prs`. Give the
+     `unknown` and `error` counts apart. Print a sentinel as it stands, never as
      `0`, and never give the sum as the total for the selection. Say with the
      figures:
-     - what each one counts, and that they overlap — one unattended budget stop
-       is a request, a stop and a park — so they are never added together;
+     - what each one counts: questions put to the operator and parks for a
+       diagnosis; review loops that stopped blocked at their iteration budget;
+       times a run set `status:blocked` or `status:needs-human`. They overlap —
+       one unattended budget stop is a request, a stop and a park — so they are
+       never added together;
      - that the covered PRs are not a random sample, with the instability note
        when `covered` is below 5;
      - the excluded issues by reason, naming each one that carries counts, so
