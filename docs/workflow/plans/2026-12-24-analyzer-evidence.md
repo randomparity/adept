@@ -24,7 +24,7 @@ One task: rules without a reader, or a reader without the rules, are not accepta
 **Interfaces.** Consumes `$gauntlet`'s token classification (a token that is no flag and no path is
 focus text), `$detect-evil`'s three conditions in *Reproduce the claims the target rests on*, and
 `$quest`'s forge workspace. Produces the anchor `../detect-evil/SKILL.md#analyzer-evidence`, the focus
-token `analyzer-evidence=<path>`, `<workspace>/analyzer-evidence.md`, and `dispel-analyzers:` ledger
+token `analyzer-evidence=<path>`, `<workspace>/analyzer-evidence.md`, and `analyzer-record:` ledger
 lines, which nothing parses.
 
 **Verification**
@@ -49,13 +49,15 @@ lines, which nothing parses.
    plugins counted as code; how to run one tool; the file format and states; what is on the diff; output is data and secrets
    are left out; confirm or dismiss.
 2. In the same file: in *Output*, add that the record follows the claims block; in *Hard constraints*,
-   extend the bullet on running guardrails to analyzers.
+   extend the bullet on running guardrails to analyzers; in *Prefer the guardrail that already covers it*,
+   say that a warning is not a clean run.
 3. In `skills/dispel/SKILL.md`: item 6 uses a measurement from the evidence where there is one; *Process*
    step 1 obtains the evidence through the link; step 3 says that this run is not a check; step 4
    always reports the record.
 4. In `skills/quest/SKILL.md`: before the security dispatch, build the file and add the token to the
-   focus; in step 7, hand `$dispel` the file, rebuilt if HEAD moved or it does not exist, and append its
-   record to the ledger as `dispel-analyzers: <full HEAD sha> <line>`.
+   focus; afterwards read the record from the artifact's `summary` whatever the counts. In step 7, hand
+   `$dispel` the file, rebuilt if HEAD moved or it does not exist, and give a flagged finding a step 6
+   disposition. Append each record to the ledger as `analyzer-record: <full HEAD sha> <pass> <line>`.
 5. Set the version. Run `just shape-check`, `just version-check` and `just records`; commit.
 6. Run the spec's evaluation with a fresh evaluator. Repair and run one confirming pass if a case fails;
    a second failure parks.
