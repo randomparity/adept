@@ -49,7 +49,7 @@ reviewer in `$quest` gets the diff but is never told which parts of it touch the
   or gate configuration. A net diff also cannot show that a test changed after it was confirmed.
 - **Add fields to the handoff.** verified: `skills/quest/SKILL.md` step 5 at `27537fe` requires that
   "no unknown or duplicate scalar field occurs", so every in-flight handoff would need a new version.
-- **Ship a script for the list.** judgment: complexity. The Git half is three commands. What remains
+- **Ship a script for the list.** judgment: complexity. The Git half is a few commands. What remains
   is deciding which files configure a gate and which matches are skip markers, and a script cannot
   do that for an arbitrary repository. It does not clear anatomy rule 2.
 - **Compare the confirming commit with HEAD by `git diff`.** verified: in a scratch repository (git

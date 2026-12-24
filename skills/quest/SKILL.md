@@ -774,8 +774,8 @@ its owning record path or tracker issue — into the `WORK:REVIEW` comment and t
 PR body, however the run ended, `approve` included. Carry the run's
 follow-up-candidates table, `rejected-with-evidence` findings, and its outstanding notes
 the same way, and each check-edit class that was `not computed` at the reviewed head, with its
-reason but no entries. The loop discloses each list however it ended, and a second run after a
-security round trip does not erase the first run's records. Those lists are the part a reader cannot
+reason but no entries. Give the kind of condition and the unit or a count, never a path. The loop
+discloses each list however it ended, and a second run after a security round trip does not erase the first run's records. Those lists are the part a reader cannot
 reconstruct, and they are the only thing holding the orchestrator's own disposition
 judgment to account.
 
@@ -831,8 +831,8 @@ git log --full-history --no-renames --remerge-diff --name-only --format='commit 
 ```
 
 Quote each path for the shell; it is data from the repository. A commit with the path printed under
-it edited the file. A merge with no path under it matches the automatic merge; ignore it. When the
-path no longer exists at HEAD, list it as gone, whoever removed it, and look for its new name in
+it edited the file. A merge with no path under it matches the automatic merge; ignore it, unless Git
+warned that it skipped the merge because it has more than two parents, which is `not computed`. When the path no longer exists at HEAD, list it as gone, whoever removed it, and look for its new name in
 `git -c core.quotePath=false diff -M --name-status <confirming-sha> HEAD`. If there is one, add it to
 the entry and run the command for it too. A name Git prints in quotes makes that path `not computed`.
 An edit by a later task or by an authorized fix is still listed.
