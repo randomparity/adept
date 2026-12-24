@@ -993,10 +993,11 @@ context at step 6 of 9, the cost this dispatch exists to avoid. Two properties m
 
 **Give the scan the analyzer evidence.** Before the dispatch, write `<workspace>/analyzer-evidence.md`
 beside `FORGE_LEDGER`, mode 0600, replacing the previous one, under `$detect-evil`'s
-[Analyzer evidence](../detect-evil/SKILL.md#analyzer-evidence) rules at the current HEAD. Add
-`analyzer-evidence=<path>` to the focus as one token, for the reason the check-edit list gives. When the
-scan returns, read the analyzer record from the artifact's `summary` whatever the counts, and append it to
-the ledger, each line as `analyzer-record: <full HEAD sha> detect-evil <line>`. The record stays private.
+[Analyzer evidence](../detect-evil/SKILL.md#analyzer-evidence) rules at the current HEAD, with the merge
+base of the `--base` ref that the scan gets. Add `analyzer-evidence=<path>` to the focus as one token,
+for the reason the check-edit list gives. When the scan returns, read the analyzer record from the
+artifact's `summary` whatever the counts, and append it to the ledger, each line as
+`analyzer-record: <full HEAD sha> detect-evil <line>`. The record stays private.
 
 Validate each security finding's `surface` and `trigger` and the artifact's
 severity-derived counts on the same terms as `$trial-loop`; do not infer a
@@ -1060,7 +1061,8 @@ coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
 ## 7. Simplify
 
 Run `$dispel` on the branch diff with `analyzer-evidence=<workspace>/analyzer-evidence.md`. First write
-that file as step 6's security pass does, unless it already names the current HEAD. Append the analyzer
+that file as step 6's security pass does, unless it already names the current HEAD and the merge base of
+`$dispel`'s scope, which can differ when the local base branch is behind. Append the analyzer
 record from `$dispel`'s report to the ledger, edit or no edit, each line as
 `analyzer-record: <full HEAD sha> dispel <line>`, with the HEAD that the evidence names. If it makes an edit, use the checks `$dispel`
 ran for that edit and commit it; if it makes no edit, add no check run or empty
