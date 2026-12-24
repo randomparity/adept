@@ -850,7 +850,8 @@ Validate each security finding's `surface` and `trigger` and the artifact's
 severity-derived counts on the same terms as `$trial-loop`; do not infer a
 missing field. Rerun malformed output once, then park without dispositioning it.
 The finding's `surface` is the reviewer's correctness-closure
-judgment, not the oathbind candidate-approved surface. A defensible adjacent
+judgment, not the oathbind candidate-approved surface. Apply `$trial-loop`'s
+**diff-line check** before any route here accepts `adjacent`. A defensible adjacent
 `critical` or `high` finding refutes the frozen scope and returns to SCOPE
 CHECKPOINT when interactive or parks when unattended. An adjacent `medium` or
 `low` finding is added to the same follow-up-candidates table carried from the
