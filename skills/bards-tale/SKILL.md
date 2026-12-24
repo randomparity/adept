@@ -167,6 +167,20 @@ collection that is never parsed as partial output.
   with instability-gated per-week median cycle. The renderer contract for all
   of these is §3.
 
+- **Run record counts** — three per-issue fields summed over the rows of the
+  latest trusted `WORK:RUN-RECORD` block, whose keys quest-log's *The run
+  record* defines: `operator_assistance` (the five `ask-` keys),
+  `budget_stops` and `parks`. Only a record by the reading account or an
+  owner, member or collaborator is read. No such record is
+  `unknown(no-run-record)`; a value that is missing or unknown in any row, or
+  a run that the issue names without a row, is
+  `unknown(incomplete-run-record)`. `metrics.per_merged_pr` folds the issues
+  into their distinct bound PRs (`bound_prs`). For each figure, `covered`,
+  `unknown` and `error` count PRs, and `covered_sum` and `rate` describe the
+  covered PRs only: a PR is covered when each of its selected issues has a
+  count. `excluded_issues` counts the issues with no single bound PR, by the
+  reason in `pr`. The figures are in neither `metrics.aggregate` nor
+  `metrics.movement`.
 - **Movement** — `metrics.movement`, always present: the comparison of this
   run's combined aggregates against a prior run's, per span family, behind
   the issue's comparability rules (exact selector match, a known prior
@@ -238,6 +252,28 @@ Sections:
      a band under five measured cycles reports its count only. Flag any
      issue whose `review_drift_hours` exceeds
      `max(1, 0.1 × pr_lifespan_hours)`: the label timestamps lag reality.
+   - **Operator load per merged pull request** — `metrics.per_merged_pr`: one
+     line each for operator-assistance requests, budget stops and parks, with
+     the rate, the sum and the coverage, such as "0.75 per merged PR (9 over 12
+     of 30 PRs)": `rate`, `covered_sum`, `covered`, `bound_prs`. Give the
+     `unknown` and `error` counts apart. Print a sentinel as it stands, never as
+     `0`, and never give the sum as the total for the selection. Say with the
+     figures:
+     - what each one counts: questions put to the operator and parks for a
+       diagnosis; review loops that stopped blocked at their iteration budget;
+       times a run set `status:blocked` or `status:needs-human`. They overlap —
+       one unattended budget stop is a request, a stop and a park — so they are
+       never added together;
+     - that the covered PRs are not a random sample, with the instability note
+       when `covered` is below 5;
+     - the excluded issues by reason, naming each one that carries counts, so
+       that work closed without a merged PR stays visible;
+     - when `truncated` or `rate_limited` is set, or `excluded_issues` has any
+       entry, that sums may be too low, because a covered PR may also close an
+       issue that the collector could not bind to it;
+     - that a date range selects issues by close date, not by when the requests
+       happened, because rows carry no time, and that an issue outside the
+       selection adds nothing to its PR.
    - **Combined quartiles** — `metrics.quartiles`, labelled *combined
      population*: p25/p75 for a span family only when at least 20 issues
      carry it as a value (families below the threshold report their count

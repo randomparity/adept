@@ -551,7 +551,9 @@ keys in this order, separated by single spaces:
 
 **Values.** Each value is a whole number for that run alone, or `unknown`. Write 0 only for
 something the run kept count of and that did not happen. No record on the issue, or a key a row
-lacks, means unknown. A total over rows is unknown when any part of it is.
+lacks, means unknown. A total over rows is unknown when any part of it is. Every reader, not only a
+writer, takes counts only from a record posted by the reading account or by an owner, member or
+collaborator, and picks the latest complete one among those.
 
 **One request, one key.** The run in which the need arises counts it, when it asks or when it
 parks for the answer. Asking again or relaying another run's question adds nothing. When a run had
@@ -582,9 +584,9 @@ each count that may have moved is `unknown`.
            | match($run, $campaign; "g").string] | unique[])'
    ```
 
-   Counts come only from the reading account or from an owner, member or collaborator. Names come
-   from anyone's blocks, so a run under another account, such as a CI bot, still shows. A nonzero
-   exit is a failed read, not `none`: post nothing, because a new record would drop the other rows.
+   Names come from anyone's blocks, so a run under another account, such as a CI bot, still shows. A
+   nonzero exit is a failed read, not `none`: post nothing, because a new record would drop the other
+   rows.
 2. Copy every other row unchanged. Replace or add your own. Add a row with every value `unknown`
    for each name that has none. When that would leave more than 20 such rows in the record, keep or
    add the single row `run=others`, every value `unknown`, instead of the new ones: names come from
