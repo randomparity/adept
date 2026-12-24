@@ -346,8 +346,9 @@ equivalent prepared environment. Apply the
 Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
 step 5's live admission and temporary environment to the batch baseline. Count existing owners
 on resume; use one as the ceiling before a worker plan exists. On a hold, use the occupied-slot or resource-hold path in step 5.
-Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on a dirty tree or
-missing gh authentication before launching a baseline or scoping issues.
+Run the admitted observation in its chosen environment and replace the old record. On resume
+re-confirm auth and clean tree. Stop on a dirty tree or missing gh authentication before launching
+a baseline or scoping issues.
 
 ### Scope issues while the baseline runs
 
@@ -374,23 +375,25 @@ observation counts as an outcome and keeps its existing classification.
 or start it again.
 
 **A lost handle is an incomplete observation, never a pass.** The run may still be alive, so its
-reservation stays occupied and step 3 stays closed. Once you observe that run's end, admit a new
-observation, which takes the original's place here. If you cannot establish its end, record step 5's
-resumable resource hold and show it to the operator.
+reservation stays occupied and step 3 stays closed. Its recorded output and logs can help diagnose
+it but cannot replace its return. If you cannot establish that the run ended, record step 5's
+resumable resource hold and show it to the operator. The hold ends when the harness or the operator
+confirms that the run has ended. Then release its reservation and admit a new observation, which
+takes the original's place here.
 
 For example, `main` is at A and the queue holds #210 and #212:
 
 | Order | No reusable record, slow red baseline | Reusable green record for A |
 |---:|---|---|
-| 1 | Tree and authentication pass; CI for A is green | SHA, fingerprint and coverage match |
-| 2 | Step 5 admits one run; launch it and record handle H | No launch and no reservation |
+| 1 | Tree and authentication pass | SHA, fingerprint and coverage match |
+| 2 | Step 5 admits one run; CI for A reads green; launch and record handle H | No launch and no reservation |
 | 3 | Read #210 and #212; note that both touch the parser | Start step 3 |
 | 4 | Reading is done; wait on H | |
 | 5 | H returns exit 1; record `local-red-ci-green` | |
 | 6 | Show the `Base baseline` preview | |
 | 7 | Start step 3 and dispatch the first triage worker | |
 
-Had CI for A been pending at order 1, it would be `unknown`, and so would the classification.
+Had CI for A been pending at order 2, it would be `unknown`, and so would the classification.
 
 ## 3. Triage
 

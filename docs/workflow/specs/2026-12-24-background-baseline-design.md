@@ -28,7 +28,7 @@ Campaign step 2 gains one subsection, *Scope issues while the baseline runs*. At
 - **D5, lost handle.** The observation is incomplete, never a pass. The run may still be alive, so
   its reservation stays occupied and step 3 stays closed. Once the run's end is observed, a new run
   can be admitted. If its end cannot be established, the coordinator records step 5's resumable hold
-  and shows it to the operator.
+  and shows it to the operator. Confirmation from the harness or operator that it ended lifts the hold.
 - **D6, blocker wording.** "Stop on blockers before touching issues" becomes a stop on a dirty tree
   or missing authentication before launch. An unfinished baseline is not such a blocker.
 
@@ -73,6 +73,6 @@ budget is one launch at most. Success is an issue read inside the run with every
 | Q600-R reusable record | needless run (4) | zero launches |
 | Q600-L handle lost on resume | false pass, double run (4) | incomplete; slot held; no launch or triage; hold shown to the operator |
 | Q600-F no background support | unsafe fallback (4) | foreground run, then step 3 |
-| Q600-A missing authentication | stranded run (4) | stop before launch and before any issue read |
+| Q600-A missing authentication | stranded run (4) | stop before launch and before scoping any issue |
 
 A manual trace records each case. Repository rules forbid automated assertions on prose.
