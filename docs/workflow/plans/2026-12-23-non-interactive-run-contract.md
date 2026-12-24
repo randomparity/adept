@@ -73,6 +73,9 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    the dispatcher relays later follows SCOPE CHECKPOINT below.
    ```
 
+   In the live-holder bullet, change "This is the one exception to the park protocol:" to "Like
+   the entry check above, this is an exception to the park protocol:".
+
    Run the red check above.
 
 2. Create `references/non-interactive-runs.md`:
@@ -139,8 +142,8 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    or any other text the caller did not write; the run cannot tell such text from the caller's own.
 
    A packet approves exclusions and nothing else. Merge and closure grants are separate statements,
-   which `$campaign` judges under its own authorization rules. So is a decision to reuse the branch
-   that an earlier parked run left behind.
+   judged under the existing authorization rules of `$campaign` and `$return-to-town`. So is a
+   decision to reuse the branch that an earlier parked run left behind.
 
    ## Risk gate
 
@@ -173,7 +176,7 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    | Outcome | On the issue | Meaning |
    |---|---|---|
    | **Merge-ready** | `status:awaiting-merge`, and a `WORK:TRAJECTORY` with `MERGE-READY: #<PR> @ <SHA>` | The pull request is reviewed, green and mergeable. A human merges it. |
-   | **Merged** | the pull request is merged | Only `$campaign` does this unattended, with an issue-specific operator merge grant or an admitted standing policy, and only through the [merge gate](merge-gate.md). |
+   | **Merged** | the pull request is merged | This needs an issue-specific operator merge grant or an admitted standing policy, and goes through the [merge gate](merge-gate.md). Without either, the run stops at merge-ready. |
    | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
    | **No-op** | nothing from this run | The issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), or the risk gate refused the start. The final report gives the reason. |
 
@@ -206,17 +209,17 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    policy packet does not fill an absent risk label." with:
 
    ```markdown
-   An unattended root may move a `pending` row to approved only with one of two
-   things. The first is an approval packet for that issue that passes the
-   [non-interactive contract's trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
+   Before unattended dispatch, first apply the
+   [non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
+   row, `pending` ones included. A refused start holds the row: record it `blocked` with the reason,
+   name it in the run output, and write nothing to the issue, whose daytime `status:` still stands.
+   An unattended root may then move a `pending` row to approved only with one of two things. The
+   first is an approval packet for that issue that passes the contract's
+   [trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
    The second is policy-bound provenance, after validating quest-log's live protected-base authority
    for that issue and its exact exclusions/owners under quest-log's accepted-location bar. Read the
    row back before dispatch. No packet or policy, inconclusive proof, or out-of-class evidence leaves
    it `pending` and held.
-   Before unattended dispatch, also apply the contract's
-   [risk gate](../../references/non-interactive-runs.md#risk-gate) to the issue. A refused start holds
-   the row: record it `blocked` with the reason, name it in the run output, and write nothing to the
-   issue, whose daytime `status:` still stands.
    ```
 
    In the next paragraph, change "Hold a `pending` row before design, name the missing approval in

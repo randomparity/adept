@@ -26,8 +26,8 @@ and an evaluation harness (#612) will build on the answers.
 4. The unattended root checks `risk:`: `$quest` when it was started directly, `$campaign` before
    it dispatches. A quest that `$campaign` dispatched does not repeat the check.
 5. No-op means the run wrote nothing to the issue: it is closed, another live run holds its
-   claim, or the risk gate refused the start. The first two are existing `$quest` stops. A risk
-   refusal leaves `status:` alone, because `risk:` says nothing about daytime work. `$campaign`
+   claim, or the risk gate refused the start. The second is an existing `$quest` stop and the
+   first follows from quest-log's rule that closed is terminal. A risk refusal leaves `status:` alone, because `risk:` says nothing about daytime work. `$campaign`
    records that row `blocked` in its manifest only.
 
 ## Consequences
