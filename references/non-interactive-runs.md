@@ -101,7 +101,7 @@ no annotation means the run died. The process exit status is not a verdict.
 | **Merge-ready** | `status:awaiting-merge`, and a `WORK:TRAJECTORY` with `MERGE-READY: #<PR> @ <SHA>` | The pull request is reviewed, green and mergeable. A human merges it. |
 | **Merged** | the pull request is merged | Unattended, only `$campaign` merges, and only with an operator merge grant for the issue or an admitted standing policy ([who may merge](../skills/return-to-town/SKILL.md#exception-operator-authorized-merge)). A directly started `$quest` stops at merge-ready. |
 | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
-| **No-op** | nothing from this run | The issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or an unattended `$campaign` held the row before dispatching it. The final report gives the reason. |
+| **No-op** | nothing from this run | The run left the issue as it found it, and its final report says why: the issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or `$campaign` held the row or found it already merge-ready or parked by an earlier run. |
 
 - Nobody answers a question mid-run. A decision only an operator can make, a missing or failed
   approval included, parks a `$quest`.

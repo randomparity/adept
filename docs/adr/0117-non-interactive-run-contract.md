@@ -25,10 +25,10 @@ and an evaluation harness (#612) will build on the answers.
    write access or higher, approving the same issue and set.
 4. The unattended root checks `risk:`: `$quest` when it was started directly, `$campaign` before
    it dispatches. A quest that `$campaign` dispatched does not repeat the check.
-5. No-op means the run wrote nothing to the issue: it is closed, another live run holds its
-   claim, the risk gate refused the start, or an unattended campaign held the row before
-   dispatch. A risk refusal leaves `status:` alone, because `risk:` says nothing about daytime
-   work. A held row is `blocked` in the campaign's manifest only.
+5. No-op means the run left the issue as it found it. Examples are a closed issue, another live
+   run's claim, a refused risk gate, a row an unattended campaign held before dispatch, and one an
+   earlier run already finished or parked. The final report gives the reason. A risk refusal
+   leaves `status:` alone, because `risk:` says nothing about daytime work.
 
 ## Consequences
 
