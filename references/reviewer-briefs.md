@@ -80,13 +80,17 @@ name is not usable. Never give a private path or the text a reviewer returned.
 **Record.** Append one line per brief, or one for the set, to the forge ledger and read it back:
 
 ```text
-reviewer-brief: at <full HEAD sha> from <full base sha>: <name | set> <state> [<findings path>]
+reviewer-brief: at <full reviewed sha> from <full base sha | unresolved>: <name | set> <state> [<findings path>]
 ```
 
 Write `dispatched`, with the findings path, before the dispatch. Write `reviewed` or `failed` after the
 review's findings have their dispositions and the accepted fixes are committed. A brief's latest line counts.
 
-A branch had its selection when the ledger has such a line whose HEAD is on the branch and not on the base
-branch. Do not select again then. Only a brief still at `dispatched` needs work, in the next pass: hand over
-its artifact if that is valid, and dispatch it again if not. A session without the ledger takes the states from the latest
-complete `WORK:TRAJECTORY`; without either it selects again.
+A branch had its selection when the ledger has such a line whose reviewed commit is on the branch and not
+on the base branch. The state is then `already run`, which needs no line, and nothing is selected again. A
+`not computed` line settles this only once a review pass has run; before that, try again.
+
+A brief still at `dispatched` when a new session resumes is settled in the next pass. If its artifact
+passes `$trial-loop` step 2's checks, apart from the `run_id` that ended with the old session, hand it over.
+If not, dispatch it again with a new findings path. A session without the ledger takes the states from the
+latest complete `WORK:TRAJECTORY`; without either it selects again.

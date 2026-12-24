@@ -132,8 +132,8 @@ honors the caller's path, the loop reads a file that is never written and dead-e
   a caller's single pass included, as the [convergence checkpoint](#convergence-checkpoint) defines
   them. Omission means none, unless the caller says that earlier records were lost.
 - `repo_briefs`: optional — at most two entries, each the name of a repository
-  [reviewer brief](../../references/reviewer-briefs.md) with the private path of its base copy, or, after
-  an escalated single pass, with the findings path of its finished review. Only `$quest`'s branch review
+  [reviewer brief](../../references/reviewer-briefs.md) with the private path of its base copy, or with
+  the findings path of a review of it that an escalated or interrupted pass left behind. Only `$quest`'s branch review
   supplies it, with the `gauntlet` reviewer. It is never hashed, and
   [Repository briefs on the first pass](#repository-briefs-on-the-first-pass) says what it does.
 - `failure_model`: optional — the repo-relative path and heading of the frozen `Failure
