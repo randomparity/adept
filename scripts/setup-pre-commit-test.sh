@@ -6,6 +6,7 @@ scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$scripts/test-fixture-helpers.sh"
 fixture_init setup-pre-commit
 clear_git_env
+[[ $(prek install --help) == *--hook-command* ]] || fail 'this suite needs prek 0.6.0 or later'
 export HOME="$SCRATCH/home" XDG_CONFIG_HOME="$SCRATCH/xdg" PREK_HOME="$SCRATCH/cache"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig"
 export GIT_TEMPLATE_DIR="$SCRATCH/template"
@@ -118,7 +119,7 @@ refuses_unchanged 'not an executable regular file'
 rm "$hook"
 
 git config --global core.hooksPath "$SCRATCH/shared"
-refuses 'outside this repository'
+GIT_CONFIG=/dev/null refuses 'outside this repository'
 [[ ! -e $SCRATCH/shared ]] || fail 'shared hooks directory created'
 mkdir "$SCRATCH/shared"
 cp "$SCRATCH/default.hook" "$SCRATCH/shared/pre-commit"

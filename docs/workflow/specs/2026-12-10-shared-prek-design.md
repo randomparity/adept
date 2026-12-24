@@ -47,7 +47,8 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
     already edit the hook at any time.
   - A launcher from another prek path or release is refused although it might work. The
     cost is one `prek install` in the owning checkout.
-  - A prek without `--hook-command` cannot confirm a direct launcher, so setup refuses it.
+  - A prek without `--hook-command` (before 0.6.0) cannot confirm a direct launcher, so
+    setup refuses it. The suite needs 0.6.0 or later and says so.
   - On Git older than 2.54, another cause of failure in a linked worktree also reaches the
     fallback. Both prek errors are shown and the second status is returned.
 - **Covered elsewhere:** ADR 0112 separates setup failure from a guardrail verdict. The

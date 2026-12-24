@@ -5,7 +5,7 @@ Architecture: the `hooks` recipe resolves the path and installs pre-push as befo
 helper decides whether to install, reuse or refuse the pre-commit hook by comparing it with
 launchers the installed prek generates. Stack: Bash, just, Git, prek.
 
-Expected implementation size: 190–250 changed lines (M) — helper about 65, suite about 145,
+Expected implementation size: 250–290 changed lines (M) — helper about 75, suite about 180,
 recipe, README line, push-suite fixture line and manifest version.
 
 ## Global constraints
