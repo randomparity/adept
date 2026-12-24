@@ -71,8 +71,9 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    | 1111 | 9 | `ask-scope` twice, `budget-stops=1,`, `parks=01` | incomplete, incomplete, 1 |
 
    Assert each row, the whole `per_merged_pr` object and the three coverage counts. In the existing empty-population
-   scenario assert `unknown(no-merged-pr)`. Assert also the `error` and `unknown(no-complete-counts)` sentinels in
-   the existing rate-limit and success scenarios as their data allows, else with a one-issue run.
+   scenario assert `bound_prs == 0` and `unknown(no-bound-pr)`. In the rate-limit scenario, where every search fails,
+   assert `error` for `bound_prs` and each sum and rate. In the success scenario, whose bound pull request has no
+   record, assert `unknown(no-complete-counts)`.
 3. Run `just test collect-telemetry`; expect a failure on the version assertion.
 4. In the collector, after `latest_complete_block`:
 
@@ -118,6 +119,7 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    ```bash
    per_merged_pr=$(jq -s '
    	([.[] | select(.pr | type == "number")] | group_by(.pr)) as $prs |
+   	any(.[]; .pr == "error") as $search_failed |
    	def figure(f):
    		[$prs[] | [.[][f]]
    			| if any(.[]; . == "error") then "error"
@@ -125,8 +127,8 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    				else "unknown" end] as $v |
    		[$v[] | numbers] as $known |
    		([$v[] | select(. == "error")] | length) as $errors |
-   		(if ($prs | length) == 0 then "unknown(no-merged-pr)"
-   			elif $errors > 0 then "error"
+   		(if $errors > 0 or $search_failed then "error"
+   			elif ($prs | length) == 0 then "unknown(no-bound-pr)"
    			else "unknown(no-complete-counts)" end) as $none |
    		{covered: ($known | length),
    		 unknown: ([$v[] | select(. == "unknown")] | length),
@@ -134,7 +136,8 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    		+ (if ($known | length) == 0 then {covered_sum: $none, rate: $none}
    			else {covered_sum: ($known | add),
    				rate: (($known | add) / ($known | length) * 100 | round / 100)} end);
-   	{merged_prs: ($prs | length),
+   	{bound_prs: (if ($prs | length) == 0 and $search_failed then "error"
+   		else ($prs | length) end),
    	 operator_assistance: figure("operator_assistance"),
    	 budget_stops: figure("budget_stops"),
    	 parks: figure("parks"),

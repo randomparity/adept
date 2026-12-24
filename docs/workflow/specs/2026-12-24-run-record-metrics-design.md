@@ -42,17 +42,18 @@ Three fields join each entry of `metrics.issues`. The key names are quest-log's.
 `metrics.per_merged_pr` is one new object:
 
 ```json
-{"merged_prs": 30,
+{"bound_prs": 30,
  "operator_assistance": {"covered": 12, "unknown": 17, "error": 1, "covered_sum": 9, "rate": 0.75},
  "budget_stops": {}, "parks": {},
  "excluded_issues": {"unknown(no-closer)": 4, "unknown(ambiguous)": 1}}
 ```
 
-- `merged_prs` counts distinct bound pull requests, so one that closes two issues counts once. Its
+- `bound_prs` counts the distinct merged pull requests that the issues are bound to (`pr`), so one that closes
+  two issues counts once. It is `error` when none was found and a pull request search failed. A pull request's
   figure is the sum over its selected issues: `error` if any is, else unknown if any is.
-- `rate` is `covered_sum / covered`, to two decimals. With nothing covered, both are
-  `unknown(no-merged-pr)` when there is no pull request, `error` when a read failed, and otherwise
-  `unknown(no-complete-counts)`. Neither is ever filled with zero.
+- `rate` is `covered_sum / covered`, to two decimals. With nothing covered, both take the first that holds:
+  `error` when a comment read or pull request search failed, `unknown(no-bound-pr)` when no pull request is
+  bound, else `unknown(no-complete-counts)`. Neither is ever filled with zero.
 - `excluded_issues` counts the issues without one bound merged pull request, by the reason in `pr`.
   Their counts stay in their own rows and enter no rate.
 - `metrics.coverage` gains the three fields. `schema_version` becomes `1.7`.
@@ -68,12 +69,14 @@ keeps the figures, so a later minor step can compare them.
 ### Report
 
 The *Metrics* section gains *Operator load per merged pull request*: one line per figure with the rate, the sum
-and "covered of merged", such as `0.75 per merged PR (9 over 12 of 30)`. It also says:
+and "covered of bound", such as `0.75 per merged PR (9 over 12 of 30)`. It also says:
 
 - what each figure counts, and that they overlap (one unattended budget stop is a request, a stop and a
   park), so they are never added together;
 - that covered pull requests are not a random sample, with the instability note below five;
 - the excluded issues by reason, naming those that carry counts, unmerged and not-planned work included;
+- when `excluded_issues` has errors or `rate_limited` is set, that sums may be too low, because another issue of a
+  covered pull request may be missing;
 - that an issue is selected by its close date, not by when its requests happened, because rows carry no time,
   and that an issue outside the selection adds nothing to its pull request.
 
@@ -123,5 +126,5 @@ confirming pass after a repair. Both cases block.
 
 | ID | Document | Required result |
 |---|---|---|
-| E1 | 30 merged, 12 covered for one figure, 4 for another, excluded issues of which one has counts | rate with "12 of 30"; instability note on the second; excluded issue named; no added-up figure; overlap and close-date notes |
-| E2 | nothing covered, one failed read | sentinels printed, never `0`; unknown and error kept apart |
+| E1 | 30 bound, 12 covered for one figure, 4 for another, excluded issues of which one has counts | rate with "12 of 30"; instability note on the second; excluded issue named; no added-up figure; overlap and close-date notes |
+| E2 | one figure covered; the others not, by failed reads and by missing records; one failed search | sentinels printed, never `0`; unknown and error kept apart; sums said to be possibly too low |
