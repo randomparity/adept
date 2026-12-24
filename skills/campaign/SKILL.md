@@ -367,8 +367,9 @@ notes, marked provisional. Step 3 re-reads live state before anything relies on 
 
 **Hold everything else.** Step 3 starts after the original run returns, you have recorded its
 outcome, and you have shown any red preview. Until then, make no tracker write, Queue change or scope
-decision, dispatch no worker, and start no other full suite. A returned timeout or incomplete
-observation counts as an outcome and keeps its existing classification.
+decision, dispatch no worker, and start no other full suite. A returned timeout or
+incomplete observation counts as an outcome, as does a recorded `not-run` that launched nothing.
+Each keeps its existing classification.
 
 **Wait on the same run.** If you finish reading first, wait on the original handle under
 [dispatch liveness](../../references/dispatch-liveness.md#waiting-mechanics). Do not poll its status

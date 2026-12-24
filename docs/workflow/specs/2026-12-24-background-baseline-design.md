@@ -19,7 +19,8 @@ Campaign step 2 gains one subsection, *Scope issues while the baseline runs*. At
 - **D2, reading window.** While the run is outstanding the coordinator may read issues and linked
   code and sketch criteria, dependencies and overlaps. The sketch is provisional and lives in the existing private notes.
 - **D3, gate.** Step 3 starts only after the original run returns, its outcome is recorded and any
-  red preview is shown. A returned timeout or incomplete observation is such an outcome.
+  red preview is shown. A returned timeout or incomplete observation is such an outcome,
+  as is a `not-run` that launched nothing.
   Until then there are no tracker writes, Queue changes, scope decisions, worker dispatches or
   second full suite.
 - **D4, collection.** If reading ends first, the coordinator waits on the same handle under
