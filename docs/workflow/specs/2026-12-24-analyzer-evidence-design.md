@@ -59,8 +59,7 @@ a reason; findings of one rule may share a line. Confirmed means that the pass a
   is dismissed as such. A tool that warns did not run clean, so its warning may be reported.
 - `$dispel` puts the record in its report, edit or no edit. It confirms what belongs to its list of things to
   tighten, and edits it, or flags it when the edit would change behavior or leave the scope.
-- `$quest` copies both records to the private ledger, and gives a finding that `$dispel` flagged one of step
-  6's dispositions.
+- `$quest` copies both records to the private ledger.
 
 ## Success
 

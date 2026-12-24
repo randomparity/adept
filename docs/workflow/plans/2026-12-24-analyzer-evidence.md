@@ -56,8 +56,7 @@ lines, which nothing parses.
    always reports the record.
 4. In `skills/quest/SKILL.md`: before the security dispatch, build the file and add the token to the
    focus; afterwards read the record from the artifact's `summary` whatever the counts. In step 7, hand
-   `$dispel` the file, rebuilt if HEAD moved or it does not exist, and give a flagged finding a step 6
-   disposition. Append each record to the ledger as `analyzer-record: <full HEAD sha> <pass> <line>`.
+   `$dispel` the file, rebuilt if HEAD moved or it does not exist. Append each record to the ledger as `analyzer-record: <full HEAD sha> <pass> <line>`.
 5. Set the version. Run `just shape-check`, `just version-check` and `just records`; commit.
 6. Run the spec's evaluation with a fresh evaluator. Repair and run one confirming pass if a case fails;
    a second failure parks.
