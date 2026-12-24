@@ -4,7 +4,8 @@
 
 Accepted (2026-12-24)
 
-Amends [0014](0014-select-reviewers-at-the-trial-loop-boundary.md) by one note in its Status section.
+Amends [0014](0014-select-reviewers-at-the-trial-loop-boundary.md) and
+[0122](0122-list-check-edits-for-the-branch-reviewer.md), each by one note in its Status section.
 
 ## Context
 
@@ -23,7 +24,7 @@ under review can edit it. #611 will draft briefs, so the format has to be stable
    `references/reviewer-briefs.md` defines the format and the selection.
 3. `$quest` lists and reads briefs at one pinned commit of the remote base branch. The branch's own
    additions, edits and deletions have no effect on its review. They are a fourth class in the
-   check-edit list of [0122](0122-list-check-edits-for-the-branch-reviewer.md).
+   check-edit list of 0122.
 4. A brief whose `paths` match a changed path is selected, at most two per pull request: most matched
    files first, then by name.
 5. Each selected brief gets its own `gauntlet` dispatch, beside the ordinary one, which runs without
@@ -31,8 +32,8 @@ under review can edit it. #611 will draft briefs, so the format has to be stable
 6. Briefs run once per branch, on the first pass, on both review depths. The reviews of that pass count
    as one round, with one disposition table and one verdict. Each is a reviewer dispatch in the run
    record of [0123](0123-cumulative-run-record.md), whose keys do not change.
-7. A brief that was skipped, unusable or failed never stops a run; a brief worker that stays silent is
-   failed too, since it can write only its own findings file. Each condition has its own state, as
+7. A brief that was skipped, unusable or failed never stops a run. A silent brief worker is a hold like
+   any other ([0010](0010-shared-worker-liveness-recovery.md)). Each condition has its own state, as
    [0025](0025-a-skip-reports-the-condition-not-the-cause.md) requires.
 8. It is instruction text. No script ships.
 

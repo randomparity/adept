@@ -4,6 +4,9 @@
 
 Accepted (2026-12-23)
 
+> **Amended by [0127](0127-repository-reviewer-briefs.md)**
+(2026-12-24): the list has a fourth class, edits to repository reviewer briefs.
+
 ## Context
 
 Issue #604: the implementer can change a test after `$forge` confirmed it, loosen gate
