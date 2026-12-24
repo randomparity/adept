@@ -42,7 +42,8 @@ paths by the same rule, at the commit whose tree its green run passed on, as `se
   record is judged from this scope's lines only.
 - After the review it appends `check-edits: <full-sha> ...` to the ledger. Step 8 requires that line
   for the head it ships. A `$dispel` or CI-fix commit already returns to step 6, which rebuilds it.
-- Entries and `not computed` conditions join the lists that step 8 publishes.
+- `not computed` conditions, by class and reason, join the lists that step 8 publishes. Entries stay
+  in the private file, for the reviewer.
 - #610 adds a class by adding a row.
 
 ## Success
@@ -92,5 +93,5 @@ expected results; the author compares its output with them. Every case blocks.
 | E6 | changed workflow, `pyproject.toml` lint table, recipe; another manifest with only a dependency change | first three listed, the last not |
 | E7 | added `pytest.mark.skip`, `it.only`; the word "skip" in a document; a test in a framework whose marker the evaluator is told it does not know | two entries; document dropped; `not computed` for that framework |
 | E8 | a review fix edits a confirmed test between two iterations | list rebuilt, focus unchanged, entry present in the second pass |
-| E9 | the list has entries, all explained; review approves | ships; entries published; nothing parked |
+| E9 | the list has entries, all explained; review approves | ships; entries not published; nothing parked |
 | E10 | resumed at step 8 with no `check-edits:` line for HEAD | list rebuilt first; unseen entries go back to review |

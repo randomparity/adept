@@ -89,10 +89,10 @@ One task: a record without its reader, or a list without its records, is not acc
    State for each class when it is `not computed`: a plan task (or `cast`) with no record in this
    scope, a `not recorded` line, a commit that is not on this branch, an
    unreadable ledger, an unknown guardrail recipe, an unknown skip marker, or a failed command.
-5. In step 6, add the list to what is carried to step 8 when it has an entry or a `not computed`
-   class, and append the `check-edits:` line beside `branch-review-complete:`. In step 8, before
+5. In step 6, carry each `not computed` class and its reason to step 8, but no entries, and append the `check-edits:` line beside `branch-review-complete:`. In step 8, before
    `$deliver`, require that line for the head being shipped, else rebuild; an entry no reviewer saw
-   returns to step 6. In `skills/quest/publication.md`, name the list among step 6's lists.
+   returns to step 6. In `skills/quest/publication.md`, name those
+   conditions among step 6's lists.
 6. Set the version. Run `just shape-check`, `just version-check`, `just records`, and the
    repository's Markdown checks; commit.
 7. Run the spec's evaluation with a fresh evaluator. Repair and run one confirming pass if a case
