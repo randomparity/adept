@@ -873,7 +873,11 @@ Apply [the commit-bound merge gate](../../references/merge-gate.md) before each 
 merge in this step. The reference is the complete normative gate; green + mergeable alone is
 not authorization to merge.
 
-For every unattended merge without an issue-specific operator grant, first
+An unattended campaign with neither an issue-specific operator grant nor an admitted standing
+policy for a merge-ready row does not merge it and does not park it: leave the issue at
+`status:awaiting-merge`, record the row `blocked: awaiting human merge`, and continue.
+
+For every other unattended merge without an issue-specific operator grant, first
 read the issue's `risk:` labels and apply quest-log's absence and multi-value
 rules. A missing label or a label less restrictive than the current diff
 classification holds the merge until the risk producer corrects it. Bind the

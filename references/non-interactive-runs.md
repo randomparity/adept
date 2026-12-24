@@ -21,7 +21,8 @@ The issue must also carry a `risk:` label that admits the start; see [Risk gate]
 ## How the packet travels
 
 Put it in the prompt that starts the process, after the invocation: the prompt argument of
-`claude -p` or `codex exec`, for example. A dispatched worker gets it in its dispatch prompt.
+`claude -p` or `codex exec`, for example. A worker that `$campaign` dispatched has no other
+layout to look for: the exclusions and approval provenance in its dispatch prompt are its packet.
 
 ```text
 interaction: unattended
