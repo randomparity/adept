@@ -24,7 +24,8 @@ runs park and resume, and a write can be retried. #608 will parse it.
    unknown too. A total with an unknown part is unknown.
 5. Counts are taken only from comments by the reading account or by an owner, member or
    collaborator. The names of runs and campaigns are taken from anyone's `WORK:SCOPE` and
-   `WORK:RUN-RECORD` blocks, and a writer adds a row of `unknown` for each name no row covers.
+   `WORK:RUN-RECORD` blocks, and a writer adds a row of `unknown` for each name no row covers,
+   or one `run=others` row when more than 20 lack one.
 6. The run in which a request arises counts it, once, in one class. A campaign that relays a
    worker's question does not count it again.
 7. A budget stop is a `$trial-loop` stop. Forge's overrun checkpoint

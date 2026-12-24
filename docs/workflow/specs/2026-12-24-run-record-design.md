@@ -44,8 +44,8 @@ responsibility moves.
   request and the branch show nothing from this run after that row; otherwise each count that may
   have moved is `unknown`.
 - **Write.** Read the latest record; keep the other rows as they are; replace or add the writer's
-  own; add an `unknown` row for each run or campaign that is named on the issue and has none; post
-  through the annotation recipe; read back. If the row would not change and nothing needs adding,
+  own; add an `unknown` row for each run or campaign that is named on the issue and has none, or
+  one `run=others` row when more than 20 have none; post through the annotation recipe; read back. If the row would not change and nothing needs adding,
   post nothing.
 - **Trust.** Counts come only from records by the reading account or by an owner, member or
   collaborator. Names, meaning this issue's scope tokens and Campaign identities, come from complete
