@@ -799,7 +799,10 @@ A **cycle**-ending exit that does not end the run — an authorized rescope — 
 commit: hold the fixes in the tree across the cycle boundary, or cycle 2's first pass
 resolves its target from a `git status` the commit just emptied, reviews nothing, and
 returns `approve` with a fresh artifact and a matching `run_id`. That is the least
-supervised path in the whole loop.
+supervised path in the whole loop. A stop at the
+[convergence checkpoint](#convergence-checkpoint) holds the fixes in the same way until it is
+answered: **one more pass** reviews them with the rest of the tree, and any other answer
+commits them.
 
 Then disclose every suppression (concern + the ADR or failure-model entry that settled
 it), every `follow-up-candidate`

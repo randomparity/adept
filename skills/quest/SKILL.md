@@ -771,7 +771,9 @@ Carry the loop's `review pass` records the same way, as `prior_passes`. Append e
 ledger and read it back; write one for a `single-pass` dispatch too. Before any further pass on this
 branch, whatever asks for it, a security scan excepted, check trigger T3 of the
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint). A session without the ledger
-takes the records from the latest complete `WORK:TRAJECTORY`; without either, they are lost.
+takes the records from the latest complete `WORK:TRAJECTORY`; without either, they are lost. An
+approval note is written before the pass it approves. If the branch has moved past the head that note
+names, that pass may have run: such a session treats the approval as used and the records as lost.
 
 **Route on finished-versus-blocked, which the loop states outright** — never on the
 last verdict. A finished run's last verdict is `approve` when the reviewer cleared the
@@ -902,7 +904,7 @@ not terminal. The operator may answer it, and this subsection defines the resume
   reply in the resuming turn, a durable record on the issue or PR, or an explicit term of the dispatch that resumes
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
-  where the approval is recorded, and what it authorized, with items 1 and 4 of the checkpoint
+  where the approval is recorded, what it authorized, and the branch head, with items 1 and 4 of the checkpoint
   repeated, because this note replaces the park note as the latest — then swap
   `status:needs-human` → `status:in-review`, or `status:in-progress` for a split or
   redesign, in a single-active edit. Record before label: the same exit-edges discipline the park itself followed. Compose it with both
@@ -919,8 +921,8 @@ not terminal. The operator may answer it, and this subsection defines the resume
   - Either of these two needs a fresh scope token, because step 5 resumes an existing handoff of the
     same scope instead of building. Release the claim, acquire it again with the new token, and freeze
     the charter under it. Under `$campaign`, use the token the orchestrator sends with the decision.
-    Task lines in the forge ledger before the new scope boundary belong to the old plan and close no
-    task of the new one.
+    Task lines in the forge ledger up to the replaced scope's `forge-scope-token:` line belong to the
+    old plan. Tell `$forge` that they close no task of the new one; only lines after it do.
   - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
     one approved iteration. If the run finishes, settle the obligations below, make no simplification
     edit, and go to step 8.
@@ -941,7 +943,8 @@ not terminal. The operator may answer it, and this subsection defines the resume
   outstanding notes) plus the remaining-findings summary the cap bullet makes the stop
   produce. The summary describes how the last run ended. A run that finished, after one more pass
   too, writes `exit: none` with its final verdict and all its iterations. Only shipping with a blocker
-  outstanding writes `exit: blocked-at-budget`.
+  outstanding writes `exit: blocked-at-budget`. This rule governs where the entry for that value in
+  [quest publication](publication.md) reads as covering every approved continuation.
 - **Quote the answer** in the next report when a dispatcher relayed it.
 
 When step 4 ran, append the audit's surface to that focus and ask the reviewer
