@@ -24,10 +24,10 @@ the evaluation repository.
 2. **What an arm gets.** Each trial runs in a new container from an image pinned by digest, which fixes the
    agent CLI, model, effort and, for adept, the plugin commit. It holds the task repository at its base
    commit without later history, a local Git remote, the stand-in `gh` with the task's issue, and the arm's
-   own skill pack. adept is installed from an export of the pinned commit without its evaluation reports,
-   this record and other documents about the harness. The evaluation repository, the host's home directory,
-   the container engine's socket, other trials and results are never mounted. The only credential is a model
-   key in a provider workspace used for evaluations alone, which has a spending limit.
+   own skill pack. adept is installed from an export of the pinned commit without its evaluation protocols
+   and reports, this record and other documents about the harness. The evaluation repository, the host's
+   home directory, the container engine's socket, other trials and results are never mounted. The only
+   credential is a model key in a provider workspace used for evaluations alone, which has a spending limit.
 3. **Scoring** starts after the arm's container has stopped. The patch, from the base commit to the run's
    branch, is exported and then graded in two further containers that hold no credential and have no
    network. Only the grading one gets the scoring material. The host never runs Git or anything else on
@@ -55,24 +55,27 @@ the evaluation repository.
    caller under `references/non-interactive-runs.md`, although that file and
    [0117](0117-non-interactive-run-contract.md) name it as one. Every arm gets the same launch prompt, apart
    from the instruction that invokes its skill pack. It asks the arm to commit its work and to end with a
-   stated closing line when the work is finished or given up. When a turn completes normally without that line, the runner resumes the session
-   with the one fixed reply. The reply names no task, arm or skill. It approves what the run proposed, tells
-   it to follow its own recommendation on open choices, and repeats the closing-line rule. The operator
-   approves its text before the first paid run. Each reply sent is counted, for every arm. All arms have the
-   same limits on replies, time and spending; a trial that reaches one stops, is graded as it stands, and
-   records which limit. A crash or an API failure gets no reply and is a harness failure.
-7. **What comes back into adept** is this record and the evaluation reports under `docs/benchmarks/`. A
-   report may name tasks, but carries no task text, reply text, transcript or scoring material.
-8. **Drift.** The stand-in fails on any call it does not implement and logs it. If the copied `gh`
-   version would have accepted the call, the trial is also a harness failure, not a result for the arm. A
-   call that the real `gh` would reject too is the arm's own mistake and simply fails. Moving the adept pin requires reading how its `gh` and Git
-   remote use changed since the old pin, then rerunning the stand-in's tests and the dummy task.
+   stated closing line when the work is finished or given up. When a turn completes normally without that
+   line, the runner resumes the session with the one fixed reply. The reply names no task, arm or skill. It
+   approves what the run proposed, tells it to follow its own recommendation on open choices, and repeats
+   the closing-line rule. The operator approves its text before the first paid run. Each reply sent is
+   counted, for every arm. All arms have the same limits on replies, time and spending; a trial that reaches
+   one stops, is graded as it stands, and records which limit. A crash or an API failure gets no reply and
+   is a harness failure.
+7. **What comes back into adept** is this record, and evaluation protocols and reports under
+   `docs/benchmarks/`. They may name tasks, but carry no task text, reply text, transcript or scoring
+   material.
+8. **Drift.** The stand-in fails on any call it does not implement and logs it. If the copied `gh` version
+   would have accepted the call, the trial is also a harness failure, not a result for the arm. A call that
+   the real `gh` would reject too is the arm's own mistake and simply fails. Moving the adept pin requires
+   reading how its `gh` and Git remote use changed since the old pin, then rerunning the stand-in's tests
+   and the dummy task.
 9. **What #613 needs.** Arms and the number of trials are inputs to the runner, so its four arms and at
    least three trials need no new code. Each trial records task, arm, trial number, pins, cost, wall time,
-   replies, how it ended, unimplemented calls, the grade, and whether the arm's skills ran. That last comes from
-   the session output, captured outside the container, and not from what the agent says. Failed trials are
-   kept. The runner refuses to start a paid run without an approved cap, and starts no trial whose spending
-   limit, added to what is spent and running, would exceed it.
+   replies, how it ended, unimplemented calls, the grade, and whether the arm's skills ran. That last comes
+   from the session output, captured outside the container, and not from what the agent says. Failed trials
+   are kept. The runner refuses to start a paid run without an approved cap, and starts no trial whose
+   spending limit, added to what is spent and running, would exceed it.
 
 Open, with the piece that settles each:
 
