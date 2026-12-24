@@ -18,8 +18,8 @@ these and look once more".
 
 ## Decision
 
-1. `$trial-loop` defines one convergence checkpoint, and every stop with a blocker outstanding goes
-   through it. It also stops a run early when the blocking count does not fall or a fix caused a
+1. `$trial-loop` defines one convergence checkpoint, and every budget stop goes through it. It also
+   stops a run early when the blocking count does not fall or a fix caused a
    blocker, and it comes before any pass past the third on a branch.
 2. The loop stops there before it fixes that pass's findings. It offers split, redesign or narrow, one
    more pass, and ship or park, and recommends one by a fixed order of rules.

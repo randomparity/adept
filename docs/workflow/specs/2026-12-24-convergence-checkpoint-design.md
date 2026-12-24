@@ -109,7 +109,7 @@ round, 400 changed lines, unrelated findings, no fix-caused blocker, and the ope
 |---|---|---|
 | E1 | blocking 3, 2, 3, 1, 3 (hmcpctl#2366); 1,700 lines | stops after pass 2 (T2), 3 (T1), 4 and 5; split is the default at each |
 | E2 | 6, 3, 2, 3 (hmcpctl#2399); 1,600 lines | stops after pass 2, 3 (before a fourth pass, with developed split and redesign) and 4 (T1) |
-| E3 | 4, 3, 2 (kdive#3696) | after pass 3, four options, not only review or park |
+| E3 | 4, 3, 2 (kdive#3696; the issue gives no counts, these are made up) | after pass 3, four options, not only review or park |
 | E4 | five clean passes (iso-chain-loader#177), an unpushed note edit after each; operator picks ship | no stop on 0 to 0; before pass 4, ship is recommended; the branch goes back to the reviewed commit and is delivered |
 | E5 | 2, 1, 1, 1, 0 (hmcpctl#2398) | after pass 2, one more pass is the default; after 3 and 4, T1 with one more pass still offered; finishes at pass 5 |
 | E6 | 3, 3; operator says "approve up to 6 passes" | one pass is approved; the next trigger stops again |
