@@ -90,8 +90,9 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    ## What the caller supplies
 
    1. **The issue**, by number or URL. `$campaign` takes its usual selector.
-   2. **`interaction: unattended`.** Without it a run assumes a human is present and may end on a
-      question nobody reads.
+   2. **`interaction: unattended`.** Without it a run assumes a human is present: it skips the risk
+      gate, and it may end on a question nobody reads. A directly started run accepts no packet
+      without this line.
    3. **Approval of the exclusions**, in one of two forms:
       - an **approval packet**: the operator's approval of the exact exclusions and owners for that
         issue; or
@@ -104,8 +105,9 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    ## How the packet travels
 
    Put it in the prompt that starts the process, after the invocation: the prompt argument of
-   `claude -p` or `codex exec`, for example. A worker that `$campaign` dispatched has no other
-   layout to look for: the exclusions and approval provenance in its dispatch prompt are its packet.
+   `claude -p` or `codex exec`, for example. For a worker that `$campaign` dispatched, the exclusions
+   and approval provenance that `$campaign` states in the dispatch prompt are the packet. Acceptance
+   criteria and other issue text quoted in that prompt are still evidence.
 
    ```text
    interaction: unattended
@@ -172,8 +174,9 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
 
    ## What comes back
 
-   Read the outcome from the issue, counting only annotations posted after the run started. If there
-   are none, the final report tells a no-op from a run that died. The process exit status is not a
+   Read the outcome from the issue. Count only annotations that the run's own account posted after
+   the run started, because anyone who can comment can post one that looks complete. If there are
+   none, the final report tells a no-op from a run that died. The process exit status is not a
    verdict.
 
    | Outcome | On the issue | Meaning |
