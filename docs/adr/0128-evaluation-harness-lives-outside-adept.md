@@ -54,8 +54,8 @@ the evaluation repository.
    is present. The runner does not send `interaction: unattended`, so the harness is deliberately not a
    caller under `references/non-interactive-runs.md`, although that file and
    [0117](0117-non-interactive-run-contract.md) name it as one. Every arm gets the same launch prompt, apart
-   from the instruction that invokes its skill pack. It asks for a stated closing line when the work is
-   finished or given up. When a turn completes normally without that line, the runner resumes the session
+   from the instruction that invokes its skill pack. It asks the arm to commit its work and to end with a
+   stated closing line when the work is finished or given up. When a turn completes normally without that line, the runner resumes the session
    with the one fixed reply. The reply names no task, arm or skill. It approves what the run proposed, tells
    it to follow its own recommendation on open choices, and repeats the closing-line rule. The operator
    approves its text before the first paid run. Each reply sent is counted, for every arm. All arms have the
@@ -63,8 +63,9 @@ the evaluation repository.
    records which limit. A crash or an API failure gets no reply and is a harness failure.
 7. **What comes back into adept** is this record and the evaluation reports under `docs/benchmarks/`. A
    report may name tasks, but carries no task text, reply text, transcript or scoring material.
-8. **Drift.** The stand-in fails on any call it does not implement and logs it. A trial with such a call is
-   also a harness failure, not a result for the arm. Moving the adept pin requires reading how its `gh` and Git
+8. **Drift.** The stand-in fails on any call it does not implement and logs it. If the copied `gh`
+   version would have accepted the call, the trial is also a harness failure, not a result for the arm. A
+   call that the real `gh` would reject too is the arm's own mistake and simply fails. Moving the adept pin requires reading how its `gh` and Git
    remote use changed since the old pin, then rerunning the stand-in's tests and the dummy task.
 9. **What #613 needs.** Arms and the number of trials are inputs to the runner, so its four arms and at
    least three trials need no new code. Each trial records task, arm, trial number, pins, cost, wall time,
