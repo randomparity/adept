@@ -730,6 +730,14 @@ a finding; a check weakened without a reason in scope is a finding on its merits
 means unknown, not clean.
 ```
 
+When a pass returns a verdict, append and read back one ledger line for the list it was given, so
+that a resumed or budget-stopped run can tell. Each `<n>` is the entry count, followed by
+`+not-computed` where that applies:
+
+```text
+check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>
+```
+
 On `iterating`, run `$trial-loop --reviewer gauntlet --base <BASE_BRANCH> <composed focus>`. On
 `single-pass`, dispatch the one `gauntlet` pass the reference specifies in a fresh-context
 worker — never a fork, per `$trial-loop` step 1 — with the same `--base`
@@ -854,12 +862,12 @@ class is `not computed` for that group.
 **Skip markers.** Find candidate files, then read their added lines:
 
 ```sh
-git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|[Dd]eselect|[Pp]ending|todo|[Aa]ssum|\.only|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|fit|fdescribe|fcontext)[^A-Za-z0-9_]' "$base" HEAD
+git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|EnabledIf|[Dd]eselect|[Ee]xclude|[Pp]ending|todo|[Aa]ssum|Explicit|focus|\.(only|fails|failing|runIf)|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|xspecify|xexample|fit|fdescribe|fcontext|fspecify|fexample)[^A-Za-z0-9_]' "$base" HEAD
 ```
 
 List a line that skips, disables, or expects failure from a test, that narrows a run to selected
 tests, or that excludes tests in a runner's configuration. Drop matches in documents and product
-code. The pattern covers pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
+code. The pattern has the common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
 .NET. For a changed test file in another framework, search for that framework's own marker; if you do
 not know it, the class is `not computed` for that framework. An empty result is `none matched`: it
 does not show that every test runs, since an early return or a deleted assertion has no marker.
@@ -999,13 +1007,6 @@ for the new candidate: return to review before publication. Never update the rec
 because delivery or guardrails passed. The existing bounded base-refresh path alone may inherit
 coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
 
-Beside that record, append and read back one line for the list the last reviewer had. Each `<n>` is
-the entry count, followed by `+not-computed` where that applies:
-
-```text
-check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>
-```
-
 ## 7. Simplify
 
 Run `$dispel` on the branch diff. If it makes an edit, use the checks `$dispel`
@@ -1037,8 +1038,8 @@ artifact parks the quest before `$deliver`.
 Also require the latest `check-edits:` line after this scope's `forge-scope-token:` boundary to name
 the current HEAD, here and again before publication if delivery changed the head. If it does not,
 rebuild the list. When it shows an entry or a `not computed` class that no reviewer was given, return
-to step 6; otherwise append the line for this head. When you cannot tell what the reviewer was given,
-assume none of it was. The counts themselves never stop a run.
+to step 6; otherwise append the line for this head. With no `check-edits:` line in this scope, no
+reviewer was given a list. The counts themselves never stop a run.
 
 ### Human-authorized publication recovery
 

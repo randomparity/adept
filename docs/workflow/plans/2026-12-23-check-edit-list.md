@@ -75,11 +75,11 @@ One task: a record without its reader, or a list without its records, is not acc
    git diff --no-ext-diff --no-renames -U0 --name-only -G'<pattern>' "$base" HEAD
    ```
 
-   Write the pattern out in the command. It covers pytest, unittest, Jest, Vitest, Mocha, Jasmine,
+   Write the pattern out in the command. It has the common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine,
    RSpec, JUnit, Go, Rust and .NET:
 
    ```text
-   skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|[Dd]eselect|[Pp]ending|todo|[Aa]ssum|\.only|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|fit|fdescribe|fcontext)[^A-Za-z0-9_]
+   skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|EnabledIf|[Dd]eselect|[Ee]xclude|[Pp]ending|todo|[Aa]ssum|Explicit|focus|\.(only|fails|failing|runIf)|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|xspecify|xexample|fit|fdescribe|fcontext|fspecify|fexample)[^A-Za-z0-9_]
    ```
 
    For the first command, a commit with the path printed under it is an edit; a merge with no path
@@ -89,7 +89,8 @@ One task: a record without its reader, or a list without its records, is not acc
    State for each class when it is `not computed`: a plan task (or `cast`) with no record in this
    scope, a `not recorded` line, a commit that is not on this branch, an
    unreadable ledger, an unknown guardrail recipe, an unknown skip marker, or a failed command.
-5. In step 6, carry each `not computed` class and its reason to step 8, but no entries, and append the `check-edits:` line beside `branch-review-complete:`. In step 8, before
+5. In step 6, carry each `not computed` class and its reason to step 8, but no entries, and append the
+   `check-edits:` line when a review pass returns. In step 8, before
    `$deliver`, require that line for the head being shipped, else rebuild; an entry no reviewer saw
    returns to step 6. In `skills/quest/publication.md`, name those
    conditions among step 6's lists.

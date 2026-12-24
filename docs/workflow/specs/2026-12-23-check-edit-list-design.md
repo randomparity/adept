@@ -40,7 +40,7 @@ paths by the same rule, at the commit whose tree its green run passed on, as `se
   `$gauntlet` would take a bare file path as the review target.
 - Records come from the ledger. One checkout's ledger can hold several scopes, so a unit's missing
   record is judged from this scope's lines only.
-- After the review it appends `check-edits: <full-sha> ...` to the ledger. Step 8 requires that line
+- When a pass returns, it appends `check-edits: <full-sha> ...` to the ledger. Step 8 requires that line
   for the head it ships. A `$dispel` or CI-fix commit already returns to step 6, which rebuilds it.
 - `not computed` conditions, by class and reason, join the lists that step 8 publishes. Entries stay
   in the private file, for the reviewer.
