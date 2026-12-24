@@ -814,8 +814,8 @@ leave a class out. A command that fails makes its class `not computed`. Here
 | skip markers | `<path>:<line>` and the marker, for each added line that keeps a test from running |
 
 **Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
-from the ledger. Take every path record whose commit is on this branch, an ancestor of HEAD but not of
-`origin/<BASE_BRANCH>`; for a path recorded more than once, use the earliest commit and mention the
+from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:
+an ancestor of HEAD but not of `origin/<BASE_BRANCH>`. For a path recorded more than once, use the earliest commit and mention the
 later confirmations. For each path run:
 
 ```sh
@@ -1000,7 +1000,8 @@ for the new candidate: return to review before publication. Never update the rec
 because delivery or guardrails passed. The existing bounded base-refresh path alone may inherit
 coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
 
-Beside that record, append and read back one line for the list the last reviewer had. Each `<n>` is the entry count, followed by `+not-computed` where that applies:
+Beside that record, append and read back one line for the list the last reviewer had. Each `<n>` is
+the entry count, followed by `+not-computed` where that applies:
 
 ```text
 check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>
@@ -1037,7 +1038,8 @@ artifact parks the quest before `$deliver`.
 Also require the latest `check-edits:` line after this scope's `forge-scope-token:` boundary to name
 the current HEAD, here and again before publication if delivery changed the head. If it does not,
 rebuild the list. When it shows an entry or a `not computed` class that no reviewer was given, return
-to step 6; otherwise append the line for this head. The counts themselves never stop a run.
+to step 6; otherwise append the line for this head. When you cannot tell what the reviewer was given,
+assume none of it was. The counts themselves never stop a run.
 
 ### Human-authorized publication recovery
 

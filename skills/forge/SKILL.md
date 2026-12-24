@@ -932,7 +932,8 @@ ignore step is owed. Do not reach for `.git/info/exclude`: a sandboxed agent may
 be denied writes to `.git/` entirely.
 
 When a task's commits are verified on the branch, its report contains every selected evidence
-entry, its actual diff reconciles to the inventory, and its guardrails passed, append one line:
+entry, its actual diff reconciles to the inventory, and its guardrails passed, append its
+[confirmed test records](#confirmed-test-records) and then one line:
 `Task N: complete (commits <base-sha>..<head-sha>, verification
 <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
 not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in
