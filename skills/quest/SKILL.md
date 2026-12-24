@@ -35,7 +35,9 @@ blockers is the reading the loop's residual blocking figure exists to remove.
 > each phase seam (design -> build -> review -> ship), write the branch name,
 > `BASE_BRANCH`, guardrail commands, current step, open findings, and every
 > deferral a `$trial-loop` run disposed of, somewhere durable (the plan, the
-> campaign manifest, a scratch note). The deferrals are not open findings, so a
+> campaign manifest, a scratch note). Keep the tally for quest-log's
+> [run record](../quest-log/SKILL.md#the-run-record) there too, from the claim on,
+> and add to it when each event happens. The deferrals are not open findings, so a
 > resume that keeps only the open ones loses exactly the list nothing else on
 > the branch records. They are the only
 > recovery path if auto-compaction fires. Don't compact proactively; if the
@@ -347,7 +349,8 @@ ADR, plan, or other generated artifact.
 
 **A dispatched run asks through its dispatcher.** When this run was dispatched under an
 interactive root, the question goes in the worker's report to its dispatcher, and the run
-waits by ending its turn; an unattended run parks as below. The answer arrives as a declared
+writes its [run record](../quest-log/SKILL.md#the-run-record), then waits by ending its turn;
+an unattended run parks as below. The answer arrives as a declared
 `DECISION:` or `ANSWER:` message
 ([dispatch liveness](../../references/dispatch-liveness.md#probe-and-hold)); an unasked
 `DECISION:` that changes a charter field is handled the same way. Until the run has read the
@@ -363,7 +366,8 @@ public-safe `WORK:TRAJECTORY`, set `status:needs-human`, and stop before
 design. Compose it with both markers and post it through the
 [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which
 refuses a block missing either. If the checkpoint data is unsafe, the notice
-names only the parked phase and the need for human input.
+names only the parked phase and the need for human input. Then write the
+[run record](../quest-log/SKILL.md#the-run-record).
 
 ### Posting the annotation
 
@@ -1114,6 +1118,8 @@ records it, in this order:
      reject, a design question only the operator can settle. A `$trial-loop`
      budget stop parks here too, and it is the one park with a defined resume:
      step 6's approved-continuation path.
+3. **Then write the [run record](../quest-log/SKILL.md#the-run-record)**, with this park and
+   what it asks for counted.
 
 Do not count on `$resurrection` to catch an unlabeled park: its reset
 requires no PR *and* no matching branch, and a parked run almost always left a
