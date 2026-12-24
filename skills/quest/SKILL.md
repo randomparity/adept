@@ -769,7 +769,7 @@ one place; per-run reports are individually accurate and sum to nothing a reader
 
 Carry the loop's `review pass` records the same way, as `prior_passes`. Append each one to the forge
 ledger and read it back; write one for a `single-pass` dispatch too. Before any further pass on this
-branch, whatever asks for it, check trigger T3 of the
+branch, whatever asks for it, a security scan excepted, check trigger T3 of the
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint). A session without the ledger
 takes the records from the latest complete `WORK:TRAJECTORY`; without either, they are lost.
 
@@ -891,8 +891,8 @@ does not show that every test runs, since an early return or a deleted assertion
 ### Approved continuation from a budget stop
 
 When the loop stops at its
-[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included,
-the park protocol at the end of this skill applies: a `WORK:TRAJECTORY` note holding the whole
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included, or
+T3 stops this step before another pass, the park protocol at the end of this skill applies: a `WORK:TRAJECTORY` note holding the whole
 checkpoint, then `status:needs-human`. An unattended run chooses no option. That stop is
 not terminal. The operator may answer it, and this subsection defines the resume:
 
@@ -903,8 +903,8 @@ not terminal. The operator may answer it, and this subsection defines the resume
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
   where the approval is recorded, and what it authorized, with the pass records, the
-  cumulative rounds, and the blockers the run deferred or rejected, one public-safe line
-  each — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
+  cumulative rounds, the lens, and the blockers the run deferred or rejected, one public-safe
+  line each — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
   split or redesign, in a single-active edit. Record before
   label: the same exit-edges discipline the park itself followed. Compose it with both
   markers and post it through the

@@ -596,7 +596,7 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    evidence and does not itself block the loop: continue ordinary disposition. Return to the
    interactive scope checkpoint, or use the existing unattended park path, only when the
    unresolved finding itself needs a design decision or authority.
-4. If `verdict` is `approve`: when `suppressed_count > 0`, surface each `suppressions`
+4. If `verdict` is `approve`: write step 6a's pass record, then, when `suppressed_count > 0`, surface each `suppressions`
    entry (concern + the ADR or failure-model entry that settled it) in the transcript —
    an `approve` that suppressed a finding is exactly the over-suppression case the
    verdict alone hides, so it must not advance invisibly. The exit-disclosure rule under *Stop conditions*
@@ -665,8 +665,7 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    same way), and its recommendation is input, not instruction — you own the disposition.
    This does not lower the selected reviewer's bar or let a finding go unresolved; it
    bounds what resolving one adds, which is the term the cap actually spends.
-6a. **Check convergence before fixing anything.** Write the pass record, on an `approve` too, and check
-   the triggers of the [convergence checkpoint](#convergence-checkpoint). When one fires, make no fix
+6a. **Check convergence before fixing anything.** Write the pass record and check the triggers of the [convergence checkpoint](#convergence-checkpoint). When one fires, make no fix
    and run the checkpoint, even with budget left. A `blocked` disposition takes step 7's route instead.
 7. **Resolve every finding; fix only the findings the charter owns.** A valid
    finding does not by itself establish ownership — that distinction is what lets
@@ -869,7 +868,7 @@ shows intact; a question that offers only approve or park does not meet it.
     review pass <n> @ <sha>: blocking=<n> from-fix=<n>
 
 - `<n>` after `pass` counts the passes over this branch, across runs and redesigns. It includes a
-  caller's single pass and leaves design review out.
+  caller's single pass and leaves out design review and security scans.
 - `<sha>` is the reviewed commit, or in working-tree mode the `git stash create` id of that pass.
 - `blocking` is the residual blocking figure after this pass's own rejections and deferrals.
 - `from-fix` is how many of those blockers a fix made since the previous pass introduced.
@@ -889,12 +888,13 @@ budget: the run stopped as blocked at the iteration budget, even if passes were 
 
 **What it shows**, in this order:
 
-1. Every pass record, and the cumulative rounds, design review included.
+1. The trigger, every pass record, and the cumulative rounds, design review included.
 2. The branch's changed lines now, and at the first recorded pass. Measure both commits as forge's
    [Overrun checkpoint](../forge/SKILL.md) does, and also leave out lockfiles. For a target that is
    not a branch, write `not applicable`.
 3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
-4. The findings that still block, one line each.
+4. The findings that still block and the blockers this run deferred or rejected, one public-safe line
+   each, and the review lens.
 5. Four numbered options with pros and cons, and one recommendation. An option that does not fit keeps
    its number and says why in one line.
    1. **Split:** named units, each with the criteria and findings it owns and an estimated size, their
@@ -911,7 +911,7 @@ that nothing blocks is one. **One more pass** always says why this change is con
 |---|---|
 | 1,000 changed lines or more | split |
 | 5 or more cumulative rounds | split or redesign, by the pattern |
-| nothing blocks | ship; but one more pass when a required fix, such as a security fix, is not yet reviewed |
+| nothing blocks | ship; but one more pass when a required fix, such as a security fix, is not yet made or reviewed |
 | only T2 fired, and the next pass is at most the third | one more pass |
 | anything else | by the pattern: split for unrelated areas, otherwise redesign or narrow |
 
@@ -922,7 +922,7 @@ Size never fires the checkpoint, and lines are never trimmed to get under the nu
 - **One more pass** covers the fixes it names and a single pass. Make those fixes, then continue the last
   run by one iteration with the same charter, lens and dispositions. Disclose that pass's notes instead
   of fixing them, since a fix would need another pass.
-- **Split** or **redesign** includes the first pass over the result.
+- **Split** or **redesign** includes the first pass over the result. The triggers apply again after it.
 - The caller owns the other steps: `$quest` defines them in its step 6. A caller that defines none
   applies the chosen option itself.
 
