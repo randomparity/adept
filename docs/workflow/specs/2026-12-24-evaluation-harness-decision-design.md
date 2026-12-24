@@ -20,8 +20,8 @@ reference or script. No responsibility moves, and `references/non-interactive-ru
 1. The record names the harness's location and says why adept is not it.
 2. It says what an arm can reach, its one credential, and where scoring happens.
 3. It says what the network limit is, which probes prove it, and what a task that needs packages gets.
-4. It picks one mode under the run contract, and says when the fixed reply is sent, how it is counted and
-   what is equal in every arm.
+4. It says whether trials use the non-interactive run contract, when the fixed reply is sent, how it is
+   counted and what is equal in every arm.
 5. It says what enters adept and how drift in adept's `gh` and Git remote use is noticed.
 6. It covers #613's four arms, its trial count and the facts it reports.
 7. Each point left open names the piece or issue that settles it, and nothing unbuilt is stated as done.
@@ -46,9 +46,9 @@ reference or script. No responsibility moves, and `references/non-interactive-ru
   from a public benchmark, read by the agent.
 - **Actors:** the agent in an arm, untrusted, which may look for an answer key without ill intent; the author
   of a benchmark task or skill pack, untrusted; the operator, trusted.
-- **Controls:** points 2 to 5 of the record: no mount of private material, one limited key, the network
-  control and its probes, and no processing of arm-written files on the host. The runner treats session
-  output as data.
+- **Controls:** points 2 to 5 of the record: no mount of private material, one limited key, plain model
+  requests only, no network while grading, the probes, and no processing of arm-written files on the host.
+  The runner treats session output as data.
 - **Out of scope:** the provider's own handling of requests.
 
 ## Validation
