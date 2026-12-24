@@ -16,11 +16,12 @@ Campaign step 2 gains one subsection, *Scope issues while the baseline runs*. At
   a run. CI for the pinned SHA is read before launch, because the helper takes it as an argument; a
   pending run is `unknown`. The handle, SHA, CI evidence, and output, log and capture locations are
   recorded beside the reservation step 5 already requires.
-- **D2, reading window.** While the run is outstanding the coordinator may read issues and linked code and sketch criteria,
-  dependencies and overlaps. The sketch is provisional and lives in the existing private notes.
+- **D2, reading window.** While the run is outstanding the coordinator may read issues and linked
+  code and sketch criteria, dependencies and overlaps. The sketch is provisional and lives in the existing private notes.
 - **D3, gate.** Step 3 starts only after the original run returns, its outcome is recorded and any
-  red preview is shown. A returned timeout or incomplete observation is such an outcome. Until then there are no tracker writes, Queue changes, scope decisions, worker dispatches
-  or second full suite.
+  red preview is shown. A returned timeout or incomplete observation is such an outcome.
+  Until then there are no tracker writes, Queue changes, scope decisions, worker dispatches or
+  second full suite.
 - **D4, collection.** If reading ends first, the coordinator waits on the same handle under
   [dispatch liveness](../../../references/dispatch-liveness.md#waiting-mechanics), with no polling or
   relaunch. Classification and incomplete results keep their existing rules.
@@ -43,8 +44,8 @@ approved exclusion because it would pass the red preview.
 
 ## Success
 
-Q600-S and Q600-R below trace to their stated gates against the changed text, and a reader can find
-the worked example from attunement's baseline section.
+The six cases below trace to their gates against the changed text, and attunement's baseline section
+links the worked example.
 
 ## Failure model
 
