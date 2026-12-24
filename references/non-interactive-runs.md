@@ -9,7 +9,9 @@ back. The linked rules stay with their owners; this file adds no input and no st
 1. **The issue**, by number or URL. `$campaign` takes its usual selector.
 2. **`interaction: unattended`.** Without it a run assumes a human is present: it skips the risk
    gate, and it may end on a question nobody reads. A directly started run accepts no packet
-   without this line.
+   without this line. `$campaign` may also read the start as human-invoked, which authorizes it to
+   close issues shown as already fixed and to merge pull requests that pass the merge gate; see the
+   Authorization paragraph in [`$campaign`](../skills/campaign/SKILL.md).
 3. **Approval of the exclusions**, in one of two forms:
    - an **approval packet**: the operator's approval of the exact exclusions and owners for that
      issue; or
@@ -103,6 +105,11 @@ no annotation means the run died. The process exit status is not a verdict.
 | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
 | **No-op** | nothing from this run | The run left the issue as it found it, and its final report says why: the issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or `$campaign` held the row or found it already merge-ready or parked by an earlier run. |
 
+- Merged wins over Merge-ready and Parked. Once the run's own pull request, named in its
+  `MERGE-READY` line, park note or post-merge note, is merged, the outcome is Merged, whatever
+  `status:` label the issue carries. A merged `Refs`-bound pull request leaves the issue open for a
+  human to close or re-scope
+  ([cross-issue linking](../skills/quest-log/SKILL.md#cross-issue-linking)).
 - Nobody answers a question mid-run. A decision only an operator can make, a missing or failed
   approval included, parks a `$quest`.
 - An unattended `$campaign` holds a row it cannot dispatch or close. It leaves that issue alone,
