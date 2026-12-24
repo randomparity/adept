@@ -884,8 +884,8 @@ shows intact; a question that offers only approve or park does not meet it.
 
 T1 compares two counts only when the content changed between the passes, and never compares the first
 pass after an approved split or redesign with an earlier one. A pass approved here does not fire T3 for
-itself. When earlier records are lost, treat the next pass as past the third. A T1 or T2 stop ends the
-budget: the run stopped as blocked at the iteration budget, even if passes were left.
+itself. When earlier records are lost, treat the next pass as past the third. A stop with `blocking`
+above 0 ends the budget: the run stopped as blocked at the iteration budget, even if passes were left.
 
 **What it shows**, in this order:
 
@@ -894,8 +894,8 @@ budget: the run stopped as blocked at the iteration budget, even if passes were 
    [Overrun checkpoint](../forge/SKILL.md) does, and also leave out lockfiles. For a target that is
    not a branch, write `not applicable`.
 3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
-4. The findings that still block and the blockers this run deferred or rejected, one public-safe line
-   each, and the review lens.
+4. One public-safe line for each finding that still blocks, each outstanding note, and each finding the
+   run deferred (with its owner) or rejected; the follow-up-candidates table; and the review lens.
 5. Four numbered options with pros and cons, and one recommendation. An option that does not fit keeps
    its number and says why in one line.
    1. **Split:** named units, each with the criteria and findings it owns and an estimated size, their

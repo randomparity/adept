@@ -795,7 +795,9 @@ to approve or park. An answer binds to one row and one option: a reply that appr
 several passes, gives each row it names one pass. On **split**, file the units the row does not keep
 through `$bounty` decompose, take them through step 7's enqueue confirmation, and send the worker their
 numbers with the decision. The row keeps its own unit and stays in the queue, unlike a row split at
-step 4. A split or redesign decision also carries a fresh scope token, recorded for the row first.
+step 4. A split or redesign decision also carries a fresh scope token, recorded for the row first. The
+other answers freeze no scope, so in the receipt below the worker's newer `WORK:TRAJECTORY` recording
+the answer stands in for the `WORK:SCOPE`.
 
 **A decision made after dispatch has a receipt.** Relay an operator's answer to a worker's
 question, or a new decision on a live row's charter, as one declared `DECISION:` or `ANSWER:`

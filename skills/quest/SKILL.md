@@ -902,9 +902,8 @@ not terminal. The operator may answer it, and this subsection defines the resume
   durable record on the issue or PR, or an explicit term of the dispatch that resumes
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
-  where the approval is recorded, and what it authorized, with the pass records, the
-  cumulative rounds, the lens, and the blockers still open, deferred or rejected, one public-safe
-  line each — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
+  where the approval is recorded, and what it authorized, with items 1 and 4 of the checkpoint
+  repeated, because this note replaces the park note as the latest — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
   split or redesign, in a single-active edit. Record before
   label: the same exit-edges discipline the park itself followed. Compose it with both
   markers and post it through the
@@ -920,8 +919,11 @@ not terminal. The operator may answer it, and this subsection defines the resume
   - Either of these two needs a fresh scope token, because step 5 resumes an existing handoff of the
     same scope instead of building. Release the claim, acquire it again with the new token, and freeze
     the charter under it. Under `$campaign`, use the token the orchestrator sends with the decision.
+    Task lines in the forge ledger before the new scope boundary belong to the old plan and close no
+    task of the new one.
   - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
-    one approved iteration. Then go on in this step from what that pass returns.
+    one approved iteration. If the run finishes, settle the obligations below, make no simplification
+    edit, and go to step 8.
   - **Ship** — when commits follow the last reviewed one, keep them on another branch and move this
     branch back to the reviewed commit. A later commit that is already pushed, or that the change
     needs, rules this option out. Then settle the obligations below, make no simplification edit, and
@@ -937,8 +939,10 @@ not terminal. The operator may answer it, and this subsection defines the resume
 - **Carry the stop's disclosure** into step 8's payload destinations: the three lists
   this step already carries (deferrals with their owning records, rejected findings,
   outstanding notes) plus the remaining-findings summary the cap bullet makes the stop
-  produce. The summary describes how the last run ended: `exit: blocked-at-budget` when it shipped
-  with a blocker outstanding, `exit: none` when it finished, per step 8 and ADR 0021.
+  produce. The summary describes how the last run ended. A run that finished, after one more pass
+  too, writes `exit: none` with its final verdict and all its iterations. Only shipping with a blocker
+  outstanding writes `exit: blocked-at-budget`.
+- **Quote the answer** in the next report when a dispatcher relayed it.
 
 When step 4 ran, append the audit's surface to that focus and ask the reviewer
 to flag unexplained divergence -- components, contracts, files, tests, runtime
