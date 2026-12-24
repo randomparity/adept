@@ -134,8 +134,8 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
      [scope checkpoint](../skills/quest/SKILL.md#scope-checkpoint) instead.
    - **It names this issue.**
    - **Its set is the set the run derives** from the live issue, compared as `$quest` compares any
-     reused approval. When they differ, the run parks and its note lists the derived set, so an
-     operator can approve that set and start again.
+     reused approval. When they differ, the derived set is in `$quest`'s park
+     note or `$campaign`'s final report, so an operator can approve it and start again.
    - **Its approval checks out.** When `approval` cites a tracker record, the run reads it. Its
      author must be the approver the packet names and have write access or higher to the repository,
      and it must approve the same issue and set. An unreadable record fails.
@@ -174,10 +174,10 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
 
    ## What comes back
 
-   Read the outcome from the issue. Count only annotations that the run's own account posted after
-   the run started, because anyone who can comment can post one that looks complete. If there are
-   none, the final report tells a no-op from a run that died. The process exit status is not a
-   verdict.
+   Check the run's final report for a no-op first; another run may be writing to the issue. Read the
+   other outcomes from the issue. Count only annotations that the run's own account posted after the
+   run started, because anyone who can comment can post one that looks complete. No no-op report and
+   no annotation means the run died. The process exit status is not a verdict.
 
    | Outcome | On the issue | Meaning |
    |---|---|---|
@@ -230,7 +230,8 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    it `pending` and held.
    ```
 
-   After the next paragraph, add:
+   In the next paragraph, have the run output name the derived exclusion/owner set beside the
+   missing approval. After it, add:
 
    ```markdown
    A row an unattended root holds before dispatch or closure is recorded `blocked` with the reason

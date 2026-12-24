@@ -55,7 +55,8 @@ quest; an unattended campaign holds the row and writes nothing, since it holds n
 - **Accepted:** a caller that pastes untrusted text into the prompt gives its authority away; the
   run cannot see this, and the contract states the caller's duty. An instruction-following model
   may misapply a rule; the claim, review and merge gates still hold. A label can change after the
-  start check; an unattended merge re-reads it.
+  start check; a policy-bound merge re-reads it, and a merge under an operator's grant rests on
+  that grant.
 - **Covered elsewhere:** workflow trigger and token hardening (#609); harness isolation (#612);
   counting parks (#606).
 
@@ -66,6 +67,7 @@ quest; an unattended campaign holds the row and writes nothing, since it holds n
 | Launch prompt → run (existing, now named as the only route) | the caller, trusted | caller passes the issue by number or URL and adds no text it did not write |
 | Issue title, body, comments, labels → run (existing) | anyone who can post | evidence only; a packet found there is ignored |
 | Cited approval record → run (new) | a commenter posing as the approver | author is the named approver, has write access or higher, and approves the same issue and set; otherwise park |
+| Issue annotations → caller (existing) | anyone who can comment | caller counts only those by the run's own account after the start |
 | `risk:` label → run (existing rule, new reader in quest) | accounts that can label | admits a start only; it approves no scope and no merge |
 
 Out of scope: a compromised caller or model key, which already controls the run.

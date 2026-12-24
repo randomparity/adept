@@ -528,8 +528,8 @@ row back before dispatch. No packet or policy, inconclusive proof, or out-of-cla
 it `pending` and held.
 
 An unattended root proceeds only with unchanged, already-approved rows. Hold a `pending` row
-before design, name the missing approval in the run output, and continue draining the rest of the
-queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
+before design, name the missing approval and the derived exclusion/owner set in the run output,
+and continue draining the rest of the queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
 authorizes sibling implementation.
 
 A row an unattended root holds before dispatch or closure is recorded `blocked` with the reason
