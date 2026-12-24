@@ -268,9 +268,9 @@ Sections:
        when `covered` is below 5;
      - the excluded issues by reason, naming each one that carries counts, so
        that work closed without a merged PR stays visible;
-     - when `excluded_issues` has an `error` entry or `rate_limited` is set,
-       that sums may be too low, because another issue of a covered PR may be
-       missing;
+     - when `truncated` or `rate_limited` is set, or `excluded_issues` has any
+       entry but `unknown(no-closer)`, that sums may be too low, because
+       another issue of a covered PR may be missing;
      - that a date range selects issues by close date, not by when the requests
        happened, because rows carry no time, and that an issue outside the
        selection adds nothing to its PR.
