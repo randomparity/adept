@@ -1023,9 +1023,10 @@ assert_doc 'nearest-rank quartiles discriminate at the N = 20 edge' \
 	and .metrics.quartiles.cycle_hours.p75 == 15'
 
 # --- scenario: run records ------------------------------------------------------
-# Thirteen closed issues over nine bound PRs; 1108 has none. 1101 and 1102 share
-# PR 1 and are both complete. 1112 and 1113 are complete too, but share PRs with
-# the incomplete 1104 and the failed 1107, whose issue-1107.json is missing.
+# Sixteen closed issues over nine bound PRs; 1108 and 1114 to 1116 have none.
+# 1101 and 1102 share PR 1 and are both complete. 1112 and 1113 are complete too,
+# but share PRs with the incomplete 1104 and the failed 1107, whose
+# issue-1107.json is missing.
 rm -f "$SCRATCH"/fake/tl-*.json "$SCRATCH"/fake/issue-*.json \
 	"$SCRATCH"/fake/prlist-*.json "$SCRATCH"/fake/pr-*.json
 run_row() { # run-key scope approval budget diagnosis publication stops parks
@@ -1047,7 +1048,8 @@ add_block() { # issue type association viewer-did-author text
 python3 - "$SCRATCH/fake" <<'PY'
 import json, sys
 bound = {1101: 1, 1102: 1, 1103: 2, 1104: 3, 1105: 4, 1106: 5,
-         1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9, 1112: 3, 1113: 6}
+         1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9, 1112: 3, 1113: 6,
+         1114: None, 1115: None, 1116: None}
 def write(name, value):
     with open(f"{sys.argv[1]}/{name}.json", "w") as fh:
         json.dump(value, fh)
@@ -1096,6 +1098,15 @@ add_block 1111 RUN-RECORD OWNER false \
 	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01)"
 add_block 1112 RUN-RECORD OWNER false "$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4)"
 add_block 1113 RUN-RECORD OWNER false "$(run_row q1113-aaaaaaaa 4 0 0 0 0 4 4)"
+add_block 1114 SCOPE OWNER false "token q1114-aaaaaaaa, campaign $campaign_id"
+add_block 1114 RUN-RECORD OWNER false "$(run_row q1114-aaaaaaaa 1 0 0 0 0 1 1)"
+add_block 1115 RUN-RECORD OWNER false "$(run_row q1115-aaaaaaaa 1 0 0 0 0 1 1)"
+add_block 1115 RUN-RECORD OWNER false "$(run_row q1115-bbbbbbbb 1 0 0 0 0 1 1)"
+add_block 1116 RUN-RECORD OWNER false "$(run_row q1116-aaaaaaaa 2 0 0 0 0 1 1)"
+add_block 1116 RUN-RECORD OWNER false "$(run_row q1116-aaaaaaaa 9 0 0 0 0 9 9)"
+jq '.comments[1].body |= sub("\n<!-- RUN-RECORD:COMPLETE -->"; "")' \
+	"$SCRATCH/fake/issue-1116.json" >"$SCRATCH/unfinished.json"
+mv -- "$SCRATCH/unfinished.json" "$SCRATCH/fake/issue-1116.json"
 if ! run_collector '2026-07-01..2026-07-02'; then
 	cat "$SCRATCH/stderr" >&2
 	fail 'run record scenario unexpectedly failed'
@@ -1123,16 +1134,33 @@ assert_run_counts 'two rows for one run are not added up' \
 	1110 "[$incomplete, $incomplete, $incomplete]"
 assert_run_counts 'a repeated key and a malformed value are unknown' \
 	1111 "[$incomplete, $incomplete, 1]"
+assert_run_counts 'a named campaign without a row makes every count unknown' \
+	1114 "[$incomplete, $incomplete, $incomplete]"
+assert_run_counts 'a run that only an older record names is still missing' \
+	1115 "[$incomplete, $incomplete, $incomplete]"
+assert_run_counts 'an unfinished record is not read' 1116 '[2, 1, 1]'
 assert_doc 'rates cover only PRs with complete counts and say how many' \
 	'.metrics.per_merged_pr == {
 		bound_prs: 9,
 		operator_assistance: {covered: 2, unknown: 6, error: 1, covered_sum: 6, rate: 3},
 		budget_stops: {covered: 3, unknown: 5, error: 1, covered_sum: 2, rate: 0.67},
 		parks: {covered: 3, unknown: 5, error: 1, covered_sum: 5, rate: 1.67},
-		excluded_issues: {"unknown(no-closer)": 1}}'
+		excluded_issues: {"unknown(no-closer)": 4}}'
 assert_doc 'run record coverage counts issues' \
 	'.metrics.coverage
-	| .operator_assistance == 6 and .budget_stops == 7 and .parks == 7'
+	| .operator_assistance == 7 and .budget_stops == 8 and .parks == 8'
+# The failed comment read on its own: nothing is covered because a read failed.
+jq '[.[] | select(.number == 1107)]' "$SCRATCH/fake/search.json" >"$SCRATCH/one.json"
+mv -- "$SCRATCH/one.json" "$SCRATCH/fake/search.json"
+if ! run_collector '2026-07-01..2026-07-02'; then
+	cat "$SCRATCH/stderr" >&2
+	fail 'failed record read scenario unexpectedly failed'
+fi
+assert_doc 'a failed record read with nothing covered is an error, not a gap' \
+	'.metrics.per_merged_pr
+	| .bound_prs == 1 and .excluded_issues == {}
+	and ([.operator_assistance, .budget_stops, .parks]
+		| all(. == {covered: 0, unknown: 0, error: 1, covered_sum: "error", rate: "error"}))'
 
 # --- scenario: movement against a prior sidecar --------------------------------
 # One closed issue (cycle 4h, lead 8h) compared against handcrafted prior

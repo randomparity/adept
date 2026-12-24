@@ -71,6 +71,8 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    | 1111 | 9 | `ask-scope` twice, `budget-stops=1,`, `parks=01` | incomplete, incomplete, 1 |
 
    Also bind a complete 1112 to PR 3 and a complete 1113 to PR 6: neither pull request may become covered.
+   Without a pull request, cover a named campaign without a row (1114), a run that only an older record names (1115)
+   and a later record without its closing marker (1116). Rerun with 1107 alone and assert `error` for each figure.
 
    Assert each row, the whole `per_merged_pr` object and the three coverage counts. In the existing empty-population
    scenario assert `bound_prs == 0` and `unknown(no-bound-pr)`. In the rate-limit scenario, where every search fails,
