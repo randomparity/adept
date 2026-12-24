@@ -17,7 +17,7 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
 
 **Files.** Replace `scripts/setup-pre-commit.sh` and `scripts/setup-pre-commit-test.sh`.
 Modify `Justfile` (`hooks`), `scripts/verify-push-test.sh` (its fixture copies the helper
-and uses the real prek, because a stub that installs nothing is refused on older Git), `README.md` (hooks line) and `.claude-plugin/plugin.json` (7.48.3).
+and uses the real prek, because a stub that installs nothing is refused on older Git), `README.md` (hooks line) and `.claude-plugin/plugin.json` (7.50.1).
 
 **Interfaces.** `scripts/setup-pre-commit.sh <pre-commit path>` runs from the worktree root.
 Exit 0 means the hook is installed or reusable and its directory
@@ -41,7 +41,7 @@ exists. Nonzero stops the recipe.
   the launcher and installs pre-push beside it. Same suite; `just test verify-push` covers
   the existing pre-push checks.
 - Mode: focused-test. `BASE_SHA=origin/main just version-check` fails on an unbumped version
-  and passes at 7.48.3.
+  and passes at 7.50.1.
 - Mode: task-test-not-applicable. The README line is prose with no executable consumer, and
   the repository bars tests that assert on prose. Read it against the recipe.
 
