@@ -161,6 +161,32 @@ For Party, capture the fork point and reviewed HEAD as full immutable
 the quest handoff use those full SHAs; `base7` and `head7` are display-only
 abbreviations for filenames and human-facing status.
 
+### Confirmed test records
+
+Both modes record in `progress.md` which test files were confirmed and at which commit. `$quest`
+uses the records to [list later edits](../quest/SKILL.md#list-edits-to-the-checks) for its branch
+reviewer. A unit is `task-<N>` for each plan task, or `cast` when there is no plan. Every unit gets at
+least one of these lines before it counts as complete; append them and read them back:
+
+```text
+Confirmed tests <unit> @ <full-sha> (<evidence>): <path>
+Confirmed tests <unit>: none (<reason>)
+Confirmed tests <unit>: not recorded (<reason>)
+```
+
+- **Path:** one line for each repository-relative path. In Party these are the paths passed to
+  `verify-red` as `--test`. Cast picks them by the same rule: every test, fixture, and test-support
+  file in the unit's diff, an unclassifiable one included, plus the test file a focused entry names.
+- **Commit:** in Party, the `--head` that `verify-red` ran against. Cast has no `verify-red`, so it is
+  the commit whose tree the green run passed on. If a commit hook changed a file, run green again.
+- **Evidence:** `red-confirmed` or `red-not-separable`, as `verify-red` reported; `session-red` in
+  Cast, where nobody re-derived the red run.
+- **`none`** is for a unit with no focused entry. **`not recorded`** is for one that has a focused
+  entry but no usable record, such as a path containing a newline.
+
+Write a record when the unit is confirmed, never later from memory or from the diff. A missing
+record is reported as missing, and that is the correct result.
+
 ## Pocket dimension — the isolated workspace
 
 Set this up before either execution mode runs.
@@ -326,8 +352,9 @@ else here exists to prevent.
 
 In Cast, use the light spec's inventory when supplied; construct the same inventory directly only
 when no design artifact exists. Run each focused entry red then green; implement a non-applicable
-entry without a fabricated task test. Before closure, inventory the actual diff and reconcile every
-material contract one-to-one with the inventory. A missing or reclassified contract returns to the
+entry without a fabricated task test. Once a unit is green and committed, write its
+[confirmed test records](#confirmed-test-records). Before closure, inventory the actual diff and
+reconcile every material contract one-to-one with the inventory. A missing or reclassified contract returns to the
 design checkpoint and records no evidence.
 
 Stop on a genuine blocker — a missing dependency, a test that will not pass, an
@@ -551,8 +578,8 @@ and incrementing would spend a replacement budget no recovery consumed.
    unmatched, or reclassified contract is unresolved and returns to the plan checkpoint; it is
    not a completed task. A pure relocation keeps its non-applicable reason and does not acquire
    an invented behavioral red test.
-8. Mark the task complete in the todo list and append exactly one line, using `mixed` when both
-   modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
+8. Write the task's [confirmed test records](#confirmed-test-records). Then mark the task complete in
+   the todo list and append exactly one line, using `mixed` when both modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
    <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
    not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in
    the range, comma-separated>)`.
@@ -904,7 +931,8 @@ ignore step is owed. Do not reach for `.git/info/exclude`: a sandboxed agent may
 be denied writes to `.git/` entirely.
 
 When a task's commits are verified on the branch, its report contains every selected evidence
-entry, its actual diff reconciles to the inventory, and its guardrails passed, append one line:
+entry, its actual diff reconciles to the inventory, and its guardrails passed, append its
+[confirmed test records](#confirmed-test-records) and then one line:
 `Task N: complete (commits <base-sha>..<head-sha>, verification
 <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
 not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in

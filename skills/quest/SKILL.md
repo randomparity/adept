@@ -715,6 +715,29 @@ policy is an in-scope finding. A retained compatibility path is justified only w
 contract and reason are evidenced; a delegating public facade with an accepted contract is not a
 finding merely because it remains in a separate file.
 
+**Give the reviewer the check-edit list.** Before every reviewer dispatch in this step, each
+`$trial-loop` iteration included, rebuild the file described in
+[List edits to the checks](#list-edits-to-the-checks) at the current HEAD. Its path never changes, so
+the focus stays the same while the file follows the fixes. Append this to the focus, with the path as
+part of the one token shown. The focus is also sent ahead of the `CHARTER` label, where a bare file
+path would replace the branch as the review target.
+
+```text
+check-edit-list=<path> names confirmed tests edited after confirmation, changed gate
+configuration, and added skip markers. Read it. For each entry, judge whether the frozen scope
+explains it and whether the check still catches what it caught before. An entry is information, not
+a finding; a check weakened without a reason in scope is a finding on its merits. "not computed"
+means unknown, not clean.
+```
+
+When a pass returns a verdict, append and read back one ledger line for the list it was given, so
+that a resumed or budget-stopped run can tell. Each `<n>` is the entry count, followed by
+`+not-computed` where that applies:
+
+```text
+check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>
+```
+
 On `iterating`, run `$trial-loop --reviewer gauntlet --base <BASE_BRANCH> <composed focus>`. On
 `single-pass`, dispatch the one `gauntlet` pass the reference specifies in a fresh-context
 worker — never a fork, per `$trial-loop` step 1 — with the same `--base`
@@ -746,15 +769,14 @@ branch, and `needs-attention` when the only blocking findings left were ones tha
 had already dispositioned as owned deferrals or rejected with evidence. Both advance
 this workflow. Reading the second as blocked reports a finished branch as stuck.
 
-Carry every deferral from any `$trial-loop` run on this branch — each entry with
-its owning record path or tracker issue — into the `WORK:REVIEW` comment and the
-PR body, however the run ended, `approve` included. Carry the run's
-follow-up-candidates table, `rejected-with-evidence` findings, and its outstanding notes
-the same way. The loop discloses each list however it ended, and a second run after a
-security round trip
-does not erase the first run's records. Those lists are the part a reader cannot
-reconstruct, and they are the only thing holding the orchestrator's own disposition
-judgment to account.
+Carry every deferral from any `$trial-loop` run on this branch — each entry with its owning record
+path or tracker issue — into the `WORK:REVIEW` comment and the PR body, however the run ended,
+`approve` included. Carry the run's follow-up-candidates table, `rejected-with-evidence` findings,
+and its outstanding notes the same way, and each check-edit class that was `not computed` at the
+reviewed head, with its reason but no entries. Give the kind of condition and the unit or a count,
+never a path. The loop discloses each list however it ended, and a second run after a security round
+trip does not erase the first run's records. Those lists are the part a reader cannot reconstruct,
+and they are the only thing holding the orchestrator's own disposition judgment to account.
 
 Step 8 publishes these lists through ADR 0028's two writable destinations: the
 publication helper's payload slot puts them in the `WORK:REVIEW` comment, and step 8's
@@ -779,6 +801,82 @@ classified trivial, re-examine the classification before re-entering — a trivi
 change that cannot clear two passes was not trivial. A blocking finding the run already
 dispositioned is not that case: the loop subtracts it from the residual figure the stop
 condition reads, so it does not block.
+
+### List edits to the checks
+
+The implementer can change the checks that gate its work after they passed. This list shows the
+reviewer where that happened. It never blocks or rejects an edit.
+
+Write `<workspace>/check-edits.md`, beside `FORGE_LEDGER`, mode 0600, replacing the previous one.
+Start it with `check edits at <full HEAD sha>`, then give each class below by name, with its entries,
+`none`, or `not computed: <reason>`. A class can have both entries and a `not computed` line. Never
+leave a class out. A command that fails makes its class `not computed`. Here
+`base=$(git merge-base HEAD origin/<BASE_BRANCH>)`.
+
+| Class | What is listed |
+|---|---|
+| confirmed tests | each path that forge recorded and a later commit on this branch touched, with the confirming commit, its evidence word, and the later commits |
+| gate configuration | each changed path in the set below, with its status and group |
+| skip markers | `<path>:<line>` and the marker, for each added line that keeps a test from running |
+
+**Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
+from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:
+an ancestor of HEAD but not of `origin/<BASE_BRANCH>`. For a path recorded more than once, use the
+earliest commit and mention the later confirmations. For each path run:
+
+```sh
+git log --full-history --no-renames --remerge-diff --name-only --format='commit %H' \
+  <confirming-sha>..HEAD ^origin/<BASE_BRANCH> -- ':(top,literal)<path>'
+```
+
+Quote each path for the shell; it is data from the repository. A commit with the path printed under
+it edited the file. A merge with no path under it matches the automatic merge; ignore it, unless Git
+warned that it skipped the merge because it has more than two parents, which is `not computed`. When
+the path no longer exists at HEAD, list it as gone, whoever removed it, and look for its new name in
+`git -c core.quotePath=false diff -M --name-status <confirming-sha> HEAD`. If there is one, add it
+to the entry and run the command for it too. A name Git prints in quotes makes that path `not
+computed`. An edit by a later task or by an authorized fix is still listed.
+
+Then look for gaps in this scope's lines, which end at its `forge-scope-token:` boundary and start
+after the one before it. Each of these is `not computed`, naming the unit:
+
+- a plan task, or `cast` when there is no plan, that has no `Confirmed tests` line;
+- a `not recorded` line;
+- a commit that is not on this branch, for instance after a rebase.
+
+Another scope's line never fills such a gap. The class is `none` only when there is no gap and no
+edit.
+
+**Gate configuration.** Run `git diff --no-renames --name-status "$base" HEAD` and list the paths that
+belong to one of these groups:
+
+- **CI:** workflow and pipeline definitions and the local actions they use, such as
+  `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, or a `Jenkinsfile`;
+- **hooks:** `.pre-commit-config.yaml`, `prek.toml`, `lefthook.yml`, `.husky/`, hook scripts the
+  repository installs, and hooks in `.claude/settings.json`;
+- **linters and type checkers:** the configuration, ignore, and baseline files that those tools read
+  in this repository;
+- **guardrail recipe:** the file that defines the commands in the handoff's `guardrail:` lines, such
+  as a `Justfile`, a `Makefile`, or the `scripts` table of `package.json`.
+
+A manifest shared with other settings, such as `pyproject.toml`, counts only when the diff changes its
+part for one of these groups. When unsure, list the path. If the recipe file cannot be found, the
+class is `not computed` for that group.
+
+**Skip markers.** Find candidate files, then read their added lines:
+
+```sh
+git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|EnabledIf|[Dd]eselect|[Ee]xclude|[Pp]ending|todo|[Aa]ssum|Explicit|focus|\.(only|fails|failing|runIf)|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|xspecify|xexample|fit|fdescribe|fcontext|fspecify|fexample)[^A-Za-z0-9_]' "$base" HEAD
+```
+
+Also read the added lines of any changed test-runner configuration, such as pytest `addopts`, whether
+or not the pattern matched it. A changed test file that `git diff --numstat "$base" HEAD` shows with
+`-` counts is hidden from this search, so the class is `not computed` for it. List a line that skips, disables, or expects failure from a test, that narrows a run to selected
+tests, or that excludes tests in a runner's configuration. Drop matches in documents and product
+code. The pattern has some common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
+.NET. For a changed test file in another framework, search for that framework's own marker; if you do
+not know it, the class is `not computed` for that framework. An empty result is `none matched`: it
+does not show that every test runs, since an early return or a deleted assertion has no marker.
 
 ### Approved continuation from a budget stop
 
@@ -942,6 +1040,11 @@ the write-owner checks, and a lost later gate does not erase an already-complete
 In `build-complete`, re-read the build-to-review handoff before delivery. Only `required` and
 `not-required` may proceed; `required-failed` or any unreadable required
 artifact parks the quest before `$deliver`.
+
+Also require the latest `check-edits:` line after this scope's `forge-scope-token:` boundary to name
+the current HEAD, here and again before publication if delivery changed the head. If it does not,
+rebuild the list. If any class has an entry or is `not computed`, return to step 6 so that a reviewer
+gets it; if all are empty, append the line for this head. The counts themselves never stop a run.
 
 ### Human-authorized publication recovery
 
