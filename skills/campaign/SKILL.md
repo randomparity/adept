@@ -129,7 +129,9 @@ already-fixed and self-merge only after the four-part gate passes for one `HEAD_
 An unattended workflow invoking this skill grants neither action by invocation alone:
 closing needs a verified, issue-specific operator closure grant; merging needs
 an issue-specific operator merge grant or quest-log's admitted standing policy
-for that repair and head. The standing repair policy never authorizes a
+for that repair and head. What an unattended caller supplies, how, and what it gets
+back is stated in [non-interactive runs](../../references/non-interactive-runs.md).
+The standing repair policy never authorizes a
 separate issue-close action or replaces the four-part merge gate; GitHub's
 auto-close from an authorized `Closes #N` merge is part of that merge. This authority
 stays with the orchestrator — never propagate merge rights to workers. Each
@@ -283,6 +285,7 @@ The Scope approvals table has one unique row for every queued `fix` verdict. Enc
 as for the other manifest tables. Normalize exclusions as an order-independent set of
 exclusion/owner pairs after collapsing whitespace. `Approval provenance` is `pending`,
 the durable record of the operator confirmation that displayed this exact exclusion set,
+the `approval` line of an accepted approval packet for this row,
 or the standing-policy provenance defined below. On
 resume, re-derive the proposed exclusions from live scope evidence. Preserve the approval when
 the normalized set is unchanged; unrelated issue or epic edits do not invalidate it. Replace it
@@ -513,19 +516,22 @@ reply, or ambiguous reply leaves step 7's normal question in place. On resume, u
 effective decision for the same campaign. A standing repair policy grants no filing or
 enqueue authority under this rule.
 
-An unattended root may move a `pending` row to policy-bound provenance only
-after validating quest-log's live protected-base authority for that issue and
-its exact exclusions/owners under quest-log's accepted-location bar; read the
-row back before dispatch. No policy, inconclusive proof, or out-of-class
-evidence leaves it `pending` and held.
-Before unattended dispatch, also read the issue's single-active `risk:` value.
-An absent, ambiguous, or more restrictive value than the proposed repair
-permits holds the row; a policy packet does not fill an absent risk label.
+An unattended root first applies the
+[non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
+row, `pending` ones included. A refused start holds the row: record it `blocked` with the reason,
+name it in the run output, and write nothing to the issue, whose daytime `status:` still stands.
+It may then move a `pending` row to approved only with one of two things. The
+first is an approval packet for that issue that passes the contract's
+[trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
+The second is policy-bound provenance, after validating quest-log's live protected-base authority
+for that issue and its exact exclusions/owners under quest-log's accepted-location bar. Read the
+row back before dispatch. No packet or policy, inconclusive proof, or out-of-class evidence leaves
+it `pending` and held.
 
 An unattended root proceeds only with unchanged, already-approved rows. Hold a `pending` row
-before design, name the missing approval in the run output, and continue draining the rest of the
-queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
-authorizes sibling implementation.
+before design, park it under step 8, name the missing approval in the run output, and continue
+draining the rest of the queue. The direction from upcoming epic work constrains compatibility;
+it never expands a row or authorizes sibling implementation.
 
 **A `split` row is held from dispatch.** This is the checkpoint the decompose verdict was
 always missing a consumer for: you own the queue, so you are the one actor that can turn one

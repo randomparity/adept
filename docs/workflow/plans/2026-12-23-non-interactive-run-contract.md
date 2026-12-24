@@ -209,11 +209,11 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    policy packet does not fill an absent risk label." with:
 
    ```markdown
-   Before unattended dispatch, first apply the
+   An unattended root first applies the
    [non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
    row, `pending` ones included. A refused start holds the row: record it `blocked` with the reason,
    name it in the run output, and write nothing to the issue, whose daytime `status:` still stands.
-   An unattended root may then move a `pending` row to approved only with one of two things. The
+   It may then move a `pending` row to approved only with one of two things. The
    first is an approval packet for that issue that passes the contract's
    [trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
    The second is policy-bound provenance, after validating quest-log's live protected-base authority
