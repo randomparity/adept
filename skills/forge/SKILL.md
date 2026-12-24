@@ -353,8 +353,8 @@ else here exists to prevent.
 In Cast, use the light spec's inventory when supplied; construct the same inventory directly only
 when no design artifact exists. Run each focused entry red then green; implement a non-applicable
 entry without a fabricated task test. Once a unit is green and committed, write its
-[confirmed test records](#confirmed-test-records). Before closure, inventory the actual diff and reconcile every
-material contract one-to-one with the inventory. A missing or reclassified contract returns to the
+[confirmed test records](#confirmed-test-records). Before closure, inventory the actual diff and
+reconcile every material contract one-to-one with the inventory. A missing or reclassified contract returns to the
 design checkpoint and records no evidence.
 
 Stop on a genuine blocker — a missing dependency, a test that will not pass, an
@@ -579,8 +579,7 @@ and incrementing would spend a replacement budget no recovery consumed.
    not a completed task. A pure relocation keeps its non-applicable reason and does not acquire
    an invented behavioral red test.
 8. Write the task's [confirmed test records](#confirmed-test-records). Then mark the task complete in
-   the todo list and append exactly one line, using `mixed` when both
-   modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
+   the todo list and append exactly one line, using `mixed` when both modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
    <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
    not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in
    the range, comma-separated>)`.

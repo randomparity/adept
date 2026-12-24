@@ -765,10 +765,9 @@ Carry every deferral from any `$trial-loop` run on this branch — each entry wi
 its owning record path or tracker issue — into the `WORK:REVIEW` comment and the
 PR body, however the run ended, `approve` included. Carry the run's
 follow-up-candidates table, `rejected-with-evidence` findings, and its outstanding notes
-the same way, and each check-edit class that was `not computed` at the reviewed head, with its reason
-but no entries. The loop discloses each list however it ended, and a second run after a
-security round trip
-does not erase the first run's records. Those lists are the part a reader cannot
+the same way, and each check-edit class that was `not computed` at the reviewed head, with its
+reason but no entries. The loop discloses each list however it ended, and a second run after a
+security round trip does not erase the first run's records. Those lists are the part a reader cannot
 reconstruct, and they are the only thing holding the orchestrator's own disposition
 judgment to account.
 
@@ -815,8 +814,8 @@ leave a class out. A command that fails makes its class `not computed`. Here
 
 **Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
 from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:
-an ancestor of HEAD but not of `origin/<BASE_BRANCH>`. For a path recorded more than once, use the earliest commit and mention the
-later confirmations. For each path run:
+an ancestor of HEAD but not of `origin/<BASE_BRANCH>`. For a path recorded more than once, use the
+earliest commit and mention the later confirmations. For each path run:
 
 ```sh
 git log --full-history --no-renames --remerge-diff --name-only --format='commit %H' \
