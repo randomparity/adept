@@ -23,7 +23,8 @@ reviewer in `$quest` gets the diff but is never told which parts of it touch the
    iteration included, and rewrites one file. The focus names the file, so it stays constant while
    the contents follow the fixes.
 4. The list has three classes: confirmed tests, gate configuration, skip markers. Each always shows
-   entries, `none`, or `not computed` with the reason. A missing record is `not computed`.
+   entries, `none` (`none matched` for skip markers), or `not computed` with the reason. Every plan
+   task owes a record, `none` included, so a missing one is visible and is `not computed`.
 5. An entry never blocks. The ship gate requires a list built at the shipped head, whatever it says.
 6. All of this is instruction text. No script ships.
 
@@ -31,10 +32,13 @@ reviewer in `$quest` gets the diff but is never told which parts of it touch the
 
 - A run with several tasks lists files that a later task extended for good reason. The reviewer
   spends a moment on each; the list names the later confirmation where there is one.
-- Skip markers are found by a pattern for common frameworks and then read. The class reports
-  `none matched`, never that no test is skipped.
+- Skip markers are found by a pattern for common frameworks and then read, so a clean result means
+  only that no known marker matched.
 - The ledger is private scratch. A run resumed without it, or begun under an older forge, reports
-  its confirmed tests as `not computed` for good; the records are not rebuilt from the diff.
+  its confirmed tests as `not computed` for good; the records are not rebuilt from the diff. So does
+  a run whose commits were folded or rebased before the first push, which replaces the recorded SHAs.
+- Finding edits inside merge commits needs `git log --remerge-diff` (git 2.35). An older git leaves
+  the confirmed-tests class `not computed`.
 - An agent that skips the record writes nothing. The reader sees that as `not computed`, but nobody
   can check a false record except by reading the ledger beside the commits.
 
@@ -51,6 +55,9 @@ reviewer in `$quest` gets the diff but is never told which parts of it touch the
 - **Compare the confirming commit with HEAD by `git diff`.** verified: in a scratch repository (git
   2.56.0), merging a base that had changed a confirmed file made the diff show the base's change as
   the branch's, and an edit followed by its revert showed nothing.
+- **Find merge edits with `--cc`.** verified: in scratch repositories (git 2.56.0) it printed no path
+  for a merge resolved to the base's side, which had dropped the confirmed assertion, and printed one
+  for a clean merge of separate edits. `--remerge-diff` got both right.
 - **Put the list text in the focus.** verified: `skills/trial-loop/SKILL.md` at `27537fe` keeps the
   "composed focus unchanged for every iteration", so a fixing pass would leave the list stale.
 - **Block on an unexplained entry.** judgment: fit. Epic #603 surfaces these edits to a reviewer, and

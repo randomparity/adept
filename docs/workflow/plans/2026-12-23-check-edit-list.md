@@ -31,11 +31,13 @@ One task: a record without its reader, or a list without its records, is not acc
 - Contract: record, list and ship-check instructions.
   Mode: task-test-not-applicable. They are prose that an agent follows, with no parser or executable
   consumer, so no executable observation can fail on their meaning; the spec's cases E1–E10 judge them.
-- Contract: links resolve and the version is valid.
-  Mode: focused-test. Add quest's forge link before forge's heading exists: `just shape-check`
-  checks files, not anchors, so make the red edit with the file name misspelled as
-  `../forge/SKILLS.md`; it must fail naming that path. Green with the right name:
-  `just shape-check` and `just version-check`.
+- Contract: the declared version.
+  Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just version-check`
+  (`scripts/check-plugin-version.sh`) fails on the committed design before the bump, saying the
+  version is not greater than the base's, and passes once `7.51.0` is committed.
+- Contract: the new links between skills resolve.
+  Mode: task-test-not-applicable. No gate reads links outside `references/`, so nothing can go red;
+  open each target by hand.
 - Contract: the Git commands in the list select what the prose says.
   Mode: task-test-not-applicable for the repository's suites, since no shipped file executes them.
   E3, E4 and E7 run them on a scratch repository.
@@ -45,17 +47,18 @@ One task: a record without its reader, or a list without its records, is not acc
 1. In `skills/forge/SKILL.md`, before `## Pocket dimension`, add the subsection
    `### Confirmed test records`, with: the three line forms from the spec; the path rule (the
    `--test` set in Party, the same rule in Cast); the confirming commit per mode; the three evidence
-   words and that the weaker one wins when a unit's entries differ; when to use `none` and
-   `not recorded`; append and read back; never rebuild a record from the diff or from memory.
+   words; that each plan task, or `cast`, gets a line; when to use `none` and `not recorded`; append and read
+   back; never rebuild a record from the diff or from memory.
 2. In Cast, after the paragraph that runs each focused entry red then green, require the records
    once the unit is committed. In Party's per-task loop, step 8, require them before the `Task N`
    line, so that a closed task without them is evidence of a missing record.
 3. In `skills/quest/SKILL.md` step 6, before the `On iterating` paragraph, add
    **Give the reviewer the check-edit list**: rebuild before every reviewer dispatch, keep the path
-   fixed, put the path only in the `CHARTER` block's `focus:`, and this focus text:
+   fixed, write it as one `check-edit-list=<path>` token so that no reviewer takes it as a target, and
+   this focus text:
 
    ```text
-   check-edit list: <path>. It names confirmed tests edited after confirmation, changed gate
+   check-edit-list=<path> names confirmed tests edited after confirmation, changed gate
    configuration, and added skip markers. For each entry, judge whether the frozen scope explains it
    and whether the check still catches what it caught before. An entry is information, not a finding;
    a check weakened without a reason in scope is a finding on its merits. "not computed" means
@@ -66,15 +69,25 @@ One task: a record without its reader, or a list without its records, is not acc
    class table and these commands, where `base=$(git merge-base HEAD origin/<BASE_BRANCH>)`:
 
    ```sh
-   git log --full-history --no-renames --cc --name-only --format='commit %H' \
+   git log --full-history --no-renames --remerge-diff --name-only --format='commit %H' \
      <confirming-sha>..HEAD ^origin/<BASE_BRANCH> -- ':(top,literal)<path>'
    git diff --no-renames --name-status "$base" HEAD
-   git diff --no-ext-diff --no-renames -U0 -G"$markers" --name-only "$base" HEAD
+   git diff --no-ext-diff --no-renames -U0 --name-only -G'<pattern>' "$base" HEAD
    ```
 
-   For the first, a commit with the path printed under it is an edit; a merge with no path under it
-   only brought in the base's version. State for each class when it is `not computed`: a closed
-   focused unit with no record, a `not recorded` line, a commit that is not on this branch, an
+   Write the pattern out in the command. It covers pytest, unittest, Jest, Vitest, Mocha, Jasmine,
+   RSpec, JUnit, Go, Rust and .NET:
+
+   ```text
+   skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|[Dd]eselect|[Pp]ending|todo|[Aa]ssum|\.only|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|fit|fdescribe|fcontext)[^A-Za-z0-9_]
+   ```
+
+   For the first command, a commit with the path printed under it is an edit; a merge with no path
+   under it matches the automatic merge. Read path records from any scope whose commit is on this
+   branch, but judge missing ones from this scope's lines, which end at its `forge-scope-token:`
+   boundary and start after the one before it.
+   State for each class when it is `not computed`: a plan task (or `cast`) with no record in this
+   scope, a `not recorded` line, a commit that is not on this branch, an
    unreadable ledger, an unknown guardrail recipe, an unknown skip marker, or a failed command.
 5. In step 6, add the list to what is carried to step 8 when it has an entry or a `not computed`
    class, and append the `check-edits:` line beside `branch-review-complete:`. In step 8, before
