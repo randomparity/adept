@@ -95,6 +95,10 @@ finding cannot be `inferred`; and each count must equal its severity-derived or
 array-derived value. Rerun malformed output once, then stop as blocked. Never
 repair or infer a missing field.
 
+Every route in this file that acts on `surface: adjacent`, for notes and blocking
+findings alike, escalation included, applies `$trial-loop`'s **diff-line check**
+first. The bounded design-artifact review below is the exception.
+
 Outside the bounded design-artifact review below, every finding immediately
 takes exactly one disposition from step 6's vocabulary —
 `accepted-fixed`, `follow-up-candidate`, `deferred-tracked`,
