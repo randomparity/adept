@@ -51,8 +51,8 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
 
 **Steps**
 
-1. In `skills/quest/SKILL.md`, insert before the paragraph that starts "**Claim the issue before
-   touching it.**":
+1. In `skills/quest/SKILL.md`, add `state` to the fields of step 1's opening `gh issue view`,
+   and insert after that paragraph:
 
    ```markdown
    **Check an unattended start first.** When `interaction` is `unattended`, read
@@ -104,7 +104,8 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    ## How the packet travels
 
    Put it in the prompt that starts the process, after the invocation: the prompt argument of
-   `claude -p` or `codex exec`, for example. A dispatched worker gets it in its dispatch prompt.
+   `claude -p` or `codex exec`, for example. A worker that `$campaign` dispatched has no other
+   layout to look for: the exclusions and approval provenance in its dispatch prompt are its packet.
 
    ```text
    interaction: unattended
@@ -176,12 +177,14 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    | Outcome | On the issue | Meaning |
    |---|---|---|
    | **Merge-ready** | `status:awaiting-merge`, and a `WORK:TRAJECTORY` with `MERGE-READY: #<PR> @ <SHA>` | The pull request is reviewed, green and mergeable. A human merges it. |
-   | **Merged** | the pull request is merged | This needs an issue-specific operator merge grant or an admitted standing policy, and goes through the [merge gate](merge-gate.md). Without either, the run stops at merge-ready. |
+   | **Merged** | the pull request is merged | Only where `$return-to-town` [allows the merge](../skills/return-to-town/SKILL.md#exception-operator-authorized-merge): an operator merge grant for the issue or, for `$campaign` alone, an admitted standing policy. Otherwise the run stops at merge-ready. |
    | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
-   | **No-op** | nothing from this run | The issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), or the risk gate refused the start. The final report gives the reason. |
+   | **No-op** | nothing from this run | The issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or an unattended `$campaign` held the row before dispatching it. The final report gives the reason. |
 
    - Nobody answers a question mid-run. A decision only an operator can make, a missing or failed
-     approval included, parks the issue. `$campaign` then goes on to its next row.
+     approval included, parks a `$quest`.
+   - An unattended `$campaign` holds a row it cannot dispatch, because of its approval, its risk or a
+     `split` verdict. It leaves that issue alone, names it in the report and goes on.
    - A parked run keeps its claim. A restart within quest-log's claim grace period, ten minutes from
      when that run claimed the issue, is a no-op; wait it out.
    - With an operator's closure grant, `$campaign` may instead close an issue as already fixed or not
@@ -211,8 +214,7 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    ```markdown
    An unattended root first applies the
    [non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
-   row, `pending` ones included. A refused start holds the row: record it `blocked` with the reason,
-   name it in the run output, and write nothing to the issue, whose daytime `status:` still stands.
+   `fix` row it has yet to dispatch, unapproved ones included. A refused start holds the row.
    It may then move a `pending` row to approved only with one of two things. The
    first is an approval packet for that issue that passes the contract's
    [trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
@@ -222,9 +224,13 @@ Produces `references/non-interactive-runs.md` with anchors `#risk-gate` and
    it `pending` and held.
    ```
 
-   In the next paragraph, change "Hold a `pending` row before design, name the missing approval in
-   the run output," to "Hold a `pending` row before design, park it under step 8, name the missing
-   approval in the run output,". Step 8 already says how the orchestrator parks a row it blocks.
+   After the next paragraph, add:
+
+   ```markdown
+   A row an unattended root holds before dispatch, for its risk, its approval or a `split`
+   verdict, is recorded `blocked` with the reason in the manifest only: step 8's tracker note and
+   label do not apply, because the issue may still be good daytime work or another run's.
+   ```
 
 4. In `docs/agent-install-requirements.md`, add `│   ├── non-interactive-runs.md` after the
    `network-bounds.md` line. Set the version to `7.50.0`.

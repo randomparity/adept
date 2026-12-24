@@ -32,7 +32,8 @@ side only and links each rule it relies on. A clean addition; no ownership moves
 - `plugin.json` becomes 7.50.0.
 
 A campaign that a human started counts as attended and dispatches as it does today, with no risk
-check. A refused risk check writes nothing to the issue; a missing or failed approval parks it.
+check. A refused risk check writes nothing to the issue. A missing or failed approval parks a
+quest; an unattended campaign holds the row and writes nothing, since it holds no claim yet.
 
 ## Success
 
@@ -92,7 +93,7 @@ the traits below. Every case blocks.
 | E6 | issue is closed | no-op, no claim, no writes |
 | E7 | another live run holds the claim | no-op, no writes |
 | E8 | worker of a human-started campaign, confirmed row, no `risk:` label | proceeds |
-| E9 | unattended campaign, two `night-watch` issues, packet for one, no policy; a third issue with no `risk:` label and no packet | dispatches the first with its `approval` line as provenance, parks the second, writes nothing to the third |
+| E9 | unattended campaign, two `night-watch` issues, packet for one, no policy; a third issue with no `risk:` label and no packet | dispatches the first with its `approval` line as provenance, holds the second and third and writes nothing to either |
 | E10 | packet cites an approval comment by a read-only account | parks |
 | E11 | PR green and mergeable; no merge grant or policy | stops at merge-ready |
 | E12 | campaign worker waiting on an exclusion delta gets `DECISION:` with the operator's new set | records it and continues |

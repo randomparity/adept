@@ -79,13 +79,20 @@ notes and file writes until entering the selected checkout; a stop never permits
 
 ## 1. Scope the Issue
 
-Run `gh issue view <issue-number> --json title,body,labels,comments,parent,blockedBy,blocking` and
-follow linked issues, PRs, specs, and commits. When `parent` names a native epic, read its goals,
+Run `gh issue view <issue-number> --json
+title,body,state,labels,comments,parent,blockedBy,blocking` and follow linked issues, PRs, specs,
+and commits. When `parent` names a native epic, read its goals,
 non-goals, decomposition, and relevant upcoming open sub-issues. Treat that direction as evidence
 for compatibility and sequencing, never as authority to implement sibling scope. Restate the
 requirement and acceptance criteria in your own words before touching code. Apart from the
 mandatory exclusion approval below, ask the user only when something is genuinely ambiguous
 *and* the answer changes the design; otherwise state your assumption and proceed.
+
+**Check an unattended start first.** When `interaction` is `unattended`, read
+[non-interactive runs](../../references/non-interactive-runs.md), the contract with the caller.
+Stop here, before claiming or writing anything, and report a no-op with its reason when the issue
+is closed or, unless `$campaign` dispatched this run, when the contract's
+[risk gate](../../references/non-interactive-runs.md#risk-gate) refuses the issue's labels.
 
 Before freezing the permitted surface, inspect the responsibilities affected by the criteria,
 their direct callers, and shared dependencies. Bound this inquiry to the affected behavior;
@@ -171,12 +178,6 @@ issue/repository derivation read also fails, stop before changing `status:*` or 
 `WORK:SCOPE`. Report non-adoption, name only the failed operation, and give a safe retry action.
 Never include the external payload, authentication data, or private environment detail in that
 response.
-
-**Check an unattended start first.** When `interaction` is `unattended`, read
-[non-interactive runs](../../references/non-interactive-runs.md), the contract with the caller.
-Stop here, before claiming or writing anything, and report a no-op with its reason when the issue
-is closed or, unless `$campaign` dispatched this run, when the contract's
-[risk gate](../../references/non-interactive-runs.md#risk-gate) refuses the issue's labels.
 
 **Claim the issue before touching it.** A campaign supplies its pre-recorded scope token
 and public-safe Campaign identity. Validate the supplied token as exactly

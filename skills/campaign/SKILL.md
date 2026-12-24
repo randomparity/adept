@@ -518,8 +518,7 @@ enqueue authority under this rule.
 
 An unattended root first applies the
 [non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
-row, `pending` ones included. A refused start holds the row: record it `blocked` with the reason,
-name it in the run output, and write nothing to the issue, whose daytime `status:` still stands.
+`fix` row it has yet to dispatch, unapproved ones included. A refused start holds the row.
 It may then move a `pending` row to approved only with one of two things. The
 first is an approval packet for that issue that passes the contract's
 [trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
@@ -529,9 +528,13 @@ row back before dispatch. No packet or policy, inconclusive proof, or out-of-cla
 it `pending` and held.
 
 An unattended root proceeds only with unchanged, already-approved rows. Hold a `pending` row
-before design, park it under step 8, name the missing approval in the run output, and continue
-draining the rest of the queue. The direction from upcoming epic work constrains compatibility;
-it never expands a row or authorizes sibling implementation.
+before design, name the missing approval in the run output, and continue draining the rest of the
+queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
+authorizes sibling implementation.
+
+A row an unattended root holds before dispatch, for its risk, its approval or a `split`
+verdict, is recorded `blocked` with the reason in the manifest only: step 8's tracker note and
+label do not apply, because the issue may still be good daytime work or another run's.
 
 **A `split` row is held from dispatch.** This is the checkpoint the decompose verdict was
 always missing a consumer for: you own the queue, so you are the one actor that can turn one
