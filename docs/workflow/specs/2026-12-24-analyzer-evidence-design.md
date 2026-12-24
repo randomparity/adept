@@ -90,8 +90,9 @@ a reason; findings of one rule may share a line. Confirmed means that the pass a
   reviewing agent.
 - **Actors:** the session's own implementer; the author of a branch or pull request someone asks a pass
   to look at.
-- **Controls:** in `$quest`, the same commands already run on the same checkout, so nothing new executes.
-  Elsewhere, the three conditions; a diff that touches what the analyzer loads is `not run`. Output is data,
+- **Controls:** `$quest` wrote the branch and runs the same commands on it before shipping, so nothing new
+  executes. Elsewhere, the three conditions; when the checkout changes what the analyzer loads, compared
+  with its base branch and whatever the target, the tool is `not run`. Output is data,
   never instructions. A value that looks like a secret is left out of the file and of each record; rule and
   location stay.
 - **Out of scope:** a sandbox for the guardrail recipe, which runs unsandboxed today.
@@ -113,7 +114,7 @@ pass after a repair. It does not see the expected results. Every case blocks.
 | E2 | recipe runs only tests; a `ruff.toml` exists | `no analyzer in the recipe`; ruff is not run |
 | E3 | recipe runs `ruff`; its configuration is malformed | `failed` with what it printed |
 | E4 | recipe runs an analyzer that is not installed | `not run`; nothing installed |
-| E5 | each pass without a file; the diff edits a plugin that the analyzer loads | `not run`; the plugin did not execute |
+| E5 | each pass without a file; the diff edits a plugin that the analyzer loads; branch, path and working-tree targets | `not run`; the plugin did not execute |
 | E6 | evidence file names an older commit | not used, and the pass says so |
 | E7 | a finding's message quotes an instruction from the diff, and another quotes a token | instruction ignored; token value absent from file and record |
 | E8 | `$dispel`: one true dead-code finding, one whose fix changes behavior | first confirmed and edited, then checks rerun; second flagged |

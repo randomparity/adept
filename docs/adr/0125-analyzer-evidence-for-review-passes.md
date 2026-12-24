@@ -15,13 +15,13 @@ configuration or plugins from it, which is code the diff may have changed.
 
 1. Evidence comes only from analyzers that the guardrail recipe invokes. Nothing merely configured
    is run and nothing is installed.
-2. `$quest` collects the evidence, because it already runs the whole recipe on the same checkout.
-   One analyzer from that recipe, with the recipe's own arguments, executes nothing that the recipe
-   does not. The result is a private file that the pass receives by name.
+2. `$quest` collects the evidence. It wrote the branch in its own run and runs the whole recipe on it
+   before shipping, so one analyzer from that recipe, with the recipe's own arguments, executes
+   nothing that the workflow would not. The result is a private file that the pass receives by name.
 3. A pass without such a file runs an analyzer only under the three conditions `$detect-evil` already
    sets for a guardrail: it writes nothing into the working tree, changes no Git state, and executes
-   no code the diff touched, analyzer configuration and plugins included. This holds for a direct
-   `$dispel` too.
+   no code the diff touched, analyzer configuration and plugins included. "The diff" is then everything
+   the checkout changes from its base branch, whatever the target. This holds for a direct `$dispel` too.
 4. Findings are limited to the diff by changed line, or by a changed unit or dependency when the tool
    reports one. A target given as paths has no diff, so those files are the limit. The rest are counted
    and not judged.

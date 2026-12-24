@@ -214,9 +214,12 @@ has no uncommitted changes. Otherwise say which of these failed and go on as if 
 **Without one.** The pass may run an analyzer itself only under the three conditions in *Reproduce the
 claims the target rests on*: it writes nothing into the working tree, changes no Git state, and
 executes no code the diff touched. Many analyzers execute configuration, plugins, or build scripts from
-the checkout. Those are code here, so when the diff touches any that the tool executes, the tool is
-`not run`. A caller that already runs the whole recipe on the same checkout, as `$quest` does, executes
-nothing new by collecting the evidence, and the three conditions do not bind it.
+the checkout. Those are code here. For an analyzer, "the diff" in the third condition means everything
+the checkout changes from the repository's base branch, committed or not, whatever the target is: a
+path or working-tree target can hide a branch's committed plugin. When that touches anything the tool
+executes, or the base branch cannot be determined, the tool is `not run`. The three conditions do not
+bind a caller such as `$quest`, which wrote the branch in its own run and runs the whole recipe on it
+before shipping: collecting evidence executes nothing that its workflow would not.
 
 **Running one tool.** If a finished recipe run on this commit kept its full output, read that instead.
 Otherwise run the tool's own command as the recipe writes it, with the same arguments and version. Add

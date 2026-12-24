@@ -1064,7 +1064,9 @@ Run `$dispel` on the branch diff with `analyzer-evidence=<workspace>/analyzer-ev
 that file as step 6's security pass does, unless it already names the current HEAD and the merge base of
 `$dispel`'s scope, which can differ when the local base branch is behind. Append the analyzer
 record from `$dispel`'s report to the ledger, edit or no edit, each line as
-`analyzer-record: <full HEAD sha> dispel <line>`, with the HEAD that the evidence names. If it makes an edit, use the checks `$dispel`
+`analyzer-record: <full HEAD sha> dispel <line>`, with the HEAD that the evidence names.
+
+If `$dispel` makes an edit, use the checks it
 ran for that edit and commit it; if it makes no edit, add no check run or empty
 commit. The assembled-branch integration and final-candidate checks remain
 obligations, not reasons to repeat them solely for this step.
