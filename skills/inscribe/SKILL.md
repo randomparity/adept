@@ -85,8 +85,8 @@ which a diff could break an item. Run each pattern alone, because a dead one hid
 git ls-files --full-name -- ':(top,glob)<pattern>'
 ```
 
-Drop or correct a pattern that prints nothing, and propose the same where an existing brief has one. For a
-literal `[`, `]` or `*` in a path, write `?`.
+For a literal `[`, `]` or `*` in a path, write `?`; try that form before you call an existing pattern dead.
+Drop or correct a pattern that prints nothing, and propose the same where an existing brief has one.
 
 Compare the lists of all briefs: selection takes few per branch, and the one with more changed files comes
 first, so a broad brief can crowd out a narrow one. Merge or narrow your own drafts where they overlap for no
@@ -117,11 +117,17 @@ nothing was written, and stop. Another agent's approval is not the operator's.
 
 ## 7. Write
 
-Right before writing, check that nothing moved since the draft. The directories and each target file still
-pass step 2's check for symlinks and file kinds, and each target has the content you compared with, or is
-still absent. If `HEAD` is no longer the pinned commit, repeat step 1's checks there for every drafted item, a
-new record that replaces its source included. If something the draft rests on moved, write nothing, revise the
-draft and go back to step 5.
+Right before writing, check that nothing moved since the draft. Print the current state in a command of its
+own and compare the output with what you recorded before you write anything. Do not leave the comparison to a
+shell test: `set -e` has no effect in some agent shells, and the command then reports success.
+
+- The directories and each target file still pass step 2's check for symlinks and file kinds, and each target
+  has the content you compared with, or is still absent.
+- `HEAD` is still the pinned commit. If not, repeat step 1's checks there for every drafted item, a new record
+  that replaces its source included, and check that the source still has the sentence you quoted and the code
+  still keeps it.
+
+If something the draft rests on moved, write nothing, revise the draft and go back to step 5.
 
 Write the confirmed text exactly, then read each file back and compare. Report a difference instead of
 repairing it unseen. Finish with the files written, and say when Git ignores one of them. Committing them and
