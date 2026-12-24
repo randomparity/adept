@@ -48,6 +48,9 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
   - A prek without `--hook-command` cannot confirm a direct launcher, so setup refuses it.
   - On Git older than 2.54, another cause of failure in a linked worktree also reaches the
     fallback. Both prek errors are shown and the second status is returned.
+  - Git 2.54 or later registers prek in repository configuration, which older Git ignores.
+    If an older Git then uses that repository, prek reports success but commits run no
+    check. The managed pre-push hook still checks pushes.
 - **Covered elsewhere:** ADR 0112 separates setup failure from a guardrail verdict. The
   managed pre-push hook verifies the pushed commit.
 
