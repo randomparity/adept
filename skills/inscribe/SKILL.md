@@ -39,8 +39,10 @@ keeps them. Pin `HEAD` as a full commit and read each source as committed there.
   replaces it. Where an accepted record contradicts it, the record wins.
 - **Nothing else is a source:** not project instructions, plans, deferral records, issues, code or comments.
 
-In a large set, read every title and status first and then the documents that state rules about code. Keep
-a list of what you did not read. If there is no source at all, say what you looked for and stop.
+In a large set, read every title and status first and then the documents that state rules about code. Before
+you use a rule, search all the others, unread ones included, for the number and file name of its document, and
+read each hit: it may replace or amend the rule. Keep a list of what you did not read. If there is no source
+at all, say what you looked for and stop.
 
 ## 2. Read the existing briefs
 
@@ -51,7 +53,8 @@ The people who wrote a brief own its text. Compare each item with its source:
 - **It still holds:** leave it byte for byte.
 - **The source it names changed, was superseded or is gone:** propose the new wording or the removal, with
   the reason.
-- **It names no source, or its source never said this:** leave it, and report it.
+- **It names no source, or its source never said this:** leave it, and report it. When the source does not
+  say it now, its Git history tells you whether it ever did.
 
 Leave unknown frontmatter keys, other text and the order alone. Where a brief breaks the format, name the
 rule and propose the smallest repair, but never supply a source that the authors did not name. When a
@@ -110,10 +113,11 @@ nothing was written, and stop. Another agent's approval is not the operator's.
 
 ## 7. Write
 
-Right before writing, check that nothing moved since the draft. Each target file has the content you compared
-with, or is still absent. If `HEAD` is no longer the pinned commit, repeat step 1's checks there for every
-drafted item, a new record that replaces its source included. If something the draft rests on moved, write
-nothing, revise the draft and go back to step 5.
+Right before writing, check that nothing moved since the draft. The directories and each target file still
+pass step 2's check for symlinks and file kinds, and each target has the content you compared with, or is
+still absent. If `HEAD` is no longer the pinned commit, repeat step 1's checks there for every drafted item, a
+new record that replaces its source included. If something the draft rests on moved, write nothing, revise the
+draft and go back to step 5.
 
 Write the confirmed text exactly, then read each file back and compare. Report a difference instead of
 repairing it unseen. Finish with the files written, and say when Git ignores one of them. Committing them and
