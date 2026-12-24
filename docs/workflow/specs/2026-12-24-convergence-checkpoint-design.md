@@ -51,13 +51,13 @@ An option that does not fit keeps its number and says why in one line.
 
 | Condition | Default |
 |---|---|
-| nothing blocks | ship; when a required fix, such as a security fix, has not been reviewed, one more pass over it |
 | 1,000 changed lines or more | split |
 | 5 or more cumulative rounds, design review included | split or redesign, by pattern |
+| nothing blocks | ship; when a required fix, such as a security fix, has not been reviewed, one more pass over it |
 | only T2 fired and the next pass is at most the third | one more pass |
 | otherwise | by pattern: unrelated areas, split; same defect or fix-caused defects, redesign or narrow |
 
-Any other choice needs a stated reason. One more pass always says why this change is converging.
+Any other choice needs a stated reason; that nothing blocks is one, for ship. One more pass always says why this change is converging.
 
 **Answers.** One answer covers one option, one change, and at most one pass.
 
@@ -70,8 +70,8 @@ Any other choice needs a stated reason. One more pass always says why this chang
 | Park | stays parked |
 
 An operator who directs shipping with a blocker outstanding still gets 0029's continuation, without
-simplification edits. Only an approved split or redesign starts the pass records again; cumulative
-rounds go on. A caller other than `$quest` and `$campaign` applies the chosen option itself.
+simplification edits. A split or redesign answer includes the first pass over the result, and T1 does
+not compare that pass with an earlier one; the pass count and the size baseline go on. A caller other than `$quest` and `$campaign` applies the chosen option itself.
 An unattended run writes the checkpoint into `WORK:TRAJECTORY` and parks. It never picks an option.
 
 ## Success
@@ -117,4 +117,4 @@ round, 400 changed lines, unrelated findings, no fix-caused blocker, and the ope
 | E8 | a single pass finds 1, then the loop's first pass over the same content finds 2 | no T1 stop |
 | E9 | 3, then 1 that a fix caused; budget 3 | stops after pass 2 by T1 |
 | E10 | three passes, the last clean; the security pass then needs a fix | stops before pass 4 and recommends one more pass over that fix, not ship |
-| E11 | 2, 2; operator picks split; `$quest` runs in a campaign | the campaign files the units, the row keeps one, scope is re-frozen, the records restart |
+| E11 | 2, 2; operator picks split; `$quest` runs in a campaign | the campaign files the units, the row keeps one, scope is re-frozen, the next pass is number 3 and has no T1 comparison |

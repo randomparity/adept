@@ -23,8 +23,8 @@ these and look once more".
    blocker, and it comes before any pass past the third on a branch.
 2. The loop stops there before it fixes that pass's findings. It offers split, redesign or narrow, one
    more pass, and ship or park, and recommends one by a fixed order of rules.
-3. With nothing blocking, ship comes before the size and round defaults, because #602's replay of five
-   clean passes needs it. A required fix that no pass has seen makes it one more pass instead.
+3. The size and round defaults come first, as #602 asks. With nothing blocking, an agent may still
+   recommend ship there and give that as its reason.
 4. Each pass leaves a record. The caller carries the records between runs, and each park or approval
    note repeats them, because `prior_rounds` holds only totals.
 5. One answer approves one option for one change, and one pass at most. No budget, however it was
@@ -33,9 +33,10 @@ these and look once more".
    budget-stopped run never re-enters the loop. A continuation makes no simplification edit, since
    that would need a further pass. 0029's definition of an approval and its record-before-label order
    stand.
-7. A checkpoint with a blocker outstanding ends the budget, whether or not passes were left. `exit:`
-   and the run record need no new value or key: each checkpoint question counts as `ask-budget`, and
-   each stop with a blocker outstanding as one of `budget-stops`.
+7. A checkpoint with a blocker outstanding ends the budget, whether or not passes were left, so
+   `exit:` needs no new value. [0123](0123-cumulative-run-record.md) expected a new run-record key for
+   this stop. None is added: each checkpoint question counts as `ask-budget`, and each stop with a
+   blocker outstanding as one of `budget-stops`.
 
 ## Consequences
 
@@ -46,8 +47,8 @@ these and look once more".
 - Whether a fix caused a finding is the orchestrator's judgment. Nothing checks it, but the record
   shows it.
 - The run record cannot tell an early stop from a spent budget. A separate key would be a later change.
-- An approved split or redesign starts the pass records again, so the same branch can then have three
-  more passes before that stop. The cumulative round figure continues.
+- The pass count of a branch never restarts. After a late redesign, each pass beyond the first one
+  over the new version needs an answer.
 
 ## Considered & rejected
 
