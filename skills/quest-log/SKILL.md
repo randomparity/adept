@@ -483,6 +483,7 @@ Markdown except the body.
 | `WORK:SCOPE` | issue | after scoping, before building | eight-field charter plus blast radius, change hazards, complexity (S/M/L), decompose verdict, classification, artifact lane, review depth, and fixed design denominator with provenance |
 | `WORK:REVIEW` | PR | after PR creation | compact summary plus labelled forge-review payload |
 | `WORK:TRAJECTORY` | issue | at the terminal hand-off, and before parking an issue at `blocked`/`needs-human` (exit-edges rule above) | outcome or parked phase, branch/PR #, guardrail status, what a human must decide or supply, surprises worth remembering |
+| `WORK:RUN-RECORD` | issue | when a run parks, ends its turn on a question to its dispatcher or hands off, and when a campaign row ends | cumulative counts of review, operator requests, stops, parks and deferrals, one row per run ([The run record](#the-run-record)) |
 | `WORK:CLOSE-NOT-PLANNED` | issue | after the campaign plan is visible, before closing a confirmed defect as not planned | evidence, trigger, likely impact, remediation/quest cost, cost/benefit rationale, and observable reconsideration condition |
 | `WORK:RESCORE` | issue | before a campaign changes a deferred issue's priority label | prior and new priority, evidence citations, and the batch merge that changed the assessment |
 | `GROOM:STALE` | issue | when `$warding` first marks an issue `stale`, one grace period before it closes it | how long the issue has been quiet, the date the sweep will close it, and how to keep it open |
@@ -517,6 +518,82 @@ the helper discriminator. Readers use the shared `assets/review-evidence.jq` par
 `assets/review-evidence.sh` validation with complete bounded comment reads. Select the latest
 complete outer review before validation; an invalid latest record never falls back to an older
 one. Require its exact PR comment URL and PR-author or write/maintain/admin authority.
+
+### The run record
+
+`WORK:RUN-RECORD` keeps what an issue's runs cost the operator, one line per run
+([ADR 0123](../../docs/adr/0123-cumulative-run-record.md)). It is telemetry: nothing routes on it,
+and a problem with it never holds a park, a hand-off or a merge.
+
+```markdown
+<!-- WORK:RUN-RECORD -->
+## Run record — issue #412
+
+- run=q412-1a2b3c4d review-rounds=4 charters=1 reviewer-dispatches=6 ask-scope=0 ask-approval=0 ask-budget=1 ask-diagnosis=0 ask-publication=0 budget-stops=1 parks=1 deferrals=0
+<!-- RUN-RECORD:COMPLETE -->
+```
+
+A quest's key is its scope token. A campaign's is `campaign:` and its Campaign identity. Write the
+keys in this order, separated by single spaces:
+
+| Key | What this run counts |
+|---|---|
+| `review-rounds`, `charters` | the two halves of the cumulative figure in `$quest` step 6, without what an earlier token brought in |
+| `reviewer-dispatches` | fresh-context reviewers started for design review, scope audit, forge's whole-branch review, branch review and the security pass, failed and malformed ones included |
+| `ask-scope` | decisions requested that choose or change the work's scope or design, a split or forge's overrun question included |
+| `ask-approval` | approvals requested: exclusions, branch reuse, claim recovery, closure, or a held merge |
+| `ask-budget` | requests to continue past a review budget stop |
+| `ask-diagnosis` | parks at `status:needs-human` that fit no other `ask-` key |
+| `ask-publication` | requests to authorize recovery of an interrupted publication |
+| `budget-stops` | `$trial-loop` runs that ended as blocked at the iteration budget |
+| `parks` | times this run set `status:blocked` or `status:needs-human` |
+| `deferrals` | concerns this run gave a `deferred-tracked` disposition, each once |
+
+**Values.** Each value is a whole number for that run alone, or `unknown`. Write 0 only for
+something the run kept count of and that did not happen. No record on the issue, or a key a row
+lacks, means unknown. A total over rows is unknown when any part of it is.
+
+**One request, one key.** The run in which the need arises counts it, when it asks or when it
+parks for the answer. Asking again or relaying another run's question adds nothing. When a run had
+to ask before it could claim the issue, the run that starts with the answer counts it. These are
+not counted: a merge-ready hand-off, and a question that covers several issues, such as a
+campaign's plan confirmation.
+
+**Keeping count.** Add to the tally in the run's existing private notes when the event happens. A
+resumed run continues from those notes. Without them, it continues from its own row, but only when
+the issue, the pull request and the branch show nothing from this run after that row. Otherwise
+each count that may have moved is `unknown`.
+
+**Writing.** Rows hold totals, not increments, so writing twice does no harm.
+
+1. Read the latest record and the names on the issue:
+
+   ```bash
+   gh issue view "$N" --repo "$REPO" --json number,comments --jq '
+     def block($t): .body | test("(?m)^<!-- WORK:" + $t + " -->$")
+       and test("(?m)^<!-- " + $t + ":COMPLETE -->$");
+     ([.comments[] | select(block("RUN-RECORD"))
+       | select(.viewerDidAuthor or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))
+       | .body] | last // "none"),
+     "named on the issue:",
+     ("\\bq\(.number)-[0-9a-f]{8}\\b" as $run
+       | "[0-9A-Za-z-]+-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+       | [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
+           | match($run, $campaign; "g").string] | unique[])'
+   ```
+
+   Counts come only from the reading account or from an owner, member or collaborator. Names come
+   from anyone's blocks, so a run under another account, such as a CI bot, still shows. A nonzero
+   exit is a failed read, not `none`: post nothing, because a new record would drop the other rows.
+2. Copy every other row unchanged. Replace or add your own. Add a row with every value `unknown`
+   for each name that has none.
+3. If nothing differs from the latest record, stop. Otherwise post through the
+   [recipe below](#recipe-post-an-annotation) and read it back. After a failed post, read first, and
+   retry once only if the block is absent.
+
+Name a failed read or post in the run's report and go on. A run that lost its claim, or stopped
+before claiming, writes nothing. Two writers must not overlap: `$quest` writes, through
+`$return-to-town` at the hand-off, until it hands off or ends, and `$campaign` writes after that.
 
 ### Recipe: validate a divination assessment
 

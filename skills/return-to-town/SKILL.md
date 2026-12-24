@@ -124,6 +124,12 @@ this file. And a bare `/tmp` is world-writable on a shared host: the narrative i
 after two network round trips, so a file another local user can replace is a file whose
 published bytes are not the bytes that were checked. `mktemp -d` is 0700 and costs one word.
 
+**Write the run record first.** When a `$quest` run invoked this skill, write that run's row in
+quest-log's [run record](../quest-log/SKILL.md#the-run-record) before the helper runs, so that no
+write follows the handshake. If the quest's tally is lost, its values are `unknown`. If this skill
+later parks the issue in that same run, write the row again after the label. Restock's PR-only
+mode and any other caller skip this.
+
 Before either handshake publication or a verified-publication resume, require the latest
 complete helper-published WORK:REVIEW for this exact scope and authored head. The helper validates
 its summary, PR comment identity and PR-author/write authority; missing, stale, malformed,
