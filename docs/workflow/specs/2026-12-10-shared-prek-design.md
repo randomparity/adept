@@ -2,58 +2,62 @@
 
 ## Scope and success
 
-Issue #586 and ADR 0117 govern the pre-commit step of `just hooks`, which runs
-after tool discovery in `just setup`. A detached baseline must reach its guardrail
-with the same executable hooks as the owning checkout. The existing pre-push
-safeguards continue to protect the commit being pushed.
+Issue #586 and [ADR 0117](../../adr/0117-reuse-standard-prek-shims.md) govern the pre-commit
+step of `just hooks`, which `just setup` runs last. It succeeds when a detached linked
+worktree that shares a standard prek launcher finishes setup, the shared hook keeps its
+bytes and mode, and the guardrail starts.
 
-Resolve the pre-commit file with Git's hook-path rules, including configured
-relative and absolute paths. Reject an unusable directory component before
-classifying the leaf as absent. Check that a configured hooks path comes from repository or worktree scope
-before either registration or reuse can authorize a pre-push write.
-When the pre-commit file is genuinely absent, delegate installation to prek and
-propagate its status. For an existing file, check type and executable permission
-before reading bytes. Compare its full contents to the two observed default prek
-version-4 forms or the direct PATH form. Require the default's embedded launcher to
-identify the installed prek. Keep nonmatching contents intact and identify the path
-in the failure diagnostic. The compatibility check must not run the candidate.
-The setup recipe owns this decision. Attunement remains its existing caller.
+## Behavior
+
+The recipe asks Git for `hooks/pre-commit` and uses that file's directory for the pre-push
+hook too. A bare filename, which `core.hooksPath=.` produces, means the current directory.
+`scripts/setup-pre-commit.sh` then takes the first row that applies:
+
+| State | Result |
+|---|---|
+| `core.hooksPath` set in global, system or command scope | refuse |
+| hooks directory cannot be created, or its path is a file or empty | fail before prek runs |
+| no pre-commit file | `prek install`, with its exit status |
+| symlink, directory, special file or non-executable file | refuse |
+| bytes equal a launcher the installed prek generates | reuse, no write |
+| any other contents, or prek cannot generate a launcher | refuse |
+
+A refusal exits nonzero, names the hook path, and stops the recipe before the pre-push step.
+The existing hook is only read, never run. The existing pre-push checks are unchanged.
 
 ## Global constraints
 
 Bash 3.2 and BSD/GNU userland on macOS and Linux. Just 1.29 or later.
-Use installed Git and prek. Keep diagnostic and repository artifacts public-safe.
+Use the installed Git and prek. Diagnostics and repository artifacts stay public-safe.
 
 ## Failure model
 
-- Actors and deployments: local developer and concurrent linked baseline checkouts
-  in one developer-owned Git repository on macOS or Linux.
-- Invariants: an existing pre-commit file retains bytes and mode; a refused candidate
-  stops setup; an admitted hook still runs the ordinary repository commit check.
-- Accepted: an independent process with write access can change a hook after
-  inspection. Git and the filesystem remain the owners of that race.
-- Covered elsewhere: ADR 0112 distinguishes setup failure from a guardrail verdict;
-  the managed pre-push hook runs the full suite on the pushed commit.
+- **Actors and deployments:** a developer or agent running `just setup` in the owning
+  checkout or a linked worktree on macOS or Linux, and CI on a fresh clone.
+- **Invariants:** an existing pre-commit hook keeps its bytes and mode; a refusal leaves the
+  pre-push hook alone; no hook reaches a directory other repositories use through
+  machine-wide configuration.
+- **Accepted:**
+  - Another process of the same account replaces the hook after the check. That account can
+    already edit the hook at any time.
+  - A launcher from another prek path or release is refused although it might work. The
+    cost is one `prek install` in the owning checkout.
+  - A prek without `--hook-command` cannot confirm a direct launcher, so setup refuses it.
+- **Covered elsewhere:** ADR 0112 separates setup failure from a guardrail verdict. The
+  managed pre-push hook verifies the pushed commit.
 
 ## Threat model
 
-- Boundary: an existing hook executable supplies untrusted bytes to the new
-  eligibility check. Git supplies its effective hook path; the local operator
-  controls tool installation and Git configuration.
-- Control: treat bytes as data, require an executable regular non-symlink file,
-  and compare the entire launcher including stage and argument forwarding.
-  A marker or executable permission alone cannot establish compatibility.
-- Exposure: diagnostics identify the candidate path. No candidate shell code runs
-  during inspection. Setup trusts the installed Git and prek.
-- Concurrent malicious replacement by another same-account writer is outside the
-  repository's protection. Standard setup cannot revoke that writer's filesystem access.
+- **Boundary:** the existing hook file supplies bytes this repository did not write. Git
+  configuration supplies the path. The operator controls both, and the installed tools.
+- **Actor:** another local tool, or an earlier setup, that left a custom hook in place.
+- **Control:** the file type is checked first, then the full contents are compared. The
+  contents are never executed or evaluated.
+- **Out of scope:** a hostile process running as the same account.
 
 ## Validation
 
-Start with a detached linked fixture sharing a standard shim and exercise the normal
-setup path. Observe the failure, then verify setup success, hook bytes and mode, and
-a real commit-hook invocation. Independently, on the prepared macOS host, run
-the baseline observer with real setup and the repository guardrail at one commit.
-A refused hook must produce setup failure, local not-run, and an empty guardrail log. Cover absent destinations, all three launcher forms,
-modified bodies, custom wrappers, non-executable and unsafe destinations, Git's
-configured hook path, and rejection of a foreign pre-push hook.
+`scripts/setup-pre-commit-test.sh` drives the real recipe and the installed prek in a
+detached linked worktree and covers each table row. On macOS with prek 0.6.1, also run setup
+in a detached worktree of a disposable clone and start the guardrail there. With a custom
+hook in the same clone, setup must fail and the guardrail must not start.

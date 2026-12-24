@@ -1,41 +1,52 @@
-# 0117 Reuse standard prek pre-commit shims
+# 0117 Reuse standard prek pre-commit launchers
 
 ## Status
 
-Accepted (2026-12-10)
+Accepted (2026-12-24)
 
 ## Context
 
-Issue #586 reproduced a detached worktree setup failure on macOS with prek 0.6.1.
-Git already runs the pre-commit file in the shared hooks directory. Installing from
-one linked checkout can affect the other checkouts. Under ADR 0112 a failed setup
-leaves the guardrail unrun.
+Linked worktrees share one hooks directory. In issue #586, `just setup` in a detached
+baseline worktree failed because the owning checkout already had a prek pre-commit
+launcher, so the guardrail never started (ADR 0112). prek writes the launcher body and
+changes it between releases, so a copy kept in this repository goes stale.
 
 ## Decision
 
-Look up Git's effective pre-commit path. At a repository-owned destination, an absent file takes the existing
-`prek install` path, including configuration-based registration where prek selects it.
-Reuse an executable regular file whose complete contents match a standard version-4
-prek pre-commit launcher. Accept the default launcher targeting the installed prek
-with its quoted or unquoted path, and the direct `prek` launcher. Read the file as
-data. Refuse setup for a hooks-path setting from outside repository configuration,
-including when the pre-commit file is absent. The subsequent pre-push write also
-uses this directory.
-Leave its contents and mode intact. Refuse custom wrappers, unrecognized
-contents, non-executable files, symlinks and special files with a diagnostic.
+`just hooks` resolves Git's effective pre-commit file.
+
+- **Absent:** run `prek install`.
+- **Present:** have the installed prek generate its default launcher and its
+  `--hook-command prek` launcher in a private temporary directory. Reuse the existing hook
+  when it is an executable regular file, not a symlink, whose bytes equal one of them.
+  Double quotes around a plain executable path on the `PREK=` line are ignored; prek
+  releases differ on them.
+- **Anything else:** refuse, and leave the file and the pre-push hook as they are.
+
+A launcher that names another prek path is refused, even though it falls back to `PATH`.
+While that other executable exists, commits run it instead of the one setup installed.
+
+Setup also refuses a `core.hooksPath` set outside the repository's own configuration,
+whether or not a hook is present. The next step writes this repository's pre-push hook to
+that directory, which other repositories would then run.
 
 ## Consequences
 
-The repository can prepare a linked baseline without replacing another checkout's
-pre-commit executable. A new upstream shim format requires inspection before reuse.
-The existing pre-push installer and its foreign-hook checks still run after success.
+- Setup never rewrites an existing pre-commit hook. After prek moves or changes its
+  launcher, setup refuses until someone runs `prek install` in the owning checkout. The
+  diagnostic says so.
+- The operator must move or unset a machine-wide `core.hooksPath` before setup.
 
 ## Considered & rejected
 
-- Retain unconditional installation. verified: on macOS, prek 0.6.1 and Git 2.54.0,
-  `prek install` in a detached worktree with a shared shim returned 2.
-- Trust the generated ID. verified: `prek install --git-dir <temporary-dir>` and
-  the same command with `--hook-command prek` generated different launcher bodies
-  carrying the same ID on prek 0.6.1.
-- Replace the hook with a repo-scoped installation. verified: issue #586 reports a
-  successful installation that changed the shared hook bytes.
+- **Always run `prek install`.** verified: prek 0.6.1 on macOS exits 2 in a linked worktree
+  when the shared hook is a prek launcher.
+- **Run `prek install --scope repo`.** verified: issue #586 records that it exits 0 and
+  rewrites the shared hook.
+- **Match prek's launcher ID line.** verified: prek 0.6.1 writes the same ID for
+  `--hook-command false`, a custom command.
+- **Keep the expected launcher text in this repository.** judgment: it copies prek's format
+  and needs its own parser; three reviews of that version each found a new defect.
+- **Leave shared hook directories to prek.** verified: with a global `core.hooksPath` and no
+  hook present, prek 0.6.1 registers through repository configuration and exits 0, so the
+  pre-push write would still reach the shared directory.
