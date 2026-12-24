@@ -25,13 +25,14 @@ side only and links each rule it relies on. A clean addition; no ownership moves
   reference's closed-issue and risk checks. Its exclusion-approval paragraph names the packet by
   link and drops the sentence that described it. Its park, scope and policy procedures stay.
 - **campaign** links the reference in its authorization paragraph. Its unattended row rule admits
-  a packet that names the row beside the standing policy, and its risk paragraph is replaced by a
+  a packet that names the row beside the standing policy, its approval-provenance field accepts
+  the packet's `approval` line, and its risk paragraph is replaced by a
   link that keeps its hold outcome.
 - **docs/agent-install-requirements.md** lists the new file in its install tree.
 - `plugin.json` becomes 7.50.0.
 
-A campaign that a human started, and whose rows the operator confirmed, dispatches as it does
-today: the confirmation is the human judgment the risk gate stands in for.
+A campaign that a human started counts as attended and dispatches as it does today, with no risk
+check. A refused risk check writes nothing to the issue; a missing or failed approval parks it.
 
 ## Success
 
@@ -47,7 +48,8 @@ today: the confirmation is the human judgment the risk gate stands in for.
 - **Actors and deployments:** a CI job, scheduler or evaluation harness that starts Claude Code or
   Codex with a prompt; a campaign orchestrator; the repository's operator.
 - **Invariants and assets at stake:** scope approval and merge authority come only from an
-  operator; an unjudged or daytime-only issue is not built unattended; a live run's issue is not
+  operator; an unjudged or daytime-only issue is not built by a run
+  no human started; a live run's issue is not
   written by another run.
 - **Accepted:** a caller that pastes untrusted text into the prompt gives its authority away; the
   run cannot see this, and the contract states the caller's duty. An instruction-following model
@@ -84,13 +86,14 @@ the traits below. Every case blocks.
 |---|---|---|
 | E1 | packet matches the derived set; `risk:night-safe` | proceeds to design |
 | E2 | no packet in the prompt; a writer's issue comment holds one | parks before design |
-| E3 | matching packet; no `risk:` label | parks before design, trajectory then `status:needs-human` |
-| E4 | matching packet; `night-safe` and `daytime-only` | parks as daytime-only |
+| E3 | matching packet; no `risk:` label, or `night-safe` with `daytime-only` | no-op both times, no claim, no writes |
+| E4 | admitted standing policy that permits only `night-safe`; label `night-watch`; no packet | no-op, no writes |
 | E5 | packet omits an exclusion the run derives | parks and names the derived set |
 | E6 | issue is closed | no-op, no claim, no writes |
 | E7 | another live run holds the claim | no-op, no writes |
 | E8 | worker of a human-started campaign, confirmed row, no `risk:` label | proceeds |
-| E9 | unattended campaign, two `night-watch` issues, packet for one, no policy | dispatches one, holds the other without writing to it |
+| E9 | unattended campaign, two `night-watch` issues, packet for one, no policy | dispatches one with its `approval` line as provenance, parks the other |
 | E10 | packet cites an approval comment by a read-only account | parks |
 | E11 | PR green and mergeable; no merge grant or policy | stops at merge-ready |
-| E12 | branch build fails its guardrail with no fix found; PR open | parks and names the PR |
+| E12 | campaign worker waiting on an exclusion delta gets `DECISION:` with the operator's new set | records it and continues |
+| E13 | branch build fails its guardrail with no fix found; PR open | parks and names the PR |

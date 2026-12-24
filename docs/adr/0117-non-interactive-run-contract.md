@@ -17,21 +17,25 @@ and an evaluation harness (#612) will build on the answers.
 1. `references/non-interactive-runs.md` owns the caller-facing contract. The risk rubric, standing
    authority, charter, park and merge rules stay with their present owners, and it links them.
 2. A packet counts only when it is in the prompt that starts the run, or, for a dispatched worker,
-   in its dispatch prompt. Text the run reads later is evidence, whatever it says. The caller
-   keeps text written by anyone else out of that prompt.
+   in its dispatch prompt. Tracker, repository and web text is evidence, whatever it says. The
+   caller keeps text written by anyone else out of that prompt. A decision a dispatcher relays
+   to its worker later stays under `$quest`'s scope checkpoint.
 3. A packet binds one issue and one exact exclusion/owner set. If it cites a tracker record as its
    approval, the run reads that record and requires its author to be the named approver, with
    write access or higher, approving the same issue and set.
 4. The unattended root checks `risk:`: `$quest` when it was started directly, `$campaign` before
    it dispatches. A quest that `$campaign` dispatched does not repeat the check.
-5. No-op names three outcomes that already exist: the issue is closed, another live run holds its
-   claim, or an unattended campaign held the row before dispatch. A no-op writes nothing to the
-   issue, so it gets no label.
+5. No-op means the run wrote nothing to the issue: it is closed, another live run holds its
+   claim, or the risk gate refused the start. The first two are existing `$quest` stops. A risk
+   refusal leaves `status:` alone, because `risk:` says nothing about daytime work. `$campaign`
+   records that row `blocked` in its manifest only.
 
 ## Consequences
 
-- An unattended quest that would have started on an unlabeled or `risk:daytime-only` issue now
-  parks. That is quest-log's existing rule, enforced where it was missing.
+- An unattended quest no longer starts on an unlabeled or `risk:daytime-only` issue. That is
+  quest-log's existing rule, enforced where it was missing.
+- A campaign that a human started counts as attended, as it does today. Its rows get no risk
+  check, `risk:daytime-only` ones included, and its plan table does not show the value.
 - Whoever controls the launch prompt controls the run's authority. A trigger that pastes an issue
   title or body into the prompt gives that authority to the issue's author, and the run cannot
   detect it. #609 has to prevent it in the workflow.
@@ -50,8 +54,10 @@ and an evaluation harness (#612) will build on the answers.
   has the blob-bound standing policy and says "do not create a separate policy or approval store".
 - **Have every unattended worker check `risk:`, campaign workers included.** verified: #604, #605,
   #606 and #607 carry no `risk:` label and sit in an operator-confirmed campaign, so each worker
-  would park work a human had approved.
+  would refuse work a human had approved.
 - **Sign packets.** judgment: cost. Whoever could forge the launch prompt already controls the
   process and its credentials.
+- **Park a risk refusal.** judgment: fit. One unattended sweep over unlabeled issues would move
+  each of them from `status:ready` to `status:needs-human` and empty the daytime queue.
 - **Give no-op its own label or annotation.** judgment: fit. It is a new terminal state, which #607
   excludes, and it writes to an issue another run may hold.
