@@ -1,0 +1,106 @@
+# 0128 The evaluation harness lives in a separate private repository
+
+## Status
+
+Accepted (2026-12-24)
+
+## Context
+
+Issue #612 needs a harness that runs adept, and other arms such as a plain agent, on benchmark tasks and
+exports a patch to grade. #603 (R6) requires that no arm can reach task definitions, fixed replies or
+scoring. An arm runs model-chosen commands and needs a model key. Its location was left open.
+
+Nothing below is built yet. The work has four pieces: (1) this record; (2) a stand-in `gh` with a local
+remote; (3) pinned container images; (4) a runner, proven on a dummy task. Pieces 2 to 4 become issues in
+the evaluation repository.
+
+## Decision
+
+1. **Location.** The harness, its task definitions, fixed replies and scoring live in a separate private
+   repository, "the evaluation repository". Harness code may be published once isolation is proven
+   (point 4). Task definitions, replies and scoring stay private. Its checks run locally; hosted CI
+   stays off until the operator approves a budget. It runs Claude only for now.
+2. **What an arm gets.** Each trial runs in a new container from an image pinned by digest, which fixes the
+   agent CLI, model, effort and, for adept, the plugin commit. It holds the task repository at its base
+   commit without later history, a local Git remote, the stand-in `gh` with the task's issue, and the arm's
+   own skill pack. adept is installed from an export of the pinned commit without its evaluation reports.
+   The evaluation repository, the host's home directory, the container engine's socket, other trials and
+   results are never mounted. The only credential is a model key made for evaluations, with a spending limit
+   at the provider.
+3. **Scoring** starts after the arm's container has stopped. The patch, from the base commit to the run's
+   branch, is exported and then graded in two further containers that hold no credential. Only the grading
+   one gets the scoring material. The host never runs Git or anything else on files an arm wrote.
+4. **Network.** An arm can reach the model API and nothing else. The runner creates the control with the
+   trial and removes it when the trial ends, failed or not. A host allowlist is not enough: the API itself
+   offers web search and fetch, so both are also off at the provider for the key's organization. Isolation
+   counts as proven for an image when, from inside it, attempts to reach a public host by name and by
+   address, the host machine, the evaluation repository, and the API's search and fetch all fail; a marker
+   planted in the scoring material is not found; a model request succeeds; and the same probes do succeed
+   with the control removed. A change to the image, mounts or network needs a new proof. The operator reads
+   the result before any harness code is published.
+5. **Packages** go into the image when it is built, where no key and no scoring material is present. A task
+   that still needs a download gets a read-only copy of the named packages, the same for every arm.
+   Otherwise the task is left out. No trial gets a public registry.
+6. **Fixed reply.** Trials run in interactive mode with scripted replies: the runner does not send
+   `interaction: unattended`. Every arm gets the same launch prompt, apart from the instruction that
+   invokes its skill pack. It asks for a stated closing line when the work is finished or given up. When
+   the agent process ends without that line, the runner resumes the session with the one fixed reply. The
+   reply names no task, arm or skill. It approves what the run proposed, tells it to follow its own
+   recommendation on open choices, and repeats the closing-line rule. The operator approves its text before
+   the first paid run. Each reply sent is counted, for every arm. All arms have the same limits on replies,
+   time and spending; a trial that reaches one stops, is graded as it stands, and records which limit.
+7. **What comes back into adept** is this record and the evaluation reports under `docs/benchmarks/`. A
+   report may name tasks, but carries no task text, reply text, transcript or scoring material.
+8. **Drift.** The stand-in fails on any call it does not implement and logs it. A trial with such a call is
+   a harness failure, not a result for the arm. Moving the adept pin requires reading how its `gh` and Git
+   remote use changed since the old pin, then rerunning the stand-in's tests and the dummy task.
+9. **What #613 needs.** Arms and the number of trials are inputs to the runner, so its four arms and at
+   least three trials need no new code. Each trial records task, arm, trial number, pins, cost, wall time,
+   replies, how it ended, unimplemented calls, and whether the arm's skills ran. That last fact comes from
+   the session output, captured outside the container, and not from what the agent says. Failed trials are
+   kept. The runner refuses to start a paid run without an approved cap, and starts no trial whose spending
+   limit, added to what is spent and running, would exceed it.
+
+Open, with the piece that settles each:
+
+- What the stand-in reports for CI checks, and the `gh` version it copies (2).
+- The mechanism of the network control, and whether it can hold the model key so that the arm does not (3).
+- How the run's branch is identified by one rule for every arm, the wording of the closing line, and how
+  long an agent's background work may run before its process counts as ended (4).
+- The values of the limits, the other skill pack and the placebo (#613, with the operator).
+
+## Consequences
+
+- Results describe adept with an operator who agrees to everything. They say nothing about unattended runs,
+  the risk gate or parks, and a report must say so.
+- An agent that forgets the closing line gets a reply it did not ask for. The count is an upper bound on
+  questions, in every arm.
+- The key is exposed to the arm unless piece 3 takes it out. The provider's limit bounds the loss.
+- Turning off search and fetch affects everything else in that provider organization, so evaluations may
+  need an organization of their own.
+- adept's gates do not notice that a change broke the harness. It shows when the pin moves.
+- A stand-in can answer wrongly where the real `gh` would not. The dummy task covers only the calls it makes.
+- Cost is the agent CLI's own estimate, so a report compares its total with the provider's usage for the key.
+- Readers of adept cannot rerun a published evaluation from public material alone.
+
+## Considered & rejected
+
+- **Do nothing.** judgment: fit. #613 and #614 would have no way to run adept beside other arms.
+- **Keep it in adept, with an export that omits it.** verified: the installed 7.48.0 plugin cache holds
+  `docs/`, `scripts/` and `tests/`, and `gh repo view` reports adept as `PUBLIC`. The export would hide the
+  files from the install, but they would stay public, one fault in the network control away from an arm.
+  Every harness edit would also need a plugin version bump under
+  [0022](0022-versioned-manifest-and-bump-gate.md), and a runner is a program that the anatomy rules keep out.
+- **A public repository from the start.** judgment: security. It would expose the harness before its
+  isolation is proven, and task definitions could never be put in it.
+- **Unattended trials that park and restart.** verified: [0117](0117-non-interactive-run-contract.md) says a
+  caller "can rarely predict the exact exclusion set", so the first run parks and a second carries the
+  approval. That approval differs per task, so it is not one fixed reply. The restart is a cost and a second
+  attempt that no other arm has.
+- **Let a model decide whether a turn ended in a question.** judgment: complexity. It adds cost and an error
+  rate that could differ between arms.
+- **Allow package registries.** judgment: security. A registry serves whatever anyone uploads, adept and task
+  solutions included.
+- **Block the network by CLI settings only.** verified: the provider's
+  [web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) documentation
+  shows it as a request field, open to anyone holding the key, and on unless an administrator disables it.
