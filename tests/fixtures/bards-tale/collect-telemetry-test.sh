@@ -330,7 +330,7 @@ if ! run_collector 'status:ready'; then
 fi
 
 assert_doc 'top-level envelope.' \
-	'.schema_version == "1.6"
+	'.schema_version == "1.7"
 	and .selector == "status:ready"
 	and .mode == "label-set"
 	and (.generated_at | type == "string")
@@ -457,7 +457,18 @@ assert_doc 'coverage counts value-state entries' \
 		reopen_count: 2,
 		triage_latency_hours: 1, queue_wait_hours: 1, blocked_dwell_hours: 2,
 		human_response_hours: 1, rework_bounces: 2, review_drift_hours: 1,
-		trajectory_phase: 1, divination_complexity: 1, scope_miss_location: 1}'
+		trajectory_phase: 1, divination_complexity: 1, scope_miss_location: 1,
+		operator_assistance: 0, budget_stops: 0, parks: 0}'
+assert_doc 'an issue without a run record is a data gap at every count' \
+	'[.metrics.issues[] | .operator_assistance, .budget_stops, .parks]
+	| length == 6 and all(. == "unknown(no-run-record)")'
+assert_doc 'a bound PR without a record leaves nothing covered, never a zero rate' \
+	'.metrics.per_merged_pr
+	| .bound_prs == 1 and .excluded_issues == {"unknown(no-closer)": 1}
+	and ([.operator_assistance, .budget_stops, .parks]
+		| all(. == {covered: 0, unknown: 1, error: 0,
+			covered_sum: "unknown(no-complete-counts)",
+			rate: "unknown(no-complete-counts)"}))'
 assert_doc 'risk-band segmentation gated behind the instability rule' \
 	'.metrics.risk_band_cycle_hours["night-safe"].count == 1
 	and .metrics.risk_band_cycle_hours["night-safe"].median == "unknown(instability-rule)"
@@ -486,6 +497,12 @@ assert_doc 'date-range mode and empty population' \
 	and .population.count == 0
 	and .truncated == false
 	and .metrics.issues == []'
+assert_doc 'an empty population has no bound PR and no rate' \
+	'.metrics.per_merged_pr
+	| .bound_prs == 0 and .excluded_issues == {}
+	and ([.operator_assistance, .budget_stops, .parks]
+		| all(.covered == 0 and .covered_sum == "unknown(no-bound-pr)"
+			and .rate == "unknown(no-bound-pr)"))'
 assert_contains 'closed:2026-07-01..2026-07-20' "$SCRATCH/calls"
 
 # --- scenario: truncation ------------------------------------------------------
@@ -568,6 +585,11 @@ assert_doc 'processing stopped after the fifth consecutive error' \
 	'([.metrics.issues[] | select(.number == 205)] | length) == 1
 	and ([.metrics.issues[] | select(.number == 206)] | length) == 0
 	and ([.metrics.issues[] | select(.number == 207)] | length) == 0'
+assert_doc 'failed PR searches are errors, never the absence of a merged PR' \
+	'.metrics.per_merged_pr
+	| .bound_prs == "error" and .excluded_issues == {"error": 5}
+	and ([.operator_assistance, .budget_stops, .parks]
+		| all(.covered == 0 and .covered_sum == "error" and .rate == "error"))'
 
 # --- scenario: ambiguity and a failed PR-side read -----------------------------
 cat >"$SCRATCH/fake/search.json" <<'JSON'
@@ -1000,6 +1022,115 @@ assert_doc 'nearest-rank quartiles discriminate at the N = 20 edge' \
 	and .metrics.quartiles.cycle_hours.p25 == 5
 	and .metrics.quartiles.cycle_hours.p75 == 15'
 
+# --- scenario: run records ------------------------------------------------------
+# Eleven closed issues over nine bound PRs; 1101 and 1102 share PR 1 and 1108 has
+# none. The missing issue-1107.json is the failed comment read.
+rm -f "$SCRATCH"/fake/tl-*.json "$SCRATCH"/fake/issue-*.json \
+	"$SCRATCH"/fake/prlist-*.json "$SCRATCH"/fake/pr-*.json
+run_row() { # run-key scope approval budget diagnosis publication stops parks
+	printf -- '- run=%s review-rounds=2 charters=1 reviewer-dispatches=3' "$1"
+	printf ' ask-scope=%s ask-approval=%s ask-budget=%s' "$2" "$3" "$4"
+	printf ' ask-diagnosis=%s ask-publication=%s' "$5" "$6"
+	printf ' budget-stops=%s parks=%s deferrals=0\n' "$7" "$8"
+}
+# Appends one complete block to an issue's comments, creating the file.
+add_block() { # issue type association viewer-did-author text
+	local file="$SCRATCH/fake/issue-$1.json"
+	[[ -e $file ]] || printf '%s\n' '{"comments":[]}' >"$file"
+	jq --arg t "$2" --arg a "$3" --argjson v "$4" --arg text "$5" \
+		'.comments += [{authorAssociation: $a, viewerDidAuthor: $v,
+			body: "<!-- WORK:\($t) -->\n## Block\n\n\($text)\n<!-- \($t):COMPLETE -->"}]' \
+		"$file" >"$file.new"
+	mv -- "$file.new" "$file"
+}
+python3 - "$SCRATCH/fake" <<'PY'
+import json, sys
+bound = {1101: 1, 1102: 1, 1103: 2, 1104: 3, 1105: 4, 1106: 5,
+         1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9}
+def write(name, value):
+    with open(f"{sys.argv[1]}/{name}.json", "w") as fh:
+        json.dump(value, fh)
+write("search", [{"number": n, "state": "closed", "createdAt": "2026-07-01T08:00:00Z",
+                  "closedAt": "2026-07-01T14:00:00Z", "labels": []} for n in bound])
+for n, pr in bound.items():
+    write(f"tl-{n}", [])
+    write(f"prlist-{n}", [{"number": pr, "body": f"Closes #{n}"}] if pr else [])
+    if pr:
+        write(f"pr-{pr}", {"comments": [], "additions": 1, "deletions": 1})
+PY
+campaign_id=camp-0a1b2c3d-1111-2222-3333-444455556666
+add_block 1101 RUN-RECORD OWNER false "$(
+	run_row q1101-aaaaaaaa 1 0 1 0 0 1 1
+	run_row q1101-bbbbbbbb 0 1 0 0 0 0 2
+)"
+add_block 1101 RUN-RECORD NONE false "$(
+	run_row q1101-aaaaaaaa 9 9 9 9 9 9 9
+	run_row q1101-bbbbbbbb 9 9 9 9 9 9 9
+)"
+add_block 1102 RUN-RECORD NONE true "$(run_row q1102-aaaaaaaa 0 0 0 1 0 0 1)"
+short_row=$(run_row q1103-aaaaaaaa 1 0 0 0 0 1 unknown)
+add_block 1103 RUN-RECORD MEMBER false "${short_row/ ask-scope=1/}"
+add_block 1104 RUN-RECORD OWNER false "$(
+	run_row q1104-aaaaaaaa 1 0 0 0 0 1 1
+	run_row others 0 0 0 0 0 0 0
+)"
+add_block 1105 RUN-RECORD OWNER false "$(run_row q1105-aaaaaaaa 1 0 0 0 0 1 1)"
+add_block 1105 SCOPE NONE false 'token q1105-bbbbbbbb'
+add_block 1106 RUN-RECORD NONE false "$(run_row q1106-aaaaaaaa 1 0 0 0 0 1 1)"
+add_block 1108 RUN-RECORD OWNER false "$(run_row q1108-aaaaaaaa 5 0 0 0 0 5 5)"
+add_block 1109 SCOPE OWNER false "token q1109-aaaaaaaa, campaign $campaign_id"
+add_block 1109 RUN-RECORD OWNER false "$(
+	run_row q1109-aaaaaaaa 7 0 0 0 0 7 7
+	run_row "campaign:$campaign_id" unknown 0 0 0 0 0 0
+)"
+add_block 1109 RUN-RECORD COLLABORATOR false "$(
+	run_row q1109-aaaaaaaa 0 0 0 0 1 0 0
+	run_row "campaign:$campaign_id" 0 1 0 0 0 0 0
+)"
+add_block 1110 RUN-RECORD OWNER false "$(
+	run_row q1110-aaaaaaaa 1 0 0 0 0 1 1
+	run_row q1110-aaaaaaaa 1 0 0 0 0 1 1
+)"
+add_block 1111 RUN-RECORD OWNER false \
+	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01)"
+if ! run_collector '2026-07-01..2026-07-02'; then
+	cat "$SCRATCH/stderr" >&2
+	fail 'run record scenario unexpectedly failed'
+fi
+assert_run_counts() { # description issue expected-json-array
+	assert_doc "$1" "[.metrics.issues[] | select(.number == $2)
+		| .operator_assistance, .budget_stops, .parks] == $3"
+}
+no_record='"unknown(no-run-record)"'
+incomplete='"unknown(incomplete-run-record)"'
+assert_run_counts 'rows add up and a later record by a stranger is ignored' 1101 '[3, 1, 3]'
+assert_run_counts 'the reading account is trusted without an association' 1102 '[1, 0, 1]'
+assert_run_counts 'a missing key and an unknown value stay with their own count' \
+	1103 "[$incomplete, 1, $incomplete]"
+assert_run_counts 'run=others makes every count unknown' \
+	1104 "[$incomplete, $incomplete, $incomplete]"
+assert_run_counts 'a named run without a row makes every count unknown' \
+	1105 "[$incomplete, $incomplete, $incomplete]"
+assert_run_counts 'a record by a stranger alone is no record' \
+	1106 "[$no_record, $no_record, $no_record]"
+assert_run_counts 'a failed comment read is error' 1107 '["error", "error", "error"]'
+assert_run_counts 'an issue without a PR keeps its own counts' 1108 '[5, 5, 5]'
+assert_run_counts 'the newest trusted record wins and covers its campaign' 1109 '[2, 0, 0]'
+assert_run_counts 'two rows for one run are not added up' \
+	1110 "[$incomplete, $incomplete, $incomplete]"
+assert_run_counts 'a repeated key and a malformed value are unknown' \
+	1111 "[$incomplete, $incomplete, 1]"
+assert_doc 'rates cover only PRs with complete counts and say how many' \
+	'.metrics.per_merged_pr == {
+		bound_prs: 9,
+		operator_assistance: {covered: 2, unknown: 6, error: 1, covered_sum: 6, rate: 3},
+		budget_stops: {covered: 3, unknown: 5, error: 1, covered_sum: 2, rate: 0.67},
+		parks: {covered: 3, unknown: 5, error: 1, covered_sum: 5, rate: 1.67},
+		excluded_issues: {"unknown(no-closer)": 1}}'
+assert_doc 'run record coverage counts issues' \
+	'.metrics.coverage
+	| .operator_assistance == 4 and .budget_stops == 5 and .parks == 5'
+
 # --- scenario: movement against a prior sidecar --------------------------------
 # One closed issue (cycle 4h, lead 8h) compared against handcrafted prior
 # sidecars. The prior sidecar is a local file input: no additional gh read of
@@ -1028,7 +1159,7 @@ if ! run_collector 'status:movement'; then
 	fail 'movement baseline scenario unexpectedly failed'
 fi
 assert_doc 'no prior argument omits the movement section' \
-	'.schema_version == "1.6"
+	'.schema_version == "1.7"
 	and .metrics.movement == {status:"omitted", reason:"no-prior"}'
 
 # A comparable prior: cycle median 10 over 3 issues, lead median 20, and one
