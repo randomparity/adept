@@ -159,7 +159,7 @@ assert_contains 'apt plan' ' shellcheck'
 assert_lacks 'apt plan' 'ShellCheck'
 # The four tools apt carries no package for, each on its documented channel.
 assert_contains 'apt plan' 'https://astral.sh/uv/install.sh'
-assert_contains 'apt plan' 'would run: uv tool install prek'
+assert_contains 'apt plan' 'would run: uv tool install prek@latest'
 assert_contains 'apt plan' 'would run: uv tool install --force zizmor==1.29.0'
 assert_contains 'apt plan' 'would run: uv tool install --force shfmt-py==4.2.0'
 assert_contains 'apt plan' 'download-actionlint.bash'
@@ -338,5 +338,86 @@ gate_pin=$(constant_of "$script_dir/run-zizmor.sh" EXPECTED_ZIZMOR_VERSION) ||
 	fail 'pin agreement: run-zizmor.sh declares no EXPECTED_ZIZMOR_VERSION'
 [[ $setup_pin == "$gate_pin" ]] ||
 	fail "pin agreement: setup.sh installs zizmor $setup_pin, run-zizmor.sh requires $gate_pin"
+
+# --- the oldest prek the suites accept ---------------------------------------
+
+minimum=$(constant_of "$setup" PREK_MINIMUM_VERSION) ||
+	fail 'setup.sh declares no PREK_MINIMUM_VERSION'
+prek_stubs=$(new_stubs prek Darwin)
+stub_tool "$prek_stubs" brew
+stub_all_required "$prek_stubs"
+rm "$prek_stubs/prek"
+uv_bin=$SCRATCH/uv-bin
+foreign_bin=$SCRATCH/foreign-bin
+mkdir -p "$uv_bin" "$foreign_bin"
+cat >"$prek_stubs/uv" <<STUB
+#!/usr/bin/env bash
+case \$* in
+'tool dir --bin') printf '%s\n' '$uv_bin' ;;
+'tool install prek@latest')
+	[[ \${SETUP_UV_MODE:-} != fail ]] || exit 41
+	printf '#!/usr/bin/env bash\necho "prek %s"\n' "\${SETUP_UV_PREK:-$minimum}" >'$uv_bin/prek'
+	;;
+*) exit 92 ;;
+esac
+STUB
+chmod +x "$prek_stubs/uv"
+
+assert_prek_refused() { # name
+	assert_status "$1" 1
+	assert_contains "$1" "prek $minimum or later is required"
+	assert_contains "$1" 'or remove it, then re-run'
+}
+
+# Components compare as numbers: 0.10.0 sorts below 0.6.1 as text.
+for version in "$minimum" "$minimum (8b60ba11d 2026-12-21)" 0.10.0 1.0.0; do
+	stub_tool "$foreign_bin" prek "prek $version"
+	run_setup "$prek_stubs:$foreign_bin"
+	assert_status "prek $version" 0
+	assert_lacks "prek $version" 'running:'
+done
+
+# uv does not own this copy, so nothing at all is installed, jq included.
+mv "$prek_stubs/jq" "$prek_stubs/disabled-jq"
+for version in 0.4.3 0.6.0 unknown; do
+	stub_tool "$foreign_bin" prek "prek $version"
+	run_setup "$prek_stubs:$foreign_bin"
+	assert_prek_refused "foreign prek $version"
+	assert_contains "foreign prek $version" "$foreign_bin/prek"
+	assert_lacks "foreign prek $version" 'running:'
+	run_setup "$prek_stubs:$foreign_bin" --dry-run
+	assert_prek_refused "foreign prek $version dry run"
+	assert_lacks "foreign prek $version dry run" 'would run:'
+done
+mv "$prek_stubs/disabled-jq" "$prek_stubs/jq"
+mv "$prek_stubs/uv" "$prek_stubs/disabled-uv"
+run_setup "$prek_stubs:$foreign_bin"
+assert_prek_refused 'old prek without uv'
+mv "$prek_stubs/disabled-uv" "$prek_stubs/uv"
+
+# setup puts ~/.local/bin on its own PATH; the operator's shell still runs the old copy.
+setup_home=$SCRATCH/prek-home
+mkdir -p "$setup_home/.local/bin"
+stub_tool "$setup_home/.local/bin" prek "prek $minimum"
+run_setup "$prek_stubs:$foreign_bin"
+assert_prek_refused 'old prek ahead of the setup PATH'
+run_setup "$prek_stubs"
+assert_status 'prek only on the setup PATH' 0
+
+stub_tool "$uv_bin" prek 'prek 0.4.3'
+run_setup "$prek_stubs:$uv_bin" --dry-run
+assert_status 'old uv prek dry run' 0
+assert_contains 'old uv prek dry run' 'would run: uv tool install prek@latest'
+assert_lacks 'old uv prek dry run' 'brew install'
+SETUP_UV_MODE=fail run_setup "$prek_stubs:$uv_bin"
+assert_prek_refused 'failed prek reinstall'
+SETUP_UV_PREK=0.6.0 run_setup "$prek_stubs:$uv_bin"
+assert_prek_refused 'reinstall below the minimum'
+run_setup "$prek_stubs:$uv_bin"
+assert_status 'old uv prek reinstalled' 0
+assert_contains 'old uv prek reinstalled' 'running: uv tool install prek@latest'
+run_setup "$prek_stubs:$uv_bin"
+assert_status 'reinstalled prek is left alone' 0
+assert_lacks 'reinstalled prek is left alone' 'running:'
 
 printf 'setup-test: all cases passed\n'
