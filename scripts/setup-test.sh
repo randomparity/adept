@@ -400,7 +400,9 @@ setup_home=$SCRATCH/prek-home
 mkdir -p "$setup_home/.local/bin"
 stub_tool "$setup_home/.local/bin" prek "prek $minimum"
 run_setup "$prek_stubs:$foreign_bin"
-assert_prek_refused 'current prek only on the setup PATH'
+assert_prek_refused 'old prek ahead of the setup PATH'
+run_setup "$prek_stubs"
+assert_status 'prek only on the setup PATH' 0
 
 stub_tool "$uv_bin" prek 'prek 0.4.3'
 run_setup "$prek_stubs:$uv_bin" --dry-run
