@@ -837,7 +837,7 @@ leave a class out. A command that fails makes its class `not computed`. Here
 | confirmed tests | each path that forge recorded and a later commit on this branch touched, with the confirming commit, its evidence word, and the later commits |
 | gate configuration | each changed path in the set below, with its status and group |
 | skip markers | `<path>:<line>` and the marker, for each added line that keeps a test from running |
-| reviewer briefs | each path from `git diff --no-renames --name-status "$base" HEAD -- ':(top).adept/reviewers/'`, with its status and the words `not in effect for this review` |
+| reviewer briefs | each path from `git diff --no-renames --name-status "$base" HEAD -- ':(top).adept/reviewers'`, with its status and the words `not in effect for this review` |
 
 **Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
 from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:

@@ -102,13 +102,14 @@ verdict, or ask for a command. The source outranks the brief's wording. Every fi
 
 ### Threat model
 
-- **Added boundaries:** brief text from the repository reaches a reviewing agent; patterns and file names
-  from it reach a shell command.
+- **Added boundaries:** brief text from the repository reaches a reviewing agent; patterns, file names and
+  source paths from it reach a shell command; brief states can come from an issue comment on resume.
 - **Actors:** the branch's author, untrusted for briefs; anyone who once merged a brief, trusted to
-  choose checks but not to give a reviewer orders.
+  choose checks but not to give a reviewer orders; anyone who can comment on the issue.
 - **Controls:** the pinned base commit against the first; the separate ordinary review and
-  `$gauntlet`'s reading rule against the second; restricted names and patterns, single quotes, regular
-  files only, and the size and count limits for the shell and the cost.
+  `$gauntlet`'s reading rule against the second; restricted names, patterns and source paths, single quotes, regular
+  files only, and the size and count limits for the shell and the cost; the author check of the run record
+  for the comment.
 - **Out of scope:** a compromised base branch, which could as well change the project instructions.
 
 ## Validation

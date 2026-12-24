@@ -25,8 +25,7 @@ One task: a format nobody dispatches, or a dispatch without a format, is not acc
 **Interfaces.** Consumes quest's forge workspace, check-edit list and outstanding notes; trial-loop's
 steps 1 to 6a; review-depth's single pass and escalation. Produces the brief format, the loop input
 `repo_briefs` (briefs to dispatch, or finished findings paths after an escalation), the focus token
-`repo-brief=<path>`, and `reviewer-briefs:` ledger lines, which no script
-parses.
+`repo-brief=<path>`, and `reviewer-brief:` ledger lines, which no script parses.
 
 **Verification**
 

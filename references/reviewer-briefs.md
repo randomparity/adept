@@ -28,8 +28,9 @@ A brief is usable when all of this holds:
   usable patterns. Other keys are ignored.
 - The body has at least one top-level list item. Each item is one invariant that a diff can break.
 
-Each invariant ends in `Source:` and the repository path of the spec or decision record it comes from. A
-brief with a missing source is still used; the reviewer reports the gap.
+Each invariant ends in `Source:` and the path of the spec or decision record it comes from. The path is
+relative to the repository root and names a tracked file, without `..`, a single quote or a control
+character. A brief whose source is missing or breaks this is still used; the reviewer reports it.
 
 A pattern is a Git glob pathspec from the repository root, used as `:(top,glob)<pattern>`. `*` stays
 inside one directory, `**` crosses directories, and a directory covers everything below it. Braces do
@@ -48,7 +49,9 @@ git show "${brief_base}:.adept/reviewers/<name>.md"
 git diff --no-renames --name-only "$(git merge-base HEAD "$brief_base")" HEAD -- ':(top,glob)<pattern>' …
 ```
 
-1. List the directory. No output means `no briefs`. Check mode (`100644` or `100755`), size and name from
+1. List the directory. On no output, run `git ls-tree --full-tree "$brief_base" .adept .adept/reviewers`: an
+   entry for either path itself means it is no directory, which is `not computed (not a directory)`.
+   Otherwise the state is `no briefs`. In a listing, check mode (`100644` or `100755`), size and name from
    the listing before a name goes into another command.
 2. Read each remaining file and check the rest of the format.
 3. Run the diff with all of one brief's patterns, each in single quotes. The brief matches when the diff
@@ -83,9 +86,10 @@ name is not usable. Never give a private path or the text a reviewer returned.
 reviewer-brief: at <full reviewed sha> from <full base sha | unresolved>: <name | set> <state> [<findings path>]
 ```
 
-Write the lines of the whole selection in one append before the first dispatch, with `dispatched` and a
-findings path for each selected brief. Write `reviewed` or `failed` after the
-review's findings have their dispositions and the accepted fixes are committed. A brief's latest line counts.
+Write the lines of the whole selection in one append before the first dispatch, with `dispatched` and the
+findings path for each selected brief. A loop derives that path from its run token, so mint the token
+first. Write `reviewed` or `failed` after the review's findings have their dispositions and the accepted
+fixes are committed. A brief's latest line counts.
 
 A branch had its selection when the ledger has such a line whose reviewed commit is on the branch and not
 on the base branch. The state is then `already run`, which needs no line, and nothing is selected again. A
@@ -94,4 +98,5 @@ on the base branch. The state is then `already run`, which needs no line, and no
 A brief still at `dispatched` when a new session resumes is settled in the next pass. If its artifact
 passes `$trial-loop` step 2's checks, apart from the `run_id` that ended with the old session, hand it over.
 If not, dispatch it again with a new findings path. A session without the ledger takes the states from the
-latest complete `WORK:TRAJECTORY`; without either it selects again.
+latest complete `WORK:TRAJECTORY` posted by its own account or by an owner, member or collaborator;
+without either it selects again.
