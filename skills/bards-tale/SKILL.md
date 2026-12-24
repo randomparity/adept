@@ -269,8 +269,8 @@ Sections:
      - the excluded issues by reason, naming each one that carries counts, so
        that work closed without a merged PR stays visible;
      - when `truncated` or `rate_limited` is set, or `excluded_issues` has any
-       entry but `unknown(no-closer)`, that sums may be too low, because
-       another issue of a covered PR may be missing;
+       entry, that sums may be too low, because a covered PR may also close an
+       issue that the collector could not bind to it;
      - that a date range selects issues by close date, not by when the requests
        happened, because rows carry no time, and that an issue outside the
        selection adds nothing to its PR.

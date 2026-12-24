@@ -75,8 +75,8 @@ and "covered of bound", such as `0.75 per merged PR (9 over 12 of 30)`. It also 
   park), so they are never added together;
 - that covered pull requests are not a random sample, with the instability note below five;
 - the excluded issues by reason, naming those that carry counts, unmerged and not-planned work included;
-- when `truncated` or `rate_limited` is set, or `excluded_issues` has any entry but `unknown(no-closer)`, that sums
-  may be too low, because another issue of a covered pull request may be missing;
+- when `truncated` or `rate_limited` is set, or `excluded_issues` has any entry, that sums may be too low, because a
+  covered pull request may also close an issue that the collector could not bind to it;
 - that an issue is selected by its close date, not by when its requests happened, because rows carry no time,
   and that an issue outside the selection adds nothing to its pull request.
 
