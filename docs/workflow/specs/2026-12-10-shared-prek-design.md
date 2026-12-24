@@ -10,17 +10,20 @@ bytes and mode, and the guardrail starts.
 ## Behavior
 
 The recipe asks Git for `hooks/pre-commit` and uses that file's directory for the pre-push
-hook too. A bare filename, which `core.hooksPath=.` produces, means the current directory.
-`scripts/setup-pre-commit.sh` then takes the first row that applies:
+hook too. `scripts/setup-pre-commit.sh` then takes the first row that applies:
 
 | State | Result |
 |---|---|
-| `core.hooksPath` set in global, system or command scope | refuse |
+| Git returns a bare filename (`core.hooksPath` is `.` or `./`) | refuse, name an absolute path as the fix |
+| effective `core.hooksPath` comes from global, system or command scope | refuse |
 | hooks directory cannot be created, or its path is a file or empty | fail before prek runs |
-| no pre-commit file | `prek install`, with its exit status |
+| no pre-commit file | `prek install`, with its exit status; one fallback, below |
 | symlink, directory, special file or non-executable file | refuse |
 | bytes equal a launcher the installed prek generates | reuse, no write |
 | any other contents, or prek cannot generate a launcher | refuse |
+
+The fallback runs `prek install --scope repo` when plain `prek install` failed, this is a
+linked worktree, Git is older than 2.54 and the hook is still absent.
 
 A refusal exits nonzero, names the hook path, and stops the recipe before the pre-push step.
 The existing hook is only read, never run. The existing pre-push checks are unchanged.
@@ -43,6 +46,8 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
   - A launcher from another prek path or release is refused although it might work. The
     cost is one `prek install` in the owning checkout.
   - A prek without `--hook-command` cannot confirm a direct launcher, so setup refuses it.
+  - On Git older than 2.54, another cause of failure in a linked worktree also reaches the
+    fallback. Both prek errors are shown and the second status is returned.
 - **Covered elsewhere:** ADR 0112 separates setup failure from a guardrail verdict. The
   managed pre-push hook verifies the pushed commit.
 
@@ -58,6 +63,7 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
 ## Validation
 
 `scripts/setup-pre-commit-test.sh` drives the real recipe and the installed prek in a
-detached linked worktree and covers each table row. On macOS with prek 0.6.1, also run setup
-in a detached worktree of a disposable clone and start the guardrail there. With a custom
-hook in the same clone, setup must fail and the guardrail must not start.
+detached linked worktree and covers each table row and the fallback. On macOS with prek
+0.6.1, also put a default launcher in a disposable clone's shared hooks directory, confirm
+that `prek install` exits 2 in a detached worktree, then run setup there and start the
+guardrail. With a custom hook instead, setup must fail and the guardrail must not start.
