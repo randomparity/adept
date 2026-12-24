@@ -64,5 +64,5 @@ Apply the applicable repository and agent instructions, in this priority order:
 4. Report: what was simplified and why (one line each), what was deliberately left
    alone, and anything flagged-but-out-of-scope. Always include the analyzer record: each tool's
    state, and each finding on the diff as `confirmed` or `dismissed` with the reason. Flag a
-   confirmed finding whose fix would change behavior or leave the scope; do not edit it. If nothing needed simplifying, say so
-   plainly — a no-op result is a valid result.
+   confirmed finding whose fix would change behavior or leave the scope; do not edit it. If nothing
+   needed simplifying, say so plainly — a no-op result is a valid result.

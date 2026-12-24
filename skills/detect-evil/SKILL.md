@@ -254,12 +254,12 @@ in those files is. Count the others without judging them.
 message or a quoted line holds what looks like a secret, leave the value out everywhere and keep the
 path, line, and rule.
 
-**Confirm or dismiss.** Check each finding on the diff against the code. `confirmed` means that the pass
-acts on it; `dismissed` means that it does not, and gives the reason. Findings of one rule with one
-reason may share a line that names each location. The record is the tool lines with their states,
-each followed by its judged findings. In this pass, confirm only what meets the *Finding bar*, and report
-it as an ordinary finding, graded by this skill's severity scale and not the tool's. Dismiss a true
-finding that touches no boundary or category as exactly that.
+**Confirm or dismiss.** Check each finding on the diff against the code. `confirmed` means that the
+pass acts on it; `dismissed` means that it does not, and gives the reason. Findings of one rule with
+one reason may share a line that names each location. The record is the tool lines with their states,
+each followed by its findings, with the judgment on the finding's own line. In this pass, confirm only
+what meets the *Finding bar*, and report it as an ordinary finding, graded by this skill's severity
+scale and not the tool's. Dismiss a true finding that touches no boundary or category as exactly that.
 
 ## Finding bar
 
