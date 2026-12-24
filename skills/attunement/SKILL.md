@@ -353,6 +353,9 @@ every 0.1 seconds. If the command and timer both finish between samples, the com
 provides the verdict. Scheduling can extend this interval.
 Allow the enclosing call sufficient time for setup, checks, the guardrail and cleanup.
 Keep its original handle until completion. A tool yielding the handle is no timeout.
+`$campaign` alone may run this call in the background, after step 6's authentication check, and read
+issues meanwhile; see [its worked example](../campaign/SKILL.md#scope-issues-while-the-baseline-runs).
+Every other caller runs it in the foreground.
 The child shell uses Bash with errexit, nounset and pipefail; pass an explicit interpreter
 when the repository requires one. Keep setup-produced files required by the command.
 If the helper itself fails, retain its diagnostics and report the incomplete observation.

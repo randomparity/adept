@@ -346,8 +346,51 @@ equivalent prepared environment. Apply the
 Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
 step 5's live admission and temporary environment to the batch baseline. Count existing owners
 on resume; use one as the ceiling before a worker plan exists. On a hold, use the occupied-slot or resource-hold path in step 5.
-Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
-touching issues.
+Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on a dirty tree or
+missing gh authentication before launching a baseline or scoping issues.
+
+### Scope issues while the baseline runs
+
+A fresh baseline can take minutes, and reading issues needs nothing from it. Use that time to read,
+and keep every action that depends on the result behind it.
+
+**Launch once.** Reusable evidence means no launch. Otherwise, once the working tree and gh
+authentication checks pass and step 5 admits the run, read CI for the pinned SHA without waiting for
+a pending run. Then start the observation once, in the background when the harness keeps the original
+handle and reports completion. Without that support, run it in the foreground. Record beside its
+step 5 reservation the handle, SHA, CI evidence, and output, log and capture locations.
+
+**Read while it runs.** You may read queued issues and their epics, inspect linked code, and sketch
+acceptance criteria, dependencies and likely file overlaps. Keep the sketch in the private manifest
+notes, marked provisional. Step 3 re-reads live state before anything relies on it.
+
+**Hold everything else.** Step 3 starts after the original run returns, you have recorded its
+outcome, and you have shown any red preview. Until then, make no tracker write, Queue change or scope
+decision, dispatch no worker, and start no other full suite. A returned timeout or incomplete
+observation counts as an outcome and keeps its existing classification.
+
+**Wait on the same run.** If you finish reading first, wait on the original handle under
+[dispatch liveness](../../references/dispatch-liveness.md#waiting-mechanics). Do not poll its status
+or start it again.
+
+**A lost handle is an incomplete observation, never a pass.** The run may still be alive, so its
+reservation stays occupied and step 3 stays closed. Once you observe that run's end, admit a new
+observation, which takes the original's place here. If you cannot establish its end, record step 5's
+resumable resource hold and show it to the operator.
+
+For example, `main` is at A and the queue holds #210 and #212:
+
+| Order | No reusable record, slow red baseline | Reusable green record for A |
+|---:|---|---|
+| 1 | Tree and authentication pass; CI for A is green | SHA, fingerprint and coverage match |
+| 2 | Step 5 admits one run; launch it and record handle H | No launch and no reservation |
+| 3 | Read #210 and #212; note that both touch the parser | Start step 3 |
+| 4 | Reading is done; wait on H | |
+| 5 | H returns exit 1; record `local-red-ci-green` | |
+| 6 | Show the `Base baseline` preview | |
+| 7 | Start step 3 and dispatch the first triage worker | |
+
+Had CI for A been pending at order 1, it would be `unknown`, and so would the classification.
 
 ## 3. Triage
 
