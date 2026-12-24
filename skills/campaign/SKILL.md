@@ -835,6 +835,17 @@ At completion or a blocker, failure, user request or task-appropriate deadline, 
 needed tracker/branch/run-state once. The tracker supplies durable phase evidence, not proof of
 liveness. Ordinary long design/build/review gaps require no discretionary healthy-status reads.
 
+**A worker's review checkpoint is relayed whole.** When a worker reports or parks on `$trial-loop`'s
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), show the operator its pass
+records, size, pattern and all four numbered options with the worker's recommendation. Never shorten it
+to approve or park. An answer binds to one row and one option: a reply that approves several rows, or
+several passes, gives each row it names one pass. On **split**, file the units the row does not keep
+through `$bounty` decompose, take them through step 7's enqueue confirmation, and send the worker their
+numbers with the decision. The row keeps its own unit and stays in the queue, unlike a row split at
+step 4. A split or redesign decision also carries a fresh scope token, recorded for the row first. The
+other answers freeze no scope, so in the receipt below the worker's newer `WORK:TRAJECTORY` recording
+the answer stands in for the `WORK:SCOPE`.
+
 **A decision made after dispatch has a receipt.** Relay an operator's answer to a worker's
 question, or a new decision on a live row's charter, as one declared `DECISION:` or `ANSWER:`
 message carrying the operator's text verbatim;
