@@ -75,7 +75,7 @@ One task: a record without its reader, or a list without its records, is not acc
    git diff --no-ext-diff --no-renames -U0 --name-only -G'<pattern>' "$base" HEAD
    ```
 
-   Write the pattern out in the command. It has the common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine,
+   Write the pattern out in the command. It has some common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine,
    RSpec, JUnit, Go, Rust and .NET:
 
    ```text
@@ -83,7 +83,7 @@ One task: a record without its reader, or a list without its records, is not acc
    ```
 
    For the first command, a commit with the path printed under it is an edit; a merge with no path
-   under it matches the automatic merge. Read path records from any scope whose commit is on this
+   under it matches the automatic merge. Follow a recorded path through a rename. Read path records from any scope whose commit is on this
    branch, but judge missing ones from this scope's lines, which end at its `forge-scope-token:`
    boundary and start after the one before it.
    State for each class when it is `not computed`: a plan task (or `cast`) with no record in this
@@ -91,8 +91,8 @@ One task: a record without its reader, or a list without its records, is not acc
    unreadable ledger, an unknown guardrail recipe, an unknown skip marker, or a failed command.
 5. In step 6, carry each `not computed` class and its reason to step 8, but no entries, and append the
    `check-edits:` line when a review pass returns. In step 8, before
-   `$deliver`, require that line for the head being shipped, else rebuild; an entry no reviewer saw
-   returns to step 6. In `skills/quest/publication.md`, name those
+   `$deliver`, require that line for the head being shipped, else rebuild; a list that is not
+   empty returns to step 6. In `skills/quest/publication.md`, name those
    conditions among step 6's lists.
 6. Set the version. Run `just shape-check`, `just version-check`, `just records`, and the
    repository's Markdown checks; commit.

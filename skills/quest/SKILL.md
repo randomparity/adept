@@ -830,8 +830,10 @@ git log --full-history --no-renames --remerge-diff --name-only --format='commit 
   <confirming-sha>..HEAD ^origin/<BASE_BRANCH> -- ':(top,literal)<path>'
 ```
 
-A commit with the path printed under it edited the file. A merge with no path under it matches the
-automatic merge; ignore it. An edit by a later task or by an authorized fix is still listed.
+Quote each path for the shell; it is data from the repository. A commit with the path printed under
+it edited the file. A merge with no path under it matches the automatic merge; ignore it. When a
+listed commit removed the path, look for its new name with `git show -M --name-status <commit>`, add
+that name to the entry, and run the command again for it from that commit. An edit by a later task or by an authorized fix is still listed.
 
 Then look for gaps in this scope's lines, which end at its `forge-scope-token:` boundary and start
 after the one before it. Each of these is `not computed`, naming the unit:
@@ -865,9 +867,10 @@ class is `not computed` for that group.
 git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|EnabledIf|[Dd]eselect|[Ee]xclude|[Pp]ending|todo|[Aa]ssum|Explicit|focus|\.(only|fails|failing|runIf)|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|xspecify|xexample|fit|fdescribe|fcontext|fspecify|fexample)[^A-Za-z0-9_]' "$base" HEAD
 ```
 
-List a line that skips, disables, or expects failure from a test, that narrows a run to selected
+Also read the added lines of any changed test-runner configuration, such as pytest `addopts`, whether
+or not the pattern matched it. List a line that skips, disables, or expects failure from a test, that narrows a run to selected
 tests, or that excludes tests in a runner's configuration. Drop matches in documents and product
-code. The pattern has the common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
+code. The pattern has some common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
 .NET. For a changed test file in another framework, search for that framework's own marker; if you do
 not know it, the class is `not computed` for that framework. An empty result is `none matched`: it
 does not show that every test runs, since an early return or a deleted assertion has no marker.
@@ -1037,9 +1040,8 @@ artifact parks the quest before `$deliver`.
 
 Also require the latest `check-edits:` line after this scope's `forge-scope-token:` boundary to name
 the current HEAD, here and again before publication if delivery changed the head. If it does not,
-rebuild the list. When it shows an entry or a `not computed` class that no reviewer was given, return
-to step 6; otherwise append the line for this head. With no `check-edits:` line in this scope, no
-reviewer was given a list. The counts themselves never stop a run.
+rebuild the list. If any class has an entry or is `not computed`, return to step 6 so that a reviewer
+gets it; if all are empty, append the line for this head. The counts themselves never stop a run.
 
 ### Human-authorized publication recovery
 
