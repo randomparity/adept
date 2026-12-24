@@ -415,11 +415,6 @@ assert_no_ci 'unverifiable branch object'
 HOOK_REPO="$SCRATCH/hook-repo"
 HOOK_BIN="$SCRATCH/hook-bin"
 mkdir -p "$HOOK_BIN"
-cat >"$HOOK_BIN/prek" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-chmod +x "$HOOK_BIN/prek"
 
 new_hook_repo() {
 	rm -R "$HOOK_REPO" 2>/dev/null || :
@@ -429,7 +424,8 @@ new_hook_repo() {
 	git -C "$HOOK_REPO" init --quiet -b main
 	git -C "$HOOK_REPO" config user.email push@example.test
 	git -C "$HOOK_REPO" config user.name Push
-	git -C "$HOOK_REPO" add scripts
+	printf 'repos: []\n' >"$HOOK_REPO/.pre-commit-config.yaml"
+	git -C "$HOOK_REPO" add .
 	git -C "$HOOK_REPO" commit --quiet -m hook
 }
 

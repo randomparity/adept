@@ -22,7 +22,6 @@ hooks:
   destination="$hook_dir/pre-push"
   source='scripts/pre-push-hook'
   ./scripts/setup-pre-commit.sh "$pre_commit"
-  mkdir -p "$hook_dir"
   if [[ -L $destination || ( -e $destination && ! -f $destination ) ]]; then
     echo "hooks: refusing unsafe pre-push destination: $destination" >&2
     exit 1
