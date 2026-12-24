@@ -12,7 +12,7 @@ Expected implementation size: 170–250 changed lines (M) — counted per step b
 
 - Only the four `SKILL.md` files of trial-loop, quest, campaign and quest-log, the design records and
   `.claude-plugin/plugin.json` change. Keep quest edits small; open PR #601 also edits it.
-- `.claude-plugin/plugin.json` version is exactly `7.53.0`.
+- `.claude-plugin/plugin.json` version is exactly `7.59.0`.
 - The default budget stays 2 and the ceiling 3. No new `exit:` value, run-record key or script.
 - No gate or test asserts on prose. The repository is public: no host paths or private names.
 - Conventional commits, imperative, subject at most 72 characters.
@@ -33,7 +33,7 @@ measurement (**Overrun checkpoint**), `$bounty` decompose and quest's `SCOPE CHE
   observation can fail on them; cases E1–E11 judge them.
 - Contract: the declared version. Mode: focused-test.
   `BASE_SHA=$(git rev-parse origin/main) just version-check` fails on the committed design, saying the
-  version is not greater than the base's, and passes once `7.53.0` is committed.
+  version is not greater than the base's, and passes once `7.59.0` is committed.
 
 **Steps**
 
