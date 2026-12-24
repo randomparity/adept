@@ -665,8 +665,9 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    same way), and its recommendation is input, not instruction — you own the disposition.
    This does not lower the selected reviewer's bar or let a finding go unresolved; it
    bounds what resolving one adds, which is the term the cap actually spends.
-6a. **Check convergence before fixing anything.** Write the pass record and check the triggers of the [convergence checkpoint](#convergence-checkpoint). When one fires, make no fix
-   and run the checkpoint, even with budget left. A `blocked` disposition takes step 7's route instead.
+6a. **Check convergence before fixing anything.** Write the pass record and check the triggers of the
+   [convergence checkpoint](#convergence-checkpoint). When one fires, make no fix and run the
+   checkpoint, even with budget left. A `blocked` disposition takes step 7's route instead.
 7. **Resolve every finding; fix only the findings the charter owns.** A valid
    finding does not by itself establish ownership — that distinction is what lets
    the loop converge instead of spending its iterations on surface it added itself.
@@ -995,7 +996,7 @@ are almost always one step inside a larger workflow. After the loop exits:
   since each loop's own report was never the thing that was wrong. Only the caller can
   do this: the loops span targets and run tokens, and nothing inside a run can see the
   one before it. A dispatch that is one reviewer pass rather than a loop still spent a
-  round; count it. Carry the pass records with it, as `prior_passes`, and check the
+  round; count it, unless it is a security scan. Carry the pass records with it, as `prior_passes`, and check the
   [convergence checkpoint](#convergence-checkpoint)'s T3 before asking for any further pass.
 - **A run reported as finished means the caller advances to the next phase**, carrying
   the run's deferral list — each entry with its owning record path or tracker issue — its

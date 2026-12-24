@@ -903,7 +903,7 @@ not terminal. The operator may answer it, and this subsection defines the resume
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
   where the approval is recorded, and what it authorized, with the pass records, the
-  cumulative rounds, the lens, and the blockers the run deferred or rejected, one public-safe
+  cumulative rounds, the lens, and the blockers still open, deferred or rejected, one public-safe
   line each — then swap `status:needs-human` → `status:in-review`, or `status:in-progress` for a
   split or redesign, in a single-active edit. Record before
   label: the same exit-edges discipline the park itself followed. Compose it with both
@@ -917,6 +917,9 @@ not terminal. The operator may answer it, and this subsection defines the resume
     new design cycle that removes them from the branch, as after forge's overrun split.
   - **Redesign or narrow** — return to SCOPE CHECKPOINT, record the decision, and start a new design
     cycle from step 3.
+  - Either of these two needs a fresh scope token, because step 5 resumes an existing handoff of the
+    same scope instead of building. Release the claim, acquire it again with the new token, and freeze
+    the charter under it. Under `$campaign`, use the token the orchestrator sends with the decision.
   - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
     one approved iteration. Then go on in this step from what that pass returns.
   - **Ship** — when commits follow the last reviewed one, keep them on another branch and move this
