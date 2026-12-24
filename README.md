@@ -141,7 +141,7 @@ condition that would reopen it.
 
     just setup      # once per clone: installs the gate tools, then the hooks
     just verify     # the guardrail suite: gates, suites, linters, manifests
-    just hooks      # installs prek and the pre-push hook; `just setup` runs it
+    just hooks      # installs or reuses a standard prek hook, then installs pre-push
 
 `just setup` needs `just` and `git` already present — it runs from a just recipe, so it
 cannot install the thing running it — and on macOS it needs Homebrew. On Linux it uses
