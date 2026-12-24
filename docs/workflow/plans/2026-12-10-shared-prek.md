@@ -5,7 +5,7 @@ Architecture: the `hooks` recipe resolves the path and installs pre-push as befo
 helper decides whether to install, reuse or refuse the pre-commit hook by comparing it with
 launchers the installed prek generates. Stack: Bash, just, Git, prek.
 
-Expected implementation size: 250–290 changed lines (M) — helper about 75, suite about 180,
+Expected implementation size: 260–300 changed lines (M) — helper about 75, suite about 190,
 recipe, README line, push-suite fixture line and manifest version.
 
 ## Global constraints
@@ -30,8 +30,8 @@ exists. Nonzero stops the recipe.
   with `prek install` in the recipe. Green: `just test setup-pre-commit`.
 - Mode: focused-test. Absent hook: `prek install` runs, its failure status is kept, and the
   hook then fires. A `git` wrapper that reports 2.53.0 makes the real prek refuse, and the
-  fallback installs the hook; after a registration by newer Git it refuses instead. With
-  2.54.0 a failing prek stub runs once. Same suite.
+  fallback installs the hook; after a registration by newer Git it refuses instead. A
+  failing prek stub runs once under 2.54.0, in the owning checkout, and when it leaves a hook. Same suite.
 - Mode: focused-test. Refusal of a custom command, an appended edit, another prek path, a
   non-executable file, symlinks, a directory, a FIFO, a prek that cannot generate launchers,
   a global `core.hooksPath`, `.` and `./`, an empty value and a file used as the hooks

@@ -41,7 +41,8 @@ hooks=$(git rev-parse --path-format=absolute --git-path hooks)
 hook=$hooks/pre-commit
 mkdir -p "$hooks"
 
-setup() { just --justfile "$linked/Justfile" --working-directory "$linked" setup; }
+checkout=$linked
+setup() { just --justfile "$checkout/Justfile" --working-directory "$checkout" setup; }
 runs_check_once() {
 	: >guardrail.log
 	git hook run pre-commit
@@ -156,13 +157,26 @@ exec "$real_git" "\$@"
 STUB
 	chmod +x "$SCRATCH/bin/git"
 }
-report_git 2.54.0
-printf '#!/bin/sh\necho "installer refused: $*" >&2\nexit 7\n' >"$SCRATCH/bin/prek"
+cat >"$SCRATCH/bin/prek" <<'STUB'
+#!/bin/sh
+echo "$*" >>"$PREK_LOG"
+[ -z "${LEAVE_HOOK:-}" ] || echo partial >"$LEAVE_HOOK"
+echo 'installer refused' >&2
+exit 7
+STUB
 chmod +x "$SCRATCH/bin/prek"
-PATH="$SCRATCH/bin:$PATH" refuses 'installer refused: install' 7
-[[ $(PATH="$SCRATCH/bin:$PATH" setup 2>&1) != *--scope* ]] || fail 'unrelated failure retried'
-rm "$SCRATCH/bin/prek"
+not_retried() { # each caller drops one condition for the --scope repo fallback
+	: >"$SCRATCH/prek.log"
+	PREK_LOG="$SCRATCH/prek.log" PATH="$SCRATCH/bin:$PATH" refuses 'installer refused' 7
+	[[ $(cat "$SCRATCH/prek.log") == install ]] || fail "retried: $(cat "$SCRATCH/prek.log")"
+}
+report_git 2.54.0
+not_retried
 report_git 2.53.0
+checkout=$primary not_retried
+LEAVE_HOOK=$hook not_retried
+[[ $(cat "$hook") == partial ]] || fail 'hook left by a failed install was overwritten'
+rm "$hook" "$SCRATCH/bin/prek"
 PATH="$SCRATCH/bin:$PATH" setup
 [[ -x $hook ]] || fail 'older Git got no hook file'
 runs_check_once
