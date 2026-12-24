@@ -61,7 +61,7 @@ responsibility moves.
 2. An issue that parks, then is resumed or re-dispatched, and is handed off carries the parked
    attempt's counts: in the same row under the same token, in its own row under a new one.
 3. Repeating a write changes no count.
-4. The ten classes in the table each say what is counted, and no key concerns tokens.
+4. The table says what each key counts, and no key concerns tokens.
 5. No absent, unreadable or lost count is written as 0.
 6. The three writers state their moments and link to the definition.
 

@@ -44,15 +44,15 @@ runs park and resume, and a write can be retried. #608 will parse it.
 
 ## Considered & rejected
 
-- **Do nothing.** verified: at `d4a2906`, `rg -il 'run.record' skills references` finds no file, and
-  `WORK:REVIEW` carries only the last review run's `iterations:`.
+- **Do nothing.** verified: at `d4a2906`, none of the annotation types in quest-log's table counts
+  requests, stops or parks, and `WORK:REVIEW` carries only the last review run's `iterations:`.
 - **One set of running totals.** judgment: fit. A retried or resumed writer cannot tell from a total
   whether its own events are already in it.
 - **A separate block per event.** judgment: fit. Latest-complete-wins returns one block, so every
   reader would need its own rule for combining them.
-- **Extend `WORK:TRAJECTORY`.** verified: at `d4a2906`, `publish-handoff` writes the hand-off block
-  and takes only a narrative, so the counts would need a helper change. The merge gate also selects
-  trajectories by their contents.
+- **Extend `WORK:TRAJECTORY`.** verified: at `d4a2906`, `$counterspell` and `$resurrection` also tell
+  their runs to post that type. The latest one would then lack the counts unless those skills
+  carried them too, and they are outside this change.
 - **A script that composes the record.** judgment: fit. The counts come from the agent's own
   events, so a script could only format them; [0069](0069-the-park-path-stays-prose.md) left park
   notes to the shared posting recipe on similar grounds.
