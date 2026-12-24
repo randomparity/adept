@@ -31,7 +31,7 @@ Expected implementation size: 130–180 changed lines (M) — about 150 in the n
 One task: a skill nobody can find, or an entry for a skill that is missing, is not acceptable alone.
 
 **Interfaces.** Consumes the headings `Format` and `Selection` of `references/reviewer-briefs.md`. Produces the
-invocation `$inscribe [area or paths]` and files at `.adept/reviewers/<name>.md`.
+invocation `$inscribe` and files at `.adept/reviewers/<name>.md`.
 
 **Verification**
 
@@ -39,8 +39,8 @@ invocation `$inscribe [area or paths]` and files at `.adept/reviewers/<name>.md`
   agent follows, and no shipped code reads it or a brief, so no executable observation can fail on it; the
   spec's cases E1–E8 judge it.
 - Contract: the skill's name, shape and links. Mode: focused-test. `just shape-check` fails while
-  the new `SKILL.md` declares a name other than its directory's, and passes once the name is `inscribe` and the
-  reference link resolves.
+  the new `SKILL.md` declares a name other than its directory's, and passes once the name is `inscribe`, the
+  reference link resolves, and the README and the cheat sheet list it.
 - Contract: the declared version. Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just version-check`
   fails on the committed design, saying the version is not greater than the base's, and passes once `7.73.0`
   is committed.
@@ -61,4 +61,4 @@ invocation `$inscribe [area or paths]` and files at `.adept/reviewers/<name>.md`
    record the commit. Repair and run one confirming pass if a case fails; a second failure parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff, and E1–E8 pass.
-**Rollback.** Revert the commits. Briefs already written in other repositories stay valid without the skill.
+**Rollback.** Revert the commits and set a version above the base's. Briefs already written in other repositories stay valid without the skill.
