@@ -11,6 +11,11 @@ sections stay untouched — the field-set decision stands in full, exactly as
 [0028](0028-review-exit-payloads-get-a-writable-slot.md) amended 0021's
 payload-destination ruling without retiring it.
 
+> **Amended by [0124](0124-review-convergence-checkpoint.md)**
+(2026-12-24): an approval now names one option of the convergence checkpoint. "One more
+pass" continues the stopped run by one iteration, and a continuation makes no simplification
+edit. The definition of an approval and the record-before-label order stand.
+
 ## Context
 
 `$trial-loop`'s cap bullet — "Final budgeted iteration … Do not continue to the next
