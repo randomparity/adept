@@ -21,15 +21,14 @@ When that prek is too old, setup acts before it installs anything:
 - **Anywhere else:** exit 1. Another manager owns the copy, and a second one would shadow it or
   be shadowed.
 
-A missing prek installs as today, except that the uv route also asks for `prek@latest`. After the
-installs setup resolves prek again and exits 1 if it is still too old. Each prek failure, a failed
-uv install included, names the path, the version found, the minimum, and the remedy: upgrade or
-remove that copy, then re-run. `--dry-run` runs the same read-only checks, so it prints the
-reinstall or fails as a real run would.
+A missing prek installs as today, with `prek@latest` on the uv route. After the installs setup
+resolves prek again and exits 1 if it is still too old. Each prek failure, a failed uv install
+included, names the minimum and the remedy: upgrade or remove the old copy, then re-run.
+`--dry-run` makes the same checks, so it prints the reinstall or fails as a real run would.
 
-`setup-pre-commit-test.sh` keeps its `--hook-command` probe, which tests the capability itself and
-also covers hosts that never ran setup. Its message reads the version from `setup.sh`. README
-states the behavior. No ownership moves.
+`setup-pre-commit-test.sh` keeps its `--hook-command` probe, which also covers hosts that never
+ran setup. Its message reads the version from `setup.sh`. README states the behavior. No
+ownership moves.
 
 ### Failure model
 
@@ -37,9 +36,8 @@ states the behavior. No ownership moves.
    or on Linux with apt, dnf or pacman.
 2. **Invariants and assets:** a prek that uv does not own is never replaced, and one that meets
    the minimum is never reinstalled.
-3. **Accepted:** a prerelease counts as its release number, since prek's channels serve releases.
-   A foreign file in uv's bin directory passes the dry run; the real run fails without
-   changing it. A tool missing alongside a foreign old prek is not installed until the re-run.
+3. **Accepted:** a prerelease counts as its release number; the channels serve releases. A
+   foreign file in uv's bin directory passes the dry run; the real run fails and leaves it.
 4. **Covered elsewhere:** a launcher that a newer prek no longer generates is refused by
    `setup-pre-commit.sh` (ADR 0119).
 
@@ -49,7 +47,7 @@ states the behavior. No ownership moves.
 2. An old prek from elsewhere, or one still old after the reinstall, exits 1 with the minimum
    and the remedy.
 3. A prek at or above the minimum causes no prek command.
-4. The minimum appears as a literal in `setup.sh` only, among the scripts.
+4. Only `setup.sh` declares the minimum; the suite reads it there.
 
 ## Validation
 
