@@ -68,7 +68,7 @@ the evaluation repository.
    remote use changed since the old pin, then rerunning the stand-in's tests and the dummy task.
 9. **What #613 needs.** Arms and the number of trials are inputs to the runner, so its four arms and at
    least three trials need no new code. Each trial records task, arm, trial number, pins, cost, wall time,
-   replies, how it ended, unimplemented calls, and whether the arm's skills ran. That last fact comes from
+   replies, how it ended, unimplemented calls, the grade, and whether the arm's skills ran. That last comes from
    the session output, captured outside the container, and not from what the agent says. Failed trials are
    kept. The runner refuses to start a paid run without an approved cap, and starts no trial whose spending
    limit, added to what is spent and running, would exceed it.
@@ -79,7 +79,8 @@ Open, with the piece that settles each:
 - The mechanism that refuses requests, and whether it can hold the model key so that the arm does not (3).
 - How the run's branch is identified by one rule for every arm, the wording of the closing line, and how
   long an agent's background work may run before its process counts as ended (4).
-- The values of the limits, the other skill pack and the placebo (#613, with the operator).
+- The values of the limits, the other skill pack, the placebo, and how often a trial lost to a harness
+  failure is run again, by one rule for every arm (#613, with the operator).
 
 ## Consequences
 
@@ -107,8 +108,10 @@ Open, with the piece that settles each:
 - **A public repository from the start.** judgment: security. It would expose the harness before its
   isolation is proven, and task definitions could never be put in it.
 - **Unattended trials that park and restart.** verified: 0117 says a caller "can rarely predict the
-  exact exclusion set", so the first run parks and a second carries the approval. That approval differs per
-  task, so it is not one fixed reply. The restart is a cost and a second attempt that no other arm has.
+  exact exclusion set for an arbitrary issue", so the first run parks and a second carries the approval.
+  That approval differs per task, so it is not one fixed reply, and the restart is a cost and a second
+  attempt that no other arm has. A standing policy avoids the park, but only for the class of repairs it
+  names, and it would have to be added to each task repository.
 - **Let a model decide whether a turn ended in a question.** judgment: complexity. It adds cost and an error
   rate that could differ between arms.
 - **Allow package registries.** judgment: security. A registry serves whatever anyone uploads, adept and task
