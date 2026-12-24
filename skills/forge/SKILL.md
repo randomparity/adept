@@ -33,6 +33,12 @@ an instruction its template does not state.
 This binds both modes and every worker either one dispatches; the implementer
 template restates it as part of that precondition.
 
+When the caller supplies the `trivial-bugfix` classification and acceptance criteria,
+require no plan path and skip plan discovery. Use those criteria as one Cast work unit
+and todo, constructing its verification inventory. For this invocation, skip the later
+plan/light-spec reading and per-plan-task todos; work directly from the criteria and
+inventory. An unrelated retained plan is not this caller's work.
+
 When the caller supplies a governed-small-change classification with its revalidated decision
 reference, decision kind, accepted status, governed behavior, and acceptance criteria, reject any
 supplied or auto-discovered plan and construct the Cast inventory. A focused entry starts with its

@@ -297,6 +297,11 @@ require_publishable_source() {
 }
 
 validate_content() {
+	local missing_ledger
+	missing_ledger='publication ledger is unavailable; check path/access; return to quest §5: '
+	missing_ledger+="run \$forge for a new handoff; park an existing handoff with lost evidence; "
+	missing_ledger+='do not improvise ledger records'
+	[ -e "$ledger" ] || [ -L "$ledger" ] || fail "$missing_ledger"
 	ledger_directory=$(dirname "$ledger") || fail 'ledger directory is invalid'
 	require_private_directory "$ledger_directory"
 	require_private_file 'publication ledger' "$ledger" false

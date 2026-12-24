@@ -45,8 +45,19 @@ jobs:
       # rolling runner image breaks on image updates more often than it protects.
       - name: Install pandoc
         run: |
+          set -euo pipefail
           sudo apt-get update
+          policy=$(LC_ALL=C apt-cache policy pandoc)
+          candidate=$(printf '%s\n' "$policy" | awk '$1 == "Candidate:" { print $2 }')
+          case "$candidate" in
+          '' | '(none)')
+            echo '::error::No apt candidate for pandoc after apt-get update.' \
+              'Check the runner image and update output: official Ubuntu archive package' \
+              'sources and indexes (including universe) need attention.' >&2
+            ;;
+          esac
           sudo apt-get install -y pandoc
+          pandoc --version
 
       - name: Build the site
         env:
