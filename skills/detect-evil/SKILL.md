@@ -218,8 +218,8 @@ the checkout. Those are code here. For an analyzer, "the diff" in the third cond
 the checkout changes from the repository's base branch, committed or not, whatever the target is: a
 path or working-tree target can hide a branch's committed plugin. When that touches anything the tool
 executes, or the base branch cannot be determined, the tool is `not run`. The three conditions do not
-bind a caller such as `$quest`, which wrote the branch in its own run and runs the whole recipe on it
-before shipping: collecting evidence executes nothing that its workflow would not.
+bind a caller such as `$quest`, whose workflow runs the whole recipe on the branch before shipping:
+collecting evidence executes nothing that the workflow would not.
 
 **Running one tool.** If a finished recipe run on this commit kept its full output, read that instead.
 Otherwise run the tool's own command as the recipe writes it, with the same arguments and version. Add

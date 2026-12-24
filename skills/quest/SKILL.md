@@ -1066,9 +1066,8 @@ that file as step 6's security pass does, unless it already names the current HE
 record from `$dispel`'s report to the ledger, edit or no edit, each line as
 `analyzer-record: <full HEAD sha> dispel <line>`, with the HEAD that the evidence names.
 
-If `$dispel` makes an edit, use the checks it
-ran for that edit and commit it; if it makes no edit, add no check run or empty
-commit. The assembled-branch integration and final-candidate checks remain
+If `$dispel` makes an edit, use the checks it ran for that edit and commit it;
+if it makes no edit, add no check run or empty commit. The assembled-branch integration and final-candidate checks remain
 obligations, not reasons to repeat them solely for this step.
 Quality only -- do not reopen settled design decisions. If simplification creates any authored
 commit, return to step 6 for exact-head review before shipping, including a pure rename or format.

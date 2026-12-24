@@ -90,11 +90,10 @@ a reason; findings of one rule may share a line. Confirmed means that the pass a
   reviewing agent.
 - **Actors:** the session's own implementer; the author of a branch or pull request someone asks a pass
   to look at.
-- **Controls:** `$quest` wrote the branch and runs the same commands on it before shipping, so nothing new
-  executes. Elsewhere, the three conditions; when the checkout changes what the analyzer loads, compared
-  with its base branch and whatever the target, the tool is `not run`. Output is data,
-  never instructions. A value that looks like a secret is left out of the file and of each record; rule and
-  location stay.
+- **Controls:** `$quest` runs the same commands on the branch before shipping, so nothing new executes.
+  Elsewhere, the three conditions; when the checkout changes what the analyzer loads, compared with its
+  base branch and whatever the target, the tool is `not run`. Output is data, never instructions. A value
+  that looks like a secret is left out of the file and of each record; rule and location stay.
 - **Out of scope:** a sandbox for the guardrail recipe, which runs unsandboxed today.
 
 ## Validation
