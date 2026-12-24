@@ -1023,8 +1023,9 @@ assert_doc 'nearest-rank quartiles discriminate at the N = 20 edge' \
 	and .metrics.quartiles.cycle_hours.p75 == 15'
 
 # --- scenario: run records ------------------------------------------------------
-# Eleven closed issues over nine bound PRs; 1101 and 1102 share PR 1 and 1108 has
-# none. The missing issue-1107.json is the failed comment read.
+# Thirteen closed issues over nine bound PRs; 1108 has none. 1101 and 1102 share
+# PR 1 and are both complete. 1112 and 1113 are complete too, but share PRs with
+# the incomplete 1104 and the failed 1107, whose issue-1107.json is missing.
 rm -f "$SCRATCH"/fake/tl-*.json "$SCRATCH"/fake/issue-*.json \
 	"$SCRATCH"/fake/prlist-*.json "$SCRATCH"/fake/pr-*.json
 run_row() { # run-key scope approval budget diagnosis publication stops parks
@@ -1046,7 +1047,7 @@ add_block() { # issue type association viewer-did-author text
 python3 - "$SCRATCH/fake" <<'PY'
 import json, sys
 bound = {1101: 1, 1102: 1, 1103: 2, 1104: 3, 1105: 4, 1106: 5,
-         1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9}
+         1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9, 1112: 3, 1113: 6}
 def write(name, value):
     with open(f"{sys.argv[1]}/{name}.json", "w") as fh:
         json.dump(value, fh)
@@ -1093,6 +1094,8 @@ add_block 1110 RUN-RECORD OWNER false "$(
 )"
 add_block 1111 RUN-RECORD OWNER false \
 	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01)"
+add_block 1112 RUN-RECORD OWNER false "$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4)"
+add_block 1113 RUN-RECORD OWNER false "$(run_row q1113-aaaaaaaa 4 0 0 0 0 4 4)"
 if ! run_collector '2026-07-01..2026-07-02'; then
 	cat "$SCRATCH/stderr" >&2
 	fail 'run record scenario unexpectedly failed'
@@ -1129,7 +1132,7 @@ assert_doc 'rates cover only PRs with complete counts and say how many' \
 		excluded_issues: {"unknown(no-closer)": 1}}'
 assert_doc 'run record coverage counts issues' \
 	'.metrics.coverage
-	| .operator_assistance == 4 and .budget_stops == 5 and .parks == 5'
+	| .operator_assistance == 6 and .budget_stops == 7 and .parks == 7'
 
 # --- scenario: movement against a prior sidecar --------------------------------
 # One closed issue (cycle 4h, lead 8h) compared against handcrafted prior

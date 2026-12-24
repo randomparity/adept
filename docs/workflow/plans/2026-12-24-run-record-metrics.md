@@ -70,6 +70,8 @@ space-separated values, and `metrics.per_merged_pr` as the spec shows it.
    | 1110 | 8 | two rows with the same run key | all incomplete |
    | 1111 | 9 | `ask-scope` twice, `budget-stops=1,`, `parks=01` | incomplete, incomplete, 1 |
 
+   Also bind a complete 1112 to PR 3 and a complete 1113 to PR 6: neither pull request may become covered.
+
    Assert each row, the whole `per_merged_pr` object and the three coverage counts. In the existing empty-population
    scenario assert `bound_prs == 0` and `unknown(no-bound-pr)`. In the rate-limit scenario, where every search fails,
    assert `error` for `bound_prs` and each sum and rate. In the success scenario, whose bound pull request has no
