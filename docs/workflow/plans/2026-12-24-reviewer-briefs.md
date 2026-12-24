@@ -24,7 +24,8 @@ One task: a format nobody dispatches, or a dispatch without a format, is not acc
 
 **Interfaces.** Consumes quest's forge workspace, check-edit list and outstanding notes; trial-loop's
 steps 1 to 6a; review-depth's single pass and escalation. Produces the brief format, the loop input
-`repo_briefs`, the focus token `repo-brief=<path>`, and `reviewer-briefs:` ledger lines, which no script
+`repo_briefs` (briefs to dispatch, or finished findings paths after an escalation), the focus token
+`repo-brief=<path>`, and `reviewer-briefs:` ledger lines, which no script
 parses.
 
 **Verification**
@@ -47,14 +48,15 @@ parses.
    fail on the missing file.
 2. Create `references/reviewer-briefs.md`: format, selection commands, states, what a brief cannot do.
    Run `just shape-check`; it must pass.
-3. In `skills/trial-loop/SKILL.md`: add the input `repo_briefs`, a subsection *Repository briefs on the
+3. In `skills/trial-loop/SKILL.md`: add the input `repo_briefs` in both forms, a subsection *Repository briefs on the
    first pass* after the step list, a pointer to it in step 1, the states in step 3's audit line and in
    the report.
 4. In `skills/gauntlet/SKILL.md`: a short section after *Focus text* on `repo-brief=<path>`.
 5. In `references/review-depth.md`: briefs under *Running a single pass*, and the handover under
    *Escalation*.
 6. Set the version. Run `just shape-check`, `just version-check` and `just records`; commit.
-7. Run the spec's evaluation. Repair and run one confirming pass if a case fails; a second failure parks.
+7. Run the spec's evaluation; its workers read this branch's skill files by path and record the commit.
+   Repair and run one confirming pass if a case fails; a second failure parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff, and E1–E10 pass.
 **Rollback.** Revert the commits. Briefs in target repositories are then ignored.

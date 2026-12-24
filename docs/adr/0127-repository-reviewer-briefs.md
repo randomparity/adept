@@ -8,7 +8,9 @@ Amends [0014](0014-select-reviewers-at-the-trial-loop-boundary.md) by one note i
 
 ## Context
 
-Issue #610: a repository cannot have a change checked against its own invariants. 0014 rejects
+Issue #610: a repository cannot select invariants by the paths a change touches and have a reviewer
+check each one. Project instructions and accepted records already reach every reviewer, but whole, and
+the branch can edit the instructions. 0014 rejects
 reviewer names that `$trial-loop` does not know, because a claimed schema says nothing about target
 parsing, read-only behavior or verdicts. A brief is written by the repository's authors, and the branch
 under review can edit it. #611 will draft briefs, so the format has to be stable.
@@ -29,7 +31,8 @@ under review can edit it. #611 will draft briefs, so the format has to be stable
 6. Briefs run once per branch, on the first pass, on both review depths. The reviews of that pass count
    as one round, with one disposition table and one verdict. Each is a reviewer dispatch in the run
    record of [0123](0123-cumulative-run-record.md), whose keys do not change.
-7. A brief that was skipped, unusable or failed never stops a run. Each condition has its own state, as
+7. A brief that was skipped, unusable or failed never stops a run; a brief worker that stays silent is
+   failed too, since it can write only its own findings file. Each condition has its own state, as
    [0025](0025-a-skip-reports-the-condition-not-the-cause.md) requires.
 8. It is instruction text. No script ships.
 
@@ -48,6 +51,8 @@ under review can edit it. #611 will draft briefs, so the format has to be stable
 - **Do nothing.** verified: at `c6d49e5`, `skills/trial-loop/SKILL.md` accepts `gauntlet` or
   `detect-evil` only, and no step in `skills/quest/SKILL.md` reads review guidance from the target
   repository.
+- **Write the invariants in the project instructions.** judgment: fit. It needs no new format, but every
+  change then pays for every invariant, nothing accounts for each one, and the branch can edit the file.
 - **Harness-native agent files.** judgment: fit. Each harness has its own location and format, and such
   a file is a reviewer with its own instructions and verdict, which 0014 refuses.
 - **Read briefs from the working tree.** judgment: security. The branch could then rewrite the check
