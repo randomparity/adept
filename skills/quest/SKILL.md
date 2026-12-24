@@ -403,8 +403,10 @@ and run step 3, without automatically reselecting the abbreviated path in that
 design cycle.
 
 On the abbreviated path the verified `WORK:SCOPE` goes straight to `$forge`
--- no new spec or plan -- and the first executable action is the focused failing
-test from step 5; proof comes before any optional design elaboration. Branch
+-- no new spec or plan. Forge's verification inventory in step 5 sets each
+entry's first executable action: a `focused-test` entry starts with its focused
+failing test; a `task-test-not-applicable` entry starts with implementation and
+keeps its exact reason. Neither waits on optional design elaboration. Branch
 review, simplification, guardrails, PR creation, CI, and merge handoff all
 still happen.
 
