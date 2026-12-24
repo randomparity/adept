@@ -577,7 +577,7 @@ each count that may have moved is `unknown`.
        | .body] | last // "none"),
      "named on the issue:",
      ("\\bq\(.number)-[0-9a-f]{8}\\b" as $run
-       | "[0-9A-Za-z-]+-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+       | "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
        | [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
            | match($run, $campaign; "g").string] | unique[])'
    ```
