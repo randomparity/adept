@@ -75,8 +75,8 @@ ADR 0053 is the authority for this field's values, amending ADR 0021, which
 remains the authority for the original field set; ADR 0093 appends the five evidence fields.
 A run's payload — the design-size line below and the lists step 6 carries:
 deferrals with their owning paths or tracker issues, follow-up candidates, rejected findings,
-outstanding notes, and a budget stop's remaining-findings summary — stays out of
-the summary and out of every field: ADR 0028 sends it through the helper's payload
+outstanding notes, check-edit classes that were `not computed`, and a budget stop's
+remaining-findings summary — stays out of the summary and out of every field: ADR 0028 sends it through the helper's payload
 slot into `WORK:REVIEW` and through this step's named write moment into the PR body,
 which is where `$trial-loop`'s own report obligation sends it.
 
@@ -100,8 +100,8 @@ and delivered head. Nothing gates on the line, and the pre-build proportionality
 unchanged. A `no-spec` run writes no such line.
 
 If the run carries the design-size line or step 6 carried any of the lists it specifies — a
-deferral list, follow-up-candidates table, rejected findings, outstanding notes, or a budget
-stop's remaining-findings summary — compose the run's payload file once, immediately after the
+deferral list, follow-up-candidates table, rejected findings, outstanding notes, `not computed`
+check-edit classes, or a budget stop's remaining-findings summary — compose the run's payload file once, immediately after the
 summary: write the design-size line first, then only the lists step 6 specifies, into a
 `mktemp` file beside the ledger — no headings; each destination adds
 its own — atomically rename it only after the write, reject carriage return, NUL, and
