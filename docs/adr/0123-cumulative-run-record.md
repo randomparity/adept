@@ -43,8 +43,9 @@ runs park and resume, and a write can be retried. #608 will parse it.
   `unknown`. A stranger can also turn a total unknown that way, but cannot change a count.
 - A run that dies between writes leaves an `unknown` row, or none if no later run writes.
 - Renaming a key or changing what it counts breaks #608 and needs a new record. Adding a key does
-  not: older rows lack it, which reads as unknown.
-- Each park and hand-off adds a comment to the issue, and so does each campaign row that ends.
+  not: older rows lack it, which reads as unknown. The stop that #602 plans would be a new key.
+- Each park, hand-off and question to a dispatcher adds a comment to the issue, and so does each
+  campaign row that ends.
 
 ## Considered & rejected
 

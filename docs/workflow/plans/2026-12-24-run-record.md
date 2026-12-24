@@ -42,7 +42,7 @@ One task: a definition nobody writes, or a writer with no definition, is not acc
 **Steps**
 
 1. In `skills/quest-log/SKILL.md`, add a `WORK:RUN-RECORD` row to the annotation type table: posted on
-   the issue; when a run parks, hands off, or a campaign row ends; one row of counts per run.
+   the issue; when a run parks, asks its dispatcher, hands off, or a campaign row ends; one row of counts per run.
 2. After `### WORK:REVIEW payload shape`, add `### The run record` with the spec's example, key table,
    one-class rule, value and absence rules, tally rule, write procedure, failure rule, and this read:
 
