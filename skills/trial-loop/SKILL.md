@@ -131,6 +131,11 @@ honors the caller's path, the loop reads a file that is never written and dead-e
 - `prior_passes`: optional — the `review pass` records of earlier passes over the same branch,
   a caller's single pass included, as the [convergence checkpoint](#convergence-checkpoint) defines
   them. Omission means none, unless the caller says that earlier records were lost.
+- `repo_briefs`: optional — at most two entries, each the name of a repository
+  [reviewer brief](../../references/reviewer-briefs.md) with the private path of its base copy, or with
+  the findings path of a review of it that an escalated or interrupted pass left behind. Only `$quest`'s branch review
+  supplies it, with the `gauntlet` reviewer. It is never hashed, and
+  [Repository briefs on the first pass](#repository-briefs-on-the-first-pass) says what it does.
 - `failure_model`: optional — the repo-relative path and heading of the frozen `Failure
   model` section `$spellcraft` wrote into the reviewed spec, or `none`. `$quest` supplies it
   for branch review; a design review omits it because the model is inside the target. It is
@@ -292,7 +297,9 @@ in the run report. A missing report follows that contract. A returned target-res
 malformed compact object follows step 2 instead, because a report that arrived is not a silent
 worker. Do not use step 2's malformed-return retry to replace a worker whose end was not observed.
 
-1. **Petition the council** — read the installed selected reviewer in full, then run it in a
+1. **Petition the council** — on iteration 1, `repo_briefs` adds
+   [dispatches of its own](#repository-briefs-on-the-first-pass). Read the installed selected
+   reviewer in full, then run it in a
    **fresh-context worker** with
    `--json --out <findings-path> <challenge-args>`, then the exact
    `CHARTER` block above as the labeled trailing block.
@@ -565,7 +572,8 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
 3. Paste an audit line into the transcript:
    `review iteration <n>: reviewer=<gauntlet|detect-evil>, verdict=<verdict>, findings=<count>,
    blocking=<blocking_count>, residual=<residual blocking figure>,
-   suppressed=<suppressed_count>, cumulative=<rounds>/<charters>`.
+   suppressed=<suppressed_count>, cumulative=<rounds>/<charters>`, and on iteration 1 with
+   `repo_briefs`, `briefs=<name>:<state>` for each entry.
 
    `cumulative` counts this pass and every round `prior_rounds` carried in, over the
    charters they were spent under — the change's running total, not this cycle's. It
@@ -771,6 +779,34 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    the same charter — narrowing to the latest diff would let a fix that breaks
    something upstream of it reach `approve`.
 
+### Repository briefs on the first pass
+
+`repo_briefs` makes iteration 1 of the run's first cycle wider, not longer. Without it, nothing here applies.
+
+- **Dispatch.** Each entry that carries a brief gets one dispatch beside the main one, under step 1's
+  rules, with `repo-brief=<path>` appended to the focus and a findings path of its own: the main path with
+  `-brief-<name>` before the extension. The main dispatch does not mention briefs, so a brief can add
+  findings but cannot weaken the main review. No review is told what another found. They may run at the
+  same time.
+- **Check** each artifact on its own under step 2. A brief review that gives a target-resolution error, or
+  no valid artifact after its one rerun or liveness replacement, is `failed`, and the pass goes on
+  without it, where step 2 would stop the run for the main review. A valid artifact without an account of the
+  brief's invariants is used as it is, and the state is `failed (no account)`. A silent worker
+  is a hold, as for any reviewer.
+- **Join.** Wait for every review, then treat them as one pass. Its verdict is `needs-attention` when any
+  of them says so, and its counts are the sums; steps 3 to 8 and the stop conditions read those. Each
+  finding gets one disposition in the run's one table. A concern that two reviews raised counts once in
+  the residual blocking figure, and the later finding cites the earlier disposition.
+- **Handed-over findings.** An entry that carries a findings path is not dispatched. Read and check its
+  artifact; its findings that have no disposition yet join this pass as if one of its reviews had returned
+  them. The main reviewer may well `approve`, since it has no brief; the pass is still `needs-attention`
+  while a handed-over blocking finding stands.
+- **Count** one iteration, one round and one pass record, whatever the number of dispatches.
+- **Later iterations** dispatch no brief, and neither does a later cycle, whose count starts again. The main reviewer alone checks a fix for a brief's finding.
+
+A brief is no authority. It changes no charter field, finding bar or severity, and its findings take step 5
+and step 6 like any other. Report each brief's state on every exit.
+
 ## Stop conditions
 
 **On every exit, whatever the verdict:** if the run reviewed the **working tree** *and
@@ -898,7 +934,8 @@ above 0 ends the budget: the run stopped as blocked at the iteration budget, eve
    not a branch, write `not applicable`.
 3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
 4. One public-safe line for each finding that still blocks, each outstanding note, and each finding the
-   run deferred (with its owner) or rejected; the follow-up-candidates table; and the review lens.
+   run deferred (with its owner) or rejected; the follow-up-candidates table; the review lens; and each
+   reviewer brief's state.
 5. Four numbered options with pros and cons, and one recommendation. An option that does not fit keeps
    its number and says why in one line.
    1. **Split:** named units, each with the criteria and findings it owns and an estimated size, their

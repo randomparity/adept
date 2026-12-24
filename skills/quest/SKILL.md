@@ -728,10 +728,10 @@ path would replace the branch as the review target.
 
 ```text
 check-edit-list=<path> names confirmed tests edited after confirmation, changed gate
-configuration, and added skip markers. Read it. For each entry, judge whether the frozen scope
-explains it and whether the check still catches what it caught before. An entry is information, not
-a finding; a check weakened without a reason in scope is a finding on its merits. "not computed"
-means unknown, not clean.
+configuration, added skip markers, and changed reviewer briefs. Read it. For each entry, judge
+whether the frozen scope explains it and whether the check still catches what it caught before. An
+entry is information, not a finding; a check weakened without a reason in scope is a finding on its
+merits. "not computed" means unknown, not clean.
 ```
 
 When a pass returns a verdict, append and read back one ledger line for the list it was given, so
@@ -739,8 +739,14 @@ that a resumed or budget-stopped run can tell. Each `<n>` is the entry count, fo
 `+not-computed` where that applies:
 
 ```text
-check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>
+check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>, reviewer briefs <n>
 ```
+
+**Select the repository's reviewer briefs.** Once per branch, before the first reviewer dispatch, select
+at most two under [reviewer briefs](../../references/reviewer-briefs.md) and keep the record it asks for.
+Briefs come from the base branch, never from this one. Give each selected brief to the first pass: as
+`$trial-loop`'s `repo_briefs`, or on `single-pass` as the depth reference says. A later pass or run on this
+branch gets none, except a review that was interrupted and the findings that an escalation hands over.
 
 On `iterating`, run `$trial-loop --reviewer gauntlet --base <BASE_BRANCH> <composed focus>`. On
 `single-pass`, dispatch the one `gauntlet` pass the reference specifies in a fresh-context
@@ -786,7 +792,8 @@ path or tracker issue — into the `WORK:REVIEW` comment and the PR body, howeve
 `approve` included. Carry the run's follow-up-candidates table, `rejected-with-evidence` findings,
 and its outstanding notes the same way, and each check-edit class that was `not computed` at the
 reviewed head, with its reason but no entries. Give the kind of condition and the unit or a count,
-never a path. The loop discloses each list however it ended, and a second run after a security round
+never a path. Add to the outstanding notes each reviewer-brief state that the reference marks as
+disclosed. The loop discloses each list however it ended, and a second run after a security round
 trip does not erase the first run's records. Those lists are the part a reader cannot reconstruct,
 and they are the only thing holding the orchestrator's own disposition judgment to account.
 
@@ -830,6 +837,7 @@ leave a class out. A command that fails makes its class `not computed`. Here
 | confirmed tests | each path that forge recorded and a later commit on this branch touched, with the confirming commit, its evidence word, and the later commits |
 | gate configuration | each changed path in the set below, with its status and group |
 | skip markers | `<path>:<line>` and the marker, for each added line that keeps a test from running |
+| reviewer briefs | each path from `git diff --no-renames --name-status "$base" HEAD -- ':(top).adept/reviewers'`, with its status and the words `not in effect for this review` |
 
 **Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
 from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:

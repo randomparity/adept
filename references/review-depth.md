@@ -148,6 +148,12 @@ attempt is not a valid independent pass and creates no additional retry budget.
 Report dispatch attempts separately from valid passes, and count only valid
 passes in the cumulative review-round figure.
 
+### Reviewer briefs beside a single pass
+
+When `$quest` selected [reviewer briefs](reviewer-briefs.md), dispatch each beside the one review and join
+them as `$trial-loop`'s *Repository briefs on the first pass* says. The pass is still one round. A blocking
+finding from any of its reviews takes the escalation route below.
+
 ## Escalation — an ordinary single pass is refutable
 
 This section applies to every routed single pass except the bounded
@@ -169,6 +175,9 @@ The single pass is **not** one of that run's iterations: it is an independent re
 and the loop's charter and disclosure obligations belong to the run that owns them. No pass
 changed the target before this escalation, so select a different focus lens under
 [review lenses](review-lenses.md). The loop then keeps that lens for every iteration.
+
+Reviewer briefs do not run again. Give the loop each finished brief review's findings path as `repo_briefs`,
+so that a finding only the brief could prompt is still dispositioned and fixed there.
 
 This is not a risk signal buying passes, which ADR 0049 forbids. A blocking finding is
 a defect a reviewer found and defended, not a forecast of what might go wrong, and the
