@@ -17,7 +17,9 @@ changes it between releases, so a copy kept in this repository goes stale.
 
 - **Absent:** run `prek install`. On Git older than 2.54 prek refuses that in a linked
   worktree; if the hook is still absent, run `prek install --scope repo`, the command prek's
-  error names. A failure outside that combination is not retried.
+  error names. A failure outside that combination is not retried. If older Git still
+  has no hook file after prek reports success, refuse: prek registered the hook in
+  configuration, which that Git ignores.
 - **Present:** have the installed prek generate its default launcher and its
   `--hook-command prek` launcher in a private temporary directory. Reuse the existing hook
   when it is an executable regular file, not a symlink, whose bytes equal one of them.

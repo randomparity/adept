@@ -16,8 +16,8 @@ Use the installed Git and prek. Diagnostics and repository artifacts stay public
 ## Task 1 — Install, reuse or refuse the pre-commit hook
 
 **Files.** Replace `scripts/setup-pre-commit.sh` and `scripts/setup-pre-commit-test.sh`.
-Modify `Justfile` (`hooks`), `scripts/verify-push-test.sh` (copies the helper into its
-fixture), `README.md` (hooks line) and `.claude-plugin/plugin.json` (7.48.2).
+Modify `Justfile` (`hooks`), `scripts/verify-push-test.sh` (its fixture copies the helper
+and uses the real prek, because a stub that installs nothing is refused on older Git), `README.md` (hooks line) and `.claude-plugin/plugin.json` (7.48.2).
 
 **Interfaces.** `scripts/setup-pre-commit.sh <pre-commit path>` runs from the worktree root.
 Exit 0 means the hook is installed or reusable and its directory
@@ -30,7 +30,8 @@ exists. Nonzero stops the recipe.
   with `prek install` in the recipe. Green: `just test setup-pre-commit`.
 - Mode: focused-test. Absent hook: `prek install` runs, its failure status is kept, and the
   hook then fires. A `git` wrapper that reports 2.53.0 makes the real prek refuse, and the
-  fallback installs the hook; with 2.54.0 a failing prek stub runs once. Same suite.
+  fallback installs the hook; after a registration by newer Git it refuses instead. With
+  2.54.0 a failing prek stub runs once. Same suite.
 - Mode: focused-test. Refusal of a custom command, an appended edit, another prek path, a
   non-executable file, symlinks, a directory, a FIFO, a prek that cannot generate launchers,
   a global `core.hooksPath`, `.` and `./`, an empty value and a file used as the hooks
