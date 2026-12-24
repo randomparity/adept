@@ -31,7 +31,8 @@ exists. Nonzero stops the recipe.
 - Mode: focused-test. Absent hook: `prek install` runs, its failure status is kept, and the
   hook then fires. A `git` wrapper that reports 2.53.0 makes the real prek refuse, and the
   fallback installs the hook; after a registration by newer Git it refuses instead. A
-  failing prek stub runs once under 2.54.0, in the owning checkout, and when it leaves a hook. Same suite.
+  failing prek stub runs once under 2.54.0, in the owning checkout, and when it leaves a hook.
+  Same suite.
 - Mode: focused-test. Refusal of a custom command, an appended edit, another prek path, a
   non-executable file, symlinks, a directory, a FIFO, a prek that cannot generate launchers,
   a global `core.hooksPath`, `.` and `./`, an empty value and a file used as the hooks
