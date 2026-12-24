@@ -9,7 +9,9 @@ back. The linked rules stay with their owners; this file adds no input and no st
 1. **The issue**, by number or URL. `$campaign` takes its usual selector.
 2. **`interaction: unattended`.** Without it a run assumes a human is present: it skips the risk
    gate, and it may end on a question nobody reads. A directly started run accepts no packet
-   without this line.
+   without this line. `$campaign` may also read the start as human-invoked, which authorizes it to
+   close issues shown as already fixed and to merge pull requests that pass the merge gate; see the
+   Authorization paragraph in [`$campaign`](../skills/campaign/SKILL.md).
 3. **Approval of the exclusions**, in one of two forms:
    - an **approval packet**: the operator's approval of the exact exclusions and owners for that
      issue; or
