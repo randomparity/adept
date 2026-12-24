@@ -57,8 +57,8 @@ a usable brief's name or a count, never a path or returned text.
 `dispatched` is finished from its artifact if that is valid, and dispatched again if not.
 
 **Dispatch.** Each brief review is the ordinary dispatch with `repo-brief=<path>` appended to the focus, its
-own findings path, and its own artifact checks.
-The ordinary review carries no brief. Nobody tells a reviewer what another found.
+own findings path, and its own artifact checks. The ordinary review carries no brief. Nobody tells a
+reviewer what another found.
 
 **Joining.** The pass waits for all its reviews. Its verdict is `needs-attention` when any of them says
 so. Findings share one table; one concern raised twice is counted once in the residual blocking figure.
