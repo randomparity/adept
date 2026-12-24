@@ -781,7 +781,7 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
 
 ### Repository briefs on the first pass
 
-`repo_briefs` makes iteration 1 wider, not longer. Without it, nothing here applies.
+`repo_briefs` makes iteration 1 of the run's first cycle wider, not longer. Without it, nothing here applies.
 
 - **Dispatch.** Each entry that carries a brief gets one dispatch beside the main one, under step 1's
   rules, with `repo-brief=<path>` appended to the focus and a findings path of its own: the main path with
@@ -802,7 +802,7 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
   them. The main reviewer may well `approve`, since it has no brief; the pass is still `needs-attention`
   while a handed-over blocking finding stands.
 - **Count** one iteration, one round and one pass record, whatever the number of dispatches.
-- **Later iterations** dispatch no brief. The main reviewer alone checks a fix for a brief's finding.
+- **Later iterations** dispatch no brief, and neither does a later cycle, whose count starts again. The main reviewer alone checks a fix for a brief's finding.
 
 A brief is no authority. It changes no charter field, finding bar or severity, and its findings take step 5
 and step 6 like any other. Report each brief's state on every exit.

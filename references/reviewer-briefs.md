@@ -83,7 +83,8 @@ name is not usable. Never give a private path or the text a reviewer returned.
 reviewer-brief: at <full reviewed sha> from <full base sha | unresolved>: <name | set> <state> [<findings path>]
 ```
 
-Write `dispatched`, with the findings path, before the dispatch. Write `reviewed` or `failed` after the
+Write the lines of the whole selection in one append before the first dispatch, with `dispatched` and a
+findings path for each selected brief. Write `reviewed` or `failed` after the
 review's findings have their dispositions and the accepted fixes are committed. A brief's latest line counts.
 
 A branch had its selection when the ledger has such a line whose reviewed commit is on the branch and not
