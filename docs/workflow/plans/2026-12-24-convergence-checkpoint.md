@@ -6,7 +6,7 @@ defines the resume for each answer; campaign relays; quest-log says what a park 
 stack: Markdown instructions; no script.
 Spec: `docs/workflow/specs/2026-12-24-convergence-checkpoint-design.md`. ADR 0124.
 
-Expected implementation size: 170–250 changed lines (M) — about 120 in trial-loop, 60 in quest, 15 in campaign, 8 in quest-log, one version line
+Expected implementation size: 170–250 changed lines (M) — counted per step below: about 120 in trial-loop, 60 in quest, 15 in campaign, 8 in quest-log, one version line
 
 ## Global Constraints
 
@@ -30,7 +30,7 @@ measurement (**Overrun checkpoint**), `$bounty` decompose and quest's `SCOPE CHE
 
 - Contract: the checkpoint, its triggers, options and resume paths. Mode: task-test-not-applicable.
   They are instructions an agent follows and no shipped code reads the record line, so no executable
-  observation can fail on them; cases E1–E9 judge them.
+  observation can fail on them; cases E1–E11 judge them.
 - Contract: the declared version. Mode: focused-test.
   `BASE_SHA=$(git rev-parse origin/main) just version-check` fails on the committed design, saying the
   version is not greater than the base's, and passes once `7.53.0` is committed.
@@ -47,14 +47,15 @@ measurement (**Overrun checkpoint**), `$bounty` decompose and quest's `SCOPE CHE
      *Caller contract*: carry the records; a stopped run goes on only by "one more pass".
 2. `skills/quest/SKILL.md`, step 6: carry the records in the ledger beside the cumulative figure;
    replace the *Approved continuation* resume bullet with one entry per answer; the unattended and
-   ledger-lost rules. *On a Blocker*: the park note holds the checkpoint.
+   ledger-lost rules. *On a Blocker*: the park note holds the checkpoint, and the approval note
+   repeats its records.
 3. `skills/campaign/SKILL.md`, step 5: relay the checkpoint whole; one answer per row and pass; who
    files the split units.
-4. `skills/quest-log/SKILL.md`: the `WORK:TRAJECTORY` row, and how a checkpoint counts in the existing
-   run-record keys.
+4. `skills/quest-log/SKILL.md`: the `WORK:TRAJECTORY` row names the checkpoint. In the run record, each
+   checkpoint question is one `ask-budget`, and each stop with a blocker outstanding one `budget-stops`.
 5. Set the version. Run `just shape-check`, `just version-check`, `just records` and the Markdown
    checks; commit.
 6. Run the evaluation. Repair and run one confirming pass if a case fails; a second failure parks.
 
-**Acceptance.** The spec's Success items hold when read against the diff, and E1–E9 pass.
+**Acceptance.** The spec's Success items hold when read against the diff, and E1–E11 pass.
 **Rollback.** Revert the commits. Posted park notes stay readable.
