@@ -25,7 +25,7 @@ A brief is usable when all of this holds:
 - It is a regular file of at most 8192 bytes. Its name is lowercase letters and digits, in words joined
   by single hyphens, at most 64 characters before `.md`.
 - It starts with YAML frontmatter. `name` equals the file name without `.md`. `paths` lists 1 to 20
-  usable patterns. Other keys are ignored.
+  patterns, all of them usable. Other keys are ignored.
 - The body has at least one top-level list item. Each item is one invariant that a diff can break.
 
 Each invariant ends in `Source:` and the path of the spec or decision record it comes from. The path is
@@ -34,8 +34,8 @@ character. A brief whose source is missing or breaks this is still used; the rev
 
 A pattern is a Git glob pathspec from the repository root, used as `:(top,glob)<pattern>`. `*` stays
 inside one directory, `**` crosses directories, and a directory covers everything below it. Braces do
-not expand. A pattern is not usable when it is empty, starts with `/`, `./`, `../`, `!` or `:`, or holds a
-single quote or a control character.
+not expand. A pattern is unusable if it is empty, starts with `/`, `!` or `:`, contains a single quote
+or a control character, or has any path component equal to `.` or `..`.
 
 ## Selection
 
@@ -97,6 +97,8 @@ on the base branch. The state is then `already run`, which needs no line, and no
 
 A brief still at `dispatched` when a new session resumes is settled in the next pass. If its artifact
 passes `$trial-loop` step 2's checks, apart from the `run_id` that ended with the old session, hand it over.
-If not, dispatch it again with a new findings path. A session without the ledger takes the states from the
-latest complete `WORK:TRAJECTORY` posted by its own account or by an owner, member or collaborator;
-without either it selects again.
+If not, dispatch it again with a new findings path.
+
+If the ledger is missing or has no brief states for this branch, use the latest complete
+`WORK:TRAJECTORY` that carries those states and was posted by the session's own account or by an
+owner, member or collaborator. If neither source has brief states for this branch, select again.

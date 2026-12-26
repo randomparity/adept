@@ -39,8 +39,8 @@ A brief is usable when it is a regular file named `<name>.md`, with `<name>` in 
 most 8 KiB; `name` equals the file name; `paths` has 1 to 20 usable patterns; and the body has at least
 one top-level list item. Each item is one invariant and ends in `Source:` and a repository path. A
 missing source does not make the brief unusable; the reviewer reports it. A pattern is used as
-`:(top,glob)<pattern>`. One that is empty, starts with `/`, `./`, `../`, `!` or `:`, or holds a single quote or a
-control character is unusable. Braces do not expand.
+`:(top,glob)<pattern>`. A pattern is unusable if it is empty, starts with `/`, `!` or `:`, contains a single
+quote or a control character, or has any path component equal to `.` or `..`. Braces do not expand.
 
 **Selection.** Pin `origin/<BASE_BRANCH>` as a full SHA. List with `git ls-tree`, read with `git show`,
 and match each usable brief against the branch diff with `git diff --no-renames --name-only`. Order by
