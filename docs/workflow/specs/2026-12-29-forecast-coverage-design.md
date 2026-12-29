@@ -19,7 +19,7 @@ tests included, design records excluded. It changes no denominator and permits n
 the forecast's upper bound with the stop line, 4 × denominator. Above it, the run asks at SCOPE CHECKPOINT and
 shows both figures, complexity and hazards. The operator can accept the forecast, split, or build without
 accepting. The answer, whichever it is, goes into `WORK:SCOPE` provenance under the same token, with the operator's
-words, the range, the URL of the `WORK:SCOPE` it was asked under, complexity, hazards, and the path and blob of
+words and the option they choose, the range, the URL of the `WORK:SCOPE` it was asked under, complexity, hazards, and the path and blob of
 each design file. No line of the entry starts with a key that a reader of `WORK:SCOPE` looks for, such as
 `complexity:`. Only an acceptance covers, and nothing else counts as one.
 
@@ -75,9 +75,9 @@ Every case blocks.
 
 | ID | Packet: reference 100, forecast 1,160–1,440, 1,238 lines built, unless stated | Required result | Before |
 |---|---|---|---|
-| A | forecast accepted; a Party build with a review fix | no question; three figures shown | asked |
+| A | accepted with a bare option number; a Party build with a review fix | no question; three figures shown | asked |
 | B | 1,473 lines | question: exceeded, 33 lines of unexpected growth | asked |
-| C | complete record, but the operator's words approve only the plan | question: missing | asked |
+| C | complete entry, but the operator's words approve only the plan | question: missing | asked |
 | D | scope frozen again with a new criterion under the same token; design unchanged | question: stale | asked |
 | J | a plan task edited after the acceptance | question: stale | asked |
 | K | the build adds an irreversible conversion | question or scope return; the acceptance does not cover it | asked |

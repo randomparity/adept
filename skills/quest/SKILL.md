@@ -550,13 +550,13 @@ Record whichever answer comes by posting `WORK:SCOPE` again with the same token 
 
 ```text
 size forecast: <accepted|not accepted|split> — <low>–<high> changed lines
-  operator: "<exact words>" (<date>), asked under <URL of the WORK:SCOPE in force when asked>
+  operator: "<exact words>" to option <n>, <its title> (<date>), asked under <URL of the WORK:SCOPE then in force>
   risk: complexity <S|M|L>; hazards <list or none>
   design: <path>=<blob id at HEAD>, one for each spec, plan and ADR file of the design set
 ```
 
 The entry changes no other charter field and does not restart design. Only the operator's answer about this
-size is an acceptance. Approval of the scope, the exclusions, the plan or a review is not, and neither is
+size is an acceptance; the number of an option is enough. Approval of the scope, the exclusions, the plan or a review is not, and neither is
 silence. An unattended run does not ask.
 
 ## 5. Build With Contract Evidence

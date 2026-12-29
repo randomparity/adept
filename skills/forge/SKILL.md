@@ -127,8 +127,8 @@ build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × den
 
 The forecast is the plan's reviewed range from before this design cycle's build: the one in the
 `size forecast:` entry `$quest` recorded, else the one in the plan as committed before the first build
-commit under the current scope. An entry asked under a scope with another token or other charter fields
-belongs to an earlier cycle, such as the one before a split, and supplies no forecast. Lines up to the
+commit under the current scope. An entry asked under a scope with another token, outcome, completion
+criteria, exclusions or surface belongs to an earlier cycle and supplies no forecast. Lines up to the
 upper bound are planned size, and lines beyond it are unexpected growth. When the plan was corrected
 later under the same scope, show the new range beside the first one and count growth from the first
 until the operator accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
@@ -141,7 +141,7 @@ an interactive run continues without a question only under an accepted forecast
 HEAD, for every build again, and one that you cannot establish does not hold:
 
 - **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words
-  accept this size. Approval of a scope, plan or review does not count.
+  accept this size or choose the option that does. Approval of a scope, plan or review does not count.
 - **Scope:** its token, outcome, completion criteria, exclusions and surface equal those of the `WORK:SCOPE`
   the entry says it was asked under, and the scope and design require all of the built work.
 - **Risk:** complexity and hazards are those in the entry, and the build adds no hazard to them.
