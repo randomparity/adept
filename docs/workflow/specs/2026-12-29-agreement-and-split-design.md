@@ -15,8 +15,9 @@ may recommend a split that leaves it in both halves.
 Clean extensions; no responsibility moves.
 
 **The record (`$spellcraft`).** When a decision rests on more than one observation of the same state, or of
-states that have to match, its Verification entry also gives the fields below. Independent conditions keep
-ordinary entries.
+states that have to match, its Verification entry also gives the fields below. Different facts about
+one subject have to match when the subject can change between the calls. Independent conditions keep ordinary
+entries.
 
 | Field | Content |
 |---|---|
