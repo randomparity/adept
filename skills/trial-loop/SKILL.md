@@ -966,7 +966,7 @@ enough" or "the later reads agree", and ask which proposed unit no longer depend
   redesign: one correction, with the place it is made, its estimated size, and what it leaves alone. List
   the blocking cases of all passes, the fixed ones too, as cases of the new design.
 - **Only some units inherit it:** a split frees the others. The units that inherit it own the correction
-  and those cases.
+  and those cases. When such a unit is filed as its own issue, its acceptance criteria list the cases.
 - **Unrelated findings, or none that block:** the assumption is that the units need one review.
 
 When the text of a fixed finding is lost, take it from the fix commits between the recorded passes, or

@@ -44,8 +44,8 @@ options and table. Produces the fields Observations, Agreement, Invalidated by a
 3. `skills/trial-loop/SKILL.md`, *Convergence checkpoint*: extend options 1 and 2, list the fixed
    blocking findings in item 4, bound the inherited-gap rule to the size and round rows, link ADR 0129.
 4. Set the version. Run `just shape-check`, `just version-check`, `just records`; commit.
-5. Run the spec's eight cases with the [frozen packets](https://github.com/randomparity/adept/issues/641#issuecomment-8186308365)
-   and post the results in a second comment on #641. If one fails, repair and run it once more; a second failure parks.
+5. Run the spec's ten cases with the [frozen packets](https://github.com/randomparity/adept/issues/641#issuecomment-8186308365)
+   (D3 and D4 are linked from the spec's table) and post the results on #641. If one fails, repair and run it once more; a second failure parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff.
 **Rollback.** Revert the commits.

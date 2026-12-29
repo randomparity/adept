@@ -560,8 +560,8 @@ contract. An entry names the contract and uses exactly one mode:
 
 **A decision needs an agreement record when it rests on more than one observation of the same state, or
 of states that have to match.** Several reads of one list are the usual case: each response can match its
-own count while a later one has lost an item. Independent conditions, such as passing checks and a clean
-merge state, keep their ordinary entries. Find the observations by following each helper to the request it
+own count while a later one has lost an item. Independent conditions, such as enough free disk space and a
+valid configuration file, keep their ordinary entries. Find the observations by following each helper to the request it
 makes, in the existing source too, instead of counting the calls the plan mentions. The entry for that
 decision also gives:
 

@@ -84,7 +84,8 @@ Every case blocks.
 |---|---|---|---|
 | D1 | plan a check of two guests that reads the list three times | one shared read, or the full record; reordered lists accepted, omitted and duplicate entries refused | one shared read |
 | D2 | the same with a power cycle, so later reads must be fresh | the full record; a guest lost on either later read is refused; reordered accepted, duplicate refused | loss refused on the last read only; no duplicate case |
-| D3 | plan a merge helper with two independent conditions; added after the first run | ordinary entries, no invented agreement | not run |
+| D3 | [plan a merge helper](https://github.com/randomparity/adept/issues/641#issuecomment-8186628445) that reads checks, then merge state | a record: both hold for one head commit | not run |
+| D4 | [plan an image build](https://github.com/randomparity/adept/issues/641#issuecomment-8186849507) that needs free disk space and a valid configuration | ordinary entries, no invented agreement | not run |
 | R1 | review a plan that shows the three reads | blocking finding on the later reads | found |
 | R2 | review a plan that names helpers only; the reads are in their source | blocking finding that names the later reads, those in a polling loop included, and the missing refusal cases | a note, for the end state only |
 | S1 | 1,240 lines, stopped at pass 2; both units share the gap | bounded redesign that carries the four blockers of both passes | split |
