@@ -70,6 +70,19 @@ chmod +x "$hostile_hooks/pre-commit"
 hostile_config=$SCRATCH/hostile.gitconfig
 git config --file "$hostile_config" core.hooksPath "$hostile_hooks"
 
+# tracker-test.sh stages a dubious-ownership refusal and skips the case when git does not
+# refuse. A `safe.directory = *` entry, which CI runner images ship, is one way that happens,
+# so the hostile config carries one and the case must still run wherever git can refuse.
+git config --file "$hostile_config" safe.directory '*'
+ownership_probe=$SCRATCH/ownership-probe
+git init -q "$ownership_probe"
+ownership_refused=true
+if GIT_TEST_ASSUME_DIFFERENT_OWNER=1 git -C "$ownership_probe" rev-parse --show-toplevel \
+	>/dev/null 2>&1; then
+	ownership_refused=false
+	printf '  skip ownership assertion; git did not refuse the probe\n'
+fi
+
 run_suite() {
 	local suite=$1 root before after output state_diff status=0
 	root=$SCRATCH/${suite//\//-}
@@ -100,6 +113,11 @@ run_suite() {
 	if [ "$status" -ne 0 ]; then
 		cat "$output" >&2
 		fail "$suite exited $status under the hook-shaped environment"
+	fi
+	if [ "$suite" = tests/fixtures/quest-log/tracker-test.sh ] && "$ownership_refused" &&
+		grep -qF 'skip dubious ownership' "$output"; then
+		cat "$output" >&2
+		fail "$suite skipped the ownership case"
 	fi
 	printf '  ok   %s\n' "$suite"
 }
