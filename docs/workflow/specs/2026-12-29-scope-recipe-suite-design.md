@@ -39,7 +39,7 @@ No ownership change.
 
 | Contract | Mode and evidence |
 |---|---|
-| Selection behavior | `focused-test`: `just test scope-recipe`. Cases: a later copy by another login; a later block with another token; only a copy; an incomplete later block; latest across pages; no comments; failed read; login case; quoted block; token outside the identity field; wrapped identity field; longer token. Red: before the fence is named, no fence is found. |
+| Selection behavior | `focused-test`: `just test scope-recipe`. Cases: a later copy by another login; a later block with another token; only a copy; an incomplete later block; latest across pages; no comments; failed read; login case; quoted block; token outside the identity field; wrapped identity field; longer token; CRLF body. Red: before the fence is named, no fence is found. One-time build check: with the author condition, then the token condition, removed from a scratch copy, their cases fail. |
 | Fence name `read-scope` | `focused-test`: the same suite extracts by this name. |
 | Posting-recipe sentence | `task-test-not-applicable`: prose; repository rule 4 forbids asserting it. |
-| Version bump | `focused-test`: `just version-check`. |
+| Version bump | `focused-test`: `BASE_SHA=<base> just version-check`. |
