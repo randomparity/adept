@@ -24,7 +24,8 @@ One task: the check is useless without the record that the question writes.
 
 **Interfaces.** Consumes the plan's `Expected implementation size` line, the `WORK:SCOPE` provenance and
 forge's `overrun-checkpoint` and `overrun-decision` ledger lines. Produces a `size forecast:` entry in
-provenance and the ledger lines `build-size` and `overrun-covered`.
+provenance and the ledger line `build-size`, which also
+holds the result of the check.
 
 **Verification**
 
