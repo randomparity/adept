@@ -59,6 +59,17 @@ snapshot_state() {
 		"$destination/external-two"
 }
 
+# The other ambient channel: the global and system config files. A machine-wide
+# core.hooksPath runs the developer's hooks on every fixture commit, so every suite below
+# gets a global and a system file whose pre-commit refuses. GIT_CONFIG_NOSYSTEM=0 undoes the
+# value this script's own clear_git_env exported, so a suite has to set it itself.
+hostile_hooks=$SCRATCH/hostile-hooks
+mkdir -p "$hostile_hooks"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$hostile_hooks/pre-commit"
+chmod +x "$hostile_hooks/pre-commit"
+hostile_config=$SCRATCH/hostile.gitconfig
+git config --file "$hostile_config" core.hooksPath "$hostile_hooks"
+
 run_suite() {
 	local suite=$1 root before after output state_diff status=0
 	root=$SCRATCH/${suite//\//-}
@@ -75,6 +86,9 @@ run_suite() {
 		GIT_WORK_TREE="$worktree_one" \
 		GIT_INDEX_FILE="$worktree_one_index" \
 		GIT_CONFIG="$common_dir/config" \
+		GIT_CONFIG_GLOBAL="$hostile_config" \
+		GIT_CONFIG_SYSTEM="$hostile_config" \
+		GIT_CONFIG_NOSYSTEM=0 \
 		"$repo_root/$suite" >"$output" 2>&1 || status=$?
 
 	snapshot_state "$after"
@@ -193,71 +207,6 @@ exit 127
 STUB
 chmod +x "$stub_bin/git"
 assert_twins_stop 'git reported no local env vars'
-
-# The other ambient channel: the global and system config *files*. clear_git_env clears
-# GIT_CONFIG, GIT_CONFIG_PARAMETERS and GIT_CONFIG_COUNT, so the cases above cover the
-# selectors -- but a `safe.directory` entry covering a fixture reaches git through neither,
-# and it is honoured in protected configuration. That entry neutralizes
-# GIT_TEST_ASSUME_DIFFERENT_OWNER, which is how tracker-test.sh's dubious-ownership case
-# skipped on both CI runners for as long as it existed: the runner images ship a permissive
-# global config, so the one arm of the fix that matters operationally was never exercised.
-# The config below is that runner-shaped condition, and the property is that the suite runs
-# the case under it rather than announcing a skip.
-#
-# Asserted only where the probe reproduces the refusal at all, probed the way the case stages
-# it. Where it does not there is nothing here to pin, and the skip below reports the condition
-# it observed plus the `safe.directory` entries in scope -- the same discrimination the two
-# suites' own skips make, for the same reason: git declining to refuse has two causes and the
-# probe establishes neither.
-#
-# tracker-test.sh alone stands for all three sites. The check-records-test.sh twins carry
-# the identical isolation, and a run of either builds roughly seven thousand files; `just
-# records` compares the two byte for byte, so a copy drifting from the other is already
-# caught, and the CI log shows whether their case ran.
-permissive_config=$SCRATCH/permissive.gitconfig
-cat >"$permissive_config" <<'CONFIG'
-[safe]
-	directory = *
-CONFIG
-ownership_probe=$SCRATCH/ownership-probe
-ownership_env=(
-	GIT_CONFIG_GLOBAL=/dev/null
-	GIT_CONFIG_SYSTEM=/dev/null
-	GIT_TEST_ASSUME_DIFFERENT_OWNER=1
-)
-ownership_safe_directories() { # repo -> the entries in scope under ownership_env
-	local repo=$1 entries status=0
-	entries=$(cd "$repo" && env "${ownership_env[@]}" \
-		git config --show-origin --get-all safe.directory) || status=$?
-	# 1 is git's "no such key", the ordinary answer. Anything above it is a query
-	# that never ran, which must not read as an empty list (ADR 0005).
-	case $status in
-	0) printf '%s' "${entries//$'\n'/; }" ;;
-	1) printf 'none' ;;
-	*) printf 'unknown, git config exited %d' "$status" ;;
-	esac
-}
-git init -q "$ownership_probe"
-if (cd "$ownership_probe" &&
-	env "${ownership_env[@]}" git rev-parse --show-toplevel) >/dev/null 2>&1; then
-	printf '  skip ownership case; git did not refuse the probe under GIT_TEST_ASSUME_DIFFERENT_OWNER (safe.directory in scope: %s)\n' \
-		"$(ownership_safe_directories "$ownership_probe")"
-else
-	ownership_output=$SCRATCH/ownership.output
-	ownership_status=0
-	env GIT_CONFIG_GLOBAL="$permissive_config" GIT_CONFIG_SYSTEM="$permissive_config" \
-		"$repo_root/tests/fixtures/quest-log/tracker-test.sh" \
-		>"$ownership_output" 2>&1 || ownership_status=$?
-	if [ "$ownership_status" -ne 0 ]; then
-		cat "$ownership_output" >&2
-		fail "tracker-test.sh exited $ownership_status under a permissive git config"
-	fi
-	if grep -qF 'skip dubious ownership' "$ownership_output"; then
-		cat "$ownership_output" >&2
-		fail 'tracker-test.sh skipped the ownership case under a permissive git config'
-	fi
-	printf '  ok   tracker-test.sh runs the ownership case under a permissive git config\n'
-fi
 
 suites_failed=0
 for suite_pid in "${suite_pids[@]}"; do

@@ -19,7 +19,9 @@
 #
 #   clear_git_env            unsets the variables git reports as
 #                            repository-local, so a caller's GIT_DIR or
-#                            GIT_INDEX_FILE cannot reach a fixture's `git -C`
+#                            GIT_INDEX_FILE cannot reach a fixture's `git -C`,
+#                            and points git at no global or system config, so
+#                            a machine-wide core.hooksPath cannot either
 #   fixture_init <label>     sets FIXTURE_LABEL, creates SCRATCH under TMPDIR,
 #                            and installs the EXIT trap
 #   fixture_scratch <prefix> creates a further scratch directory at
@@ -55,6 +57,7 @@ clear_git_env() {
 		[ -n "$variable" ] || continue
 		unset "$variable"
 	done <<<"$variables"
+	export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 }
 
 fixture_scratch() { # prefix -- sets FIXTURE_SCRATCH
