@@ -537,8 +537,10 @@ to detect arbitrary out-of-band edits.
 Once the design files have had their last edit, an interactive `full-spec` run compares the upper bound of
 the plan's `Expected implementation size` with the stop line, 4 × the design denominator. At or below it, ask
 nothing. Above it, ask at SCOPE CHECKPOINT, because `$forge` would otherwise stop a build that went as
-planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Show the fixed reference with
-its stop line, the reviewed forecast, that nothing is built yet, the complexity and the hazards. Offer:
+planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Do not ask again when the latest
+entry described below already answers for this scope, range and set of design blobs. Show the fixed reference
+with its stop line, the reviewed forecast, the measured size of what is already built or that nothing is, the
+complexity and the hazards. Offer:
 
 1. **Accept the forecast.** Forge does not ask about size while its conditions hold.
 2. **Split now.** This takes the route of forge's overrun split.
@@ -549,7 +551,7 @@ Record whichever answer comes by posting `WORK:SCOPE` again with the same token 
 ```text
 size forecast: <accepted|not accepted|split> — <low>–<high> changed lines
   operator: "<exact words>" (<date>), asked under <URL of the WORK:SCOPE in force when asked>
-  complexity: <S|M|L>; hazards: <list or none>
+  risk: complexity <S|M|L>; hazards <list or none>
   design: <path>=<blob id at HEAD>, one for each spec, plan and ADR file of the design set
 ```
 

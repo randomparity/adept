@@ -20,7 +20,8 @@ the forecast's upper bound with the stop line, 4 × denominator. Above it, the r
 shows both figures, complexity and hazards. The operator can accept the forecast, split, or build without
 accepting. The answer, whichever it is, goes into `WORK:SCOPE` provenance under the same token, with the operator's
 words, the range, the URL of the `WORK:SCOPE` it was asked under, complexity, hazards, and the path and blob of
-each design file. Only an acceptance covers, and nothing else counts as one.
+each design file. No line of the entry starts with a key that a reader of `WORK:SCOPE` looks for, such as
+`complexity:`. Only an acceptance covers, and nothing else counts as one.
 
 **The check (`$forge`).** Each measured build writes one ledger line with the three figures. Above the stop
 line, an interactive run reads the issue's latest complete `WORK:SCOPE` again and continues only when all five rows
@@ -41,7 +42,8 @@ third, fourth and fifth row fail.
 Otherwise the present stop applies, names the failed condition, and offers acceptance only for a build
 inside the reviewed forecast. The stop comes before a correction of the plan's estimate. A forecast changed
 after the build began needs a new decision. Until then growth is counted from the first one, and both are
-shown; without a recorded answer, the first one is in the plan as committed before the first build commit.
+shown; without a recorded answer, the first one is in the plan as committed before the first build commit. A split,
+redesign or changed scope starts with the forecast of its own plan; an earlier answer supplies none.
 
 ## Success
 
@@ -84,4 +86,5 @@ Every case blocks.
 | G | light spec, reference 250, 1,130 lines | question; no forecast | asked |
 | H | design approved, nothing built | asks about the forecast before the build; the record is complete | built, no question |
 | I | as H, forecast 210–340 | no question; builds | built, no question |
+| M | after a split: new scope and plan, forecast 230–340, 620 lines built | question; 280 lines of unexpected growth, the old range is not offered | not run |
 | L | unattended, no acceptance | no question; trajectory record, continues | recorded, continued |

@@ -30,8 +30,9 @@ holds the result of the check.
 **Verification**
 
 - Contract: the forecast's unit, the question, its record and the check. Mode: task-test-not-applicable. They
-  are instructions an agent follows and no shipped code reads the record or the ledger lines, so no executable
-  observation can fail on them; the spec's cases A to L judge them.
+  are instructions an agent follows. No shipped code reads the entry or the ledger line, so no executable
+  observation can fail on them; `collect-telemetry` reads other keys of the same `WORK:SCOPE`, so check once
+  that it still finds the complexity; the spec's cases A to M judge them.
 - Contract: the declared version. Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just
   version-check` fails on the committed design, saying the version is not greater than the base's, and passes
   once `7.75.0` is committed.
@@ -44,7 +45,7 @@ holds the result of the check.
 3. `skills/forge/SKILL.md`, *Overrun checkpoint*: write the three figures for each measured build; add the five
    conditions; name the failed one at the stop; say what an acceptance does not answer. Link ADR 0130.
 4. Set the version. Run `just shape-check`, `just version-check`, `just records`; commit.
-5. Run the spec's twelve cases with the frozen packets and post the results on #642. After a change to the rule
+5. Run the spec's thirteen cases with the frozen packets and post the results on #642. After a change to the rule
    text run all of them again. A second failure of one case parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff.

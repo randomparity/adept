@@ -125,11 +125,13 @@ three figures, and repeat them in the result and in every message about size:
 build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × denominator>; forecast <low>–<high>|none; actual <measured>, <n|n/a> beyond forecast; <below stop line|accepted <url>|not accepted: <condition>|unattended>
 ```
 
-The forecast is the plan's reviewed range from before the build: the one in the `size forecast:` entry
-`$quest` recorded, else the one in the plan as committed before the first build commit. Lines up to its
+The forecast is the plan's reviewed range from before this design cycle's build: the one in the
+`size forecast:` entry `$quest` recorded, else the one in the plan as committed before the first build
+commit under the current scope. An entry asked under a scope with another token or other charter fields
+belongs to an earlier cycle, such as the one before a split, and supplies no forecast. Lines up to the
 upper bound are planned size, and lines beyond it are unexpected growth. When the plan was corrected
-later, show the new range beside the first one and count growth from the first until the operator
-accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
+later under the same scope, show the new range beside the first one and count growth from the first
+until the operator accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
 
 Above `4 × denominator`, compared as integers — the smallest multiple at which every band reaches
 the next band's mapped denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) —
