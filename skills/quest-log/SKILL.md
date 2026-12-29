@@ -722,11 +722,13 @@ read_scope() { # owner/repo issue token producer-login
 }
 ```
 
-It prints the block's `url`, `created_at` and `body`. It looks for the token only on the scope identity
-line and the indented lines that continue it. `null` with exit 0 means that the issue has no authoritative scope; right after posting one, it
-means that no reader can use the posted block. A nonzero exit is a failed read, which says nothing about the scope: hold and
-retry, and do not treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so
-it cannot equal a user's.
+It prints the block's `url`, `created_at` and `body`. It looks for the token only on the scope
+identity line and the indented lines that continue it. `null` with exit 0 means that the issue has
+no authoritative scope; right after posting one, it means that no reader can use the posted block.
+
+A nonzero exit is a failed read, which says nothing about the scope: hold and retry, and do not
+treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so it cannot
+equal a user's.
 
 ### Recipe: read a label's application time (staleness)
 
