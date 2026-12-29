@@ -80,7 +80,8 @@ run_verifier_with_git() {
 	local input=$1 git_bin=$2
 	printf '%b' "$input" | (
 		cd "$REPO"
-		PATH="$git_bin:$BIN:$PATH" JUST_LOG="$LOG" SOURCE_REPO="$REPO" "$VERIFIER"
+		PATH="$git_bin:$BIN:$PATH" TMPDIR="$SCRATCH" JUST_LOG="$LOG" \
+			SOURCE_REPO="$REPO" "$VERIFIER"
 	)
 }
 
@@ -210,7 +211,8 @@ setup_output=$(run_verifier_with_git \
 	"refs/heads/main $OBJECT refs/heads/main 0000000000000000000000000000000000000000\\n" "$FAIL_BIN" 2>&1)
 setup_status=$?
 set -e
-[[ $setup_status -ne 0 && $setup_output == *'retained cleanup path'* ]] ||
+[[ $setup_status -ne 0 &&
+	$setup_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'worktree setup failure should retain and report cleanup path'
 
 cat >"$FAIL_BIN/git" <<EOF
@@ -227,7 +229,8 @@ cleanup_output=$(run_verifier_with_git \
 	"refs/heads/main $OBJECT refs/heads/main 0000000000000000000000000000000000000000\\n" "$FAIL_BIN" 2>&1)
 cleanup_status=$?
 set -e
-[[ $cleanup_status -eq 2 && $cleanup_output == *'retained cleanup path'* ]] ||
+[[ $cleanup_status -eq 2 &&
+	$cleanup_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'worktree cleanup failure should retain and report cleanup path'
 
 new_repo
@@ -238,7 +241,8 @@ failure_output=$(run_verifier_with_git \
 failure_status=$?
 unset FAIL_CI
 set -e
-[[ $failure_status == 73 && $failure_output == *'retained cleanup path'* ]] ||
+[[ $failure_status == 73 &&
+	$failure_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'cleanup failure should preserve the ci failure status'
 
 RM_FAIL_BIN=$SCRATCH/failing-rm
