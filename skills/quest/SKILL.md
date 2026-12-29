@@ -532,6 +532,35 @@ and a reviewed design artifact otherwise known or observed to change before the 
 On either, invalidate the report and audit again -- the workflow does not claim
 to detect arbitrary out-of-band edits.
 
+### Size question before the build
+
+Once the design files have had their last edit, an interactive `full-spec` run compares the upper bound of
+the plan's `Expected implementation size` with the stop line, 4 × the design denominator. At or below it, ask
+nothing. Above it, ask at SCOPE CHECKPOINT, because `$forge` would otherwise stop a build that went as
+planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Do not ask again when the latest
+entry described below, read under `$forge`'s author rule, already answers for this scope, range and set of
+design blobs. Show the fixed reference
+with its stop line, the reviewed forecast, the measured size of what is already built or that nothing is, the
+complexity and the hazards. Offer:
+
+1. **Accept the forecast.** Forge does not ask about size while its conditions hold.
+2. **Split now.** This takes the route of forge's overrun split.
+3. **Build without accepting.** Forge asks if the build passes the stop line.
+
+Record whichever answer comes by posting `WORK:SCOPE` again with the same token and one more `provenance` entry:
+
+```text
+size forecast: <accepted|not accepted|split> — <low>–<high> changed lines
+  operator: "<exact words>" to option <n>, <its title> (<date>), asked under <URL of the WORK:SCOPE then in force>
+  risk: complexity <S|M|L>; hazards <list or none>
+  design: <path>=<blob id at HEAD>, one for each spec, plan and ADR file of the design set
+```
+
+The entry changes no other charter field and does not restart design. Only the operator's answer about this
+size is an acceptance; the number of an option is enough. Approval of the scope, the exclusions, the plan
+or a review is not, and neither is silence. Quote only the words that choose the option. Anything else the
+operator said goes in only as SCOPE CHECKPOINT's public-safe rule allows. An unattended run does not ask.
+
 ## 5. Build With Contract Evidence
 
 Before calling `$forge`, resolve its workspace with

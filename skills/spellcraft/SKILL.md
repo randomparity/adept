@@ -527,13 +527,16 @@ The header also carries one line, exactly:
 
 The range is a by-product of the file map and the task list you have just written, not new
 analysis: count what each task creates and changes and add it up. Exclude the design
-artifacts themselves — this measures the implementation the plan produces. The parenthetical
+artifacts themselves — this measures the implementation the plan produces, in the unit of `$forge`'s
+[overrun checkpoint](../forge/SKILL.md): added plus deleted lines, tests included. The parenthetical
 band is the complexity frozen before design, carried forward unchanged; only the numeric range is
 the plan's own estimate. The line is informational: step 3 never uses its range as the
 denominator. If the range appears inconsistent with the frozen complexity, explain the evidence
 rather than selecting a second band to make them agree. A demonstrated material scope change
 returns to explicit re-scoping and a new design cycle; a plan overestimate alone has no authority
-to widen the frozen baseline. The estimate is not an implementation budget or ceiling.
+to widen the frozen baseline. The estimate is not an implementation budget or ceiling, and it permits no
+size by itself: only the operator can accept it, through `$quest`'s
+[size question](../quest/SKILL.md#size-question-before-the-build).
 
 Give each task:
 

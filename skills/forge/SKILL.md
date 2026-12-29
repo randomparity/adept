@@ -118,17 +118,57 @@ the sum of added and deleted lines from `git diff --numstat "$(git merge-base HE
 origin/<BASE_BRANCH>)" HEAD -- . ':(exclude)docs/adr/' ':(exclude)docs/workflow/specs/'
 ':(exclude)docs/workflow/plans/'`: tests count, the design records `$spellcraft` already
 bounds do not, a binary entry counts 0 and is named, and the remote-tracking base keeps a
-stale local base from counting upstream commits. Above `4 × denominator`, compared as
-integers — the smallest multiple at which every band reaches the next band's mapped
-denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) — append
-and read back `overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>`
-for the measured range and stop before the result record; for Party this precedes step 6
-retention, and step 1's closed-without-retained resume passes through it first. Return the
-measured size, the denominator, the ratio, and a split proposal: the built changes grouped
+stale local base from counting upstream commits. Then append and read back one line with the
+three figures, and repeat them in the result and in every message about size:
+
+```text
+build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × denominator>; forecast <low>–<high>|none; actual <measured>, <n|n/a> beyond forecast; <below stop line|accepted <url>|not accepted: <condition>|unattended>
+```
+
+The forecast is the plan's reviewed range from before this design cycle's build: the one in the
+`size forecast:` entry `$quest` recorded, else the one in the plan as committed before the first build
+commit under the current scope. An entry asked under a scope with another token, outcome, completion
+criteria, exclusions, surface or complexity belongs to an earlier cycle and supplies no forecast. Lines up to the
+upper bound are planned size, and lines beyond it are unexpected growth. When the plan was corrected
+later under the same scope, show the new range beside the first one and count growth from the first
+until the operator accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
+
+Above `4 × denominator`, compared as integers — the smallest multiple at which every band reaches
+the next band's mapped denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) —
+an interactive run continues without a question only under an accepted forecast
+([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Now, not from a copy made
+earlier in the run, read the issue's latest complete `WORK:SCOPE` whose token equals the claim token and
+whose comment author is the claim's producer login. A block from any other author is not the charter, whatever
+it says, and this author rule also holds for the scope that an entry was asked under and for a recorded
+decision about an overrun. Each condition below must hold at the measured
+HEAD, for every build again, and one that you cannot establish does not hold:
+
+- **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words
+  accept this size or choose the option that does. Approval of a scope, plan or review does not count.
+- **Scope:** its token, outcome, completion criteria, exclusions and surface equal those of the `WORK:SCOPE`
+  the entry says it was asked under, and the scope and design require all of the built work.
+- **Risk:** complexity and hazards are those in the entry, and the build adds no hazard to them.
+- **Evidence:** `git rev-parse HEAD:<path>` gives the recorded blob for every design file, and the checks this
+  skill requires up to HEAD passed: in Cast the assembled-branch check; in Party that check, the closed
+  final review and the checks of its fixes.
+- **Size:** the measured size is not above the upper bound of the accepted range.
+
+When all hold, write the result record. An acceptance answers the size question and nothing else: a failed
+check, an open finding, a `required-failed` review, a new hazard and a later review stop keep their own rules,
+and none of them ships because the size was accepted.
+
+Otherwise append and read back
+`overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>` for the measured
+range and stop before the result record, also before correcting an estimate that was wrong; for Party
+this precedes step 6 retention, and step 1's closed-without-retained resume passes through it first.
+Return the three figures, the condition that failed, and a split proposal: the built changes grouped
 into independently shippable units, each naming its commits or files and the completion
 criteria it serves, and the unit this issue keeps.
 Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to continue
-as one PR or split; a continue decision recorded in `WORK:SCOPE` provenance changes no other
+as one PR or split. When the size is inside a reviewed forecast, a corrected one included, also offer
+to accept that forecast for later builds. `$quest`'s
+[size question](../quest/SKILL.md#size-question-before-the-build) gives the entry to record, and the
+acceptance is a continue decision for this range too. A continue decision recorded in `WORK:SCOPE` provenance changes no other
 charter field and does not restart design. On split the operator names each split-off
 unit's owning issue; the caller re-freezes the narrowed scope with those units excluded
 under their owners and starts a new design cycle, in which those whole units are removed as

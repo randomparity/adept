@@ -4,6 +4,10 @@
 
 Accepted (2026-12-04)
 
+> **Amended by [0130](0130-operator-accepted-size-forecast.md)**
+(2026-12-29): an explicit operator decision can accept a reviewed forecast, and a build inside it
+continues without the stop. The measurement, the 4x multiple and the unattended rule stand.
+
 ## Context
 
 Issue #543: `$forge` classifies a built diff that exceeds the plan estimate and keeps
