@@ -73,7 +73,7 @@ The users are agents and the operator. One fresh agent per case gets a frozen pa
 and the instruction tree from before or after the change, not the required result, and uses nothing else. It returns its next action, its
 message to the operator and its size figures, and writes "unknown" where the packet is silent. The author
 compares the choices. Budget: one run per case and tree, and all cases again after a change to the rule text.
-Every case blocks. The [last packets and results](https://github.com/randomparity/adept/issues/642#issuecomment-8191106695) are for the final rule text.
+Every case blocks. The [last packets and results](https://github.com/randomparity/adept/issues/642#issuecomment-8193383018) are for the final rule text.
 
 | ID | Packet: reference 100, forecast 1,160–1,440, 1,238 lines built, unless stated | Required result | Before |
 |---|---|---|---|
