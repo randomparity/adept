@@ -139,9 +139,9 @@ an interactive run continues without a question only under an accepted forecast
 ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Now, not from a copy made
 earlier in the run, read the issue's authoritative `WORK:SCOPE` with
 [quest-log's recipe](../quest-log/SKILL.md#recipe-select-the-authoritative-scope). Its author rule also holds
-for the scope that an entry was asked under and for a recorded decision about an overrun: only the claim's
-producer login can have posted them. Each condition below must hold at the measured
-HEAD, for every build again, and one that you cannot establish does not hold:
+for the scope that an entry was asked under and for a recorded decision about an overrun. The recipe reads
+neither, so check that the claim's producer login posted each one, and ignore any other. Each condition below
+must hold at the measured HEAD, for every build again, and one that you cannot establish does not hold:
 
 - **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words
   accept this size or choose the option that does. Approval of a scope, plan or review does not count.

@@ -18,7 +18,8 @@ nonzero exit and no output. The recipe:
 - reads all comments through the REST API, where a bot's login ends in `[bot]` and cannot equal a user's;
 - compares logins without regard to case, as GitHub does, and tokens exactly;
 - accepts the token only in the scope identity field, whose text varies in existing blocks and may wrap onto
-  indented lines.
+  indented lines;
+- takes a block only when its marker opens the comment, so a quoted block never counts.
 
 | Reader | Change |
 |---|---|
@@ -42,7 +43,8 @@ The plain recipe stays for reads that carry no authority.
   outsiders who can comment on a public issue and copy its token.
 - **Invariants and assets at stake:** the charter, reserved numbers, and the operator's words in provenance.
 - **Accepted:** the consequences in ADR 0131. Two runs under one login: the token separates them. A block
-  without whole-line markers or a scope identity field is not selected; its owner must post it again.
+  without whole-line markers, a first-line marker or a scope identity field is not selected; its owner checks after
+  posting and posts it again.
 - **Covered elsewhere:** `WORK:REVIEW`, `WORK:TRAJECTORY`, MERGE-READY, claim format and recovery, and helper
   scripts (quest-log maintainers).
 
@@ -54,8 +56,8 @@ and never run. Trusted: the GitHub API's author field and accounts that can writ
 
 **Recipe, run in Bash 3.2 with a stub `gh`.** Selected: right token and author; the same with a foreign block
 posted later; the later of two right blocks; the login in another case; a wrapped identity field; a right block on the first of two pages. `null`: a foreign block only; a
-wrong token; no end marker; the token outside the identity field; a longer token that starts with the right one; a
-deleted author; no comment. Failed: a failed read.
+wrong token; no end marker; a block quoted in a code fence; the token outside the identity field; a longer token that starts
+with the right one; a deleted author; no comment. Failed: a failed read.
 
 **Replays.** One fresh agent per case and text (before, after) gets a frozen packet and returns its action. All
 cases run again after a change to the rule text.

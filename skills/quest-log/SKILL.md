@@ -712,7 +712,9 @@ read_scope() { # owner/repo issue token producer-login
       | select((.user.login // empty | ascii_downcase) == ($login | ascii_downcase))
       | (.body | gsub("\r"; "")) as $text
       | ($text | split("\n")) as $lines
-      | select(($lines | index("<!-- WORK:SCOPE -->")) and ($lines | index("<!-- SCOPE:COMPLETE -->")))
+      # The marker opens the comment, so a block quoted further down never counts.
+      | select(first($lines[] | select(test("[^ \t]"))) == "<!-- WORK:SCOPE -->")
+      | select($lines | index("<!-- SCOPE:COMPLETE -->"))
       # A field that wraps continues on indented lines; join them before reading the token.
       | ($text | gsub("\n[ \t]+(?![-*+ \t])"; " ") | split("\n")) as $fields
       | select(any($fields[]; test("^[^a-z0-9]*scope identity\\b"; "i")
@@ -724,7 +726,11 @@ read_scope() { # owner/repo issue token producer-login
 
 It prints the block's `url`, `created_at` and `body`. It looks for the token only on the scope
 identity line and the indented lines that continue it. `null` with exit 0 means that the issue has
-no authoritative scope; right after posting one, it means that no reader can use the posted block.
+no authoritative scope.
+
+After posting a scope, run it and compare `url` with the new comment. `null` or another URL means
+that no reader can use the new block: post it again, with the opening marker as the first line and
+the token on the scope identity line.
 
 A nonzero exit is a failed read, which says nothing about the scope: hold and retry, and do not
 treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so it cannot
