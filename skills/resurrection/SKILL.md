@@ -41,9 +41,10 @@ actively working the same repo. Read → plan → one confirmation → apply.
    (a) no open/merged PR references it;
    (b) no branch matches its name/number (`git branch -a`, `git ls-remote --heads`);
    (c) no `WORK:SCOPE` annotation posted after the current `status:in-progress` label was
-       applied (liveness — read via the skill's latest-complete recipe, applying the
-       quest-log token-binding rule: an annotation whose token matches no live claim is
-       residue, not liveness);
+       applied (liveness). With a claim, only the authoritative one counts
+       ([quest-log's recipe](../quest-log/SKILL.md#recipe-select-the-authoritative-scope)).
+       With no claim, any complete one stops the reset, whoever posted it: list the issue as
+       *held*, with that comment's author, so the operator can decide;
    (d) the `status:` label's age exceeds the threshold (default 60 min), read via the
        skill's timeline recipe. **Empty timeline result = stale-unknown → do NOT reset;
        surface for a human.** Fail closed, never clobber.

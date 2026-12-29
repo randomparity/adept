@@ -116,14 +116,14 @@ Omit the trailer for standalone use with no
 linked issue. A caller whose own skill fixes the trailer, such as `$counterspell`, keeps it.
 Any other issue-backed delivery outside `$quest` ends with `Closes #<issue-number>`.
 
-On a `$quest` delivery, choose the trailer from the charter
-([ADR 0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)). Read the issue's
-latest complete `WORK:SCOPE` whose token equals the claim token and whose comment author is the
-claim's producer login; a matching block from any other author is not the charter. If it cannot
-be read, stop, naming the read and its retry, rather than guessing. Repeat its `narrowed from
-issue` entries under a `Narrowed from issue` heading, each item's text in a code span whose
-backtick fence is longer than any backtick run in the text, and keep every closing keyword
-(`close`, `fix`, `resolve` and their forms before `#N`) out of the body apart from the trailer.
+On a `$quest` delivery, choose the trailer from the charter ([ADR
+0101](../../docs/adr/0101-charter-narrowing-and-refs-binding.md)): the issue's authoritative
+`WORK:SCOPE`, selected with [quest-log's
+recipe](../quest-log/SKILL.md#recipe-select-the-authoritative-scope). If the read fails or finds
+none, stop, naming the read and its retry, rather than guessing. Repeat its `narrowed from issue`
+entries under a `Narrowed from issue` heading, each item's text in a code span whose backtick fence
+is longer than any backtick run in the text, and keep every closing keyword (`close`, `fix`,
+`resolve` and their forms before `#N`) out of the body apart from the trailer.
 
 - End with `Closes #<issue-number>` when the record says `narrowed from issue: none` or every
   entry names an owner other than `none`. After the create or edit, re-read the PR and require
