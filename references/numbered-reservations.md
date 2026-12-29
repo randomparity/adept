@@ -30,12 +30,12 @@ pagination or hold. Complete each source even if a high number is already known.
    validation and [quest-log liveness](../skills/quest-log/SKILL.md#claim-protocol)
    unchanged. Read each claimed issue's state/status using explicit repository and fields;
    malformed claims or unreadable state hold. Closed or stale claims contribute no scope.
-   For live claims on open issues, read complete comments with
-   `gh api 'repos/OWNER/REPO/issues/N/comments?per_page=100' --paginate`.
-   Select the latest complete WORK:SCOPE under the existing annotation rule; its scope
-   identity's annotation token must match the live holder exactly. A displaced token or
-   token mentioned elsewhere is not authority. Read numbered `path=value` entries in its
-   surface only. Missing matching complete scope contributes none; malformed/ambiguous
+   For live claims on open issues, check the comment count against the cap with
+   `gh api repos/OWNER/REPO/issues/N --jq .comments`, then select the authoritative
+   WORK:SCOPE with
+   [quest-log's recipe](../skills/quest-log/SKILL.md#recipe-select-the-authoritative-scope)
+   under the bounds above. Read numbered `path=value` entries in its surface only.
+   No authoritative scope contributes none; a failed read or malformed/ambiguous
    numbered entries hold. Do not infer ownership from account, age or Campaign identity.
 3. **Open PRs.** Enumerate the complete open PR set in the explicit destination repository.
    Read each PR's base/head immutable SHAs and number via `gh api repos/OWNER/REPO/pulls/N`.

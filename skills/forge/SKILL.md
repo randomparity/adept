@@ -137,10 +137,10 @@ Above `4 × denominator`, compared as integers — the smallest multiple at whic
 the next band's mapped denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) —
 an interactive run continues without a question only under an accepted forecast
 ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Now, not from a copy made
-earlier in the run, read the issue's latest complete `WORK:SCOPE` whose token equals the claim token and
-whose comment author is the claim's producer login. A block from any other author is not the charter, whatever
-it says, and this author rule also holds for the scope that an entry was asked under and for a recorded
-decision about an overrun. Each condition below must hold at the measured
+earlier in the run, read the issue's authoritative `WORK:SCOPE` with
+[quest-log's recipe](../quest-log/SKILL.md#recipe-select-the-authoritative-scope). Its author rule also holds
+for the scope that an entry was asked under and for a recorded decision about an overrun: only the claim's
+producer login can have posted them. Each condition below must hold at the measured
 HEAD, for every build again, and one that you cannot establish does not hold:
 
 - **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words

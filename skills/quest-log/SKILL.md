@@ -315,14 +315,24 @@ claimants wins (ADR 0018 carries the probe evidence).
   any grammar check is a *malformed* claim: treated as foreign everywhere,
   never force-recoverable because no expected holder can be verified; clearing
   requires explicitly authorized manual `gh label delete` reconciliation.
-- **Token binding**: the claim token **is** the `WORK:SCOPE` annotation
-  token. A `WORK:SCOPE` annotation is authoritative only while its token
-  matches the issue's live claim; an annotation whose token matches no live
-  claim is a dead or displaced quest's residue — not liveness evidence, not
-  a scope charter, and never a reason to stop an active quest. Every
-  consumer that reads `WORK:SCOPE` for authority or liveness applies the
-  token match when a claim is present; on an issue with no claim at all the
-  annotation rule stands unchanged.
+- **Token and author binding**
+  ([ADR 0131](../../docs/adr/0131-scope-authority-by-token-and-producer.md)):
+  the claim token **is** the `WORK:SCOPE` annotation token. A complete
+  `WORK:SCOPE` is authoritative only while its scope identity names the
+  issue's live claim token **and** that claim's producer login posted it,
+  because anyone can copy the token into a comment on a public issue. The
+  latest block that meets both is the one; a block that misses either neither
+  counts nor hides it. Such a block is not a scope charter, a reservation or
+  liveness evidence, and never a reason to stop an active quest. Every
+  consumer that reads `WORK:SCOPE` for authority or liveness selects it with
+  [the recipe](#recipe-select-the-authoritative-scope).
+  - The author check adds to the token match and never replaces it: a shared
+    login does not show which run owns a claim. After another login recovers a
+    claim, the former owner's blocks stop counting, and the new owner posts
+    its own.
+  - With no claim, or a malformed one, no block is authoritative. A complete
+    block may then only be compared as history, or hold back a reset or
+    cleanup. A failed claim read is not "no claim": hold.
 - **Campaign attribution** (ADR0076): campaign persists each assigned scope token
   before dispatch and binds it to its worker in private manifest notes. Quest uses
   that token and names Campaign identity in WORK:SCOPE provenance. A shared login
@@ -473,7 +483,9 @@ Markdown except the body.
   [post-annotation recipe](#recipe-post-an-annotation), which refuses a block missing either.
 - **Latest-complete-wins.** The *last* complete block of a given type on the issue/PR is
   authoritative; earlier same-type blocks are superseded history. Writers append a fresh
-  complete block — no read-modify-delete race.
+  complete block — no read-modify-delete race. For a `WORK:SCOPE` read as authority or
+  liveness, the last is taken only among blocks that pass the
+  [token and author binding](#claim-protocol).
 - **Whole-line-anchored matching.** Markers match only as an entire line (`^<!-- WORK:TYPE
   -->$`). A fenced code block containing the string must not false-match.
 
@@ -682,7 +694,35 @@ gh issue view "$N" --json comments \
   --jq '[.comments[].body | select(test("(?m)^<!-- WORK:TRAJECTORY -->$") and test("(?m)^<!-- TRAJECTORY:COMPLETE -->$"))] | last'
 ```
 
-Swap `issue`→`pr` and the type name as needed. `last` implements latest-complete-wins.
+Swap `issue`→`pr` and the type name as needed. `last` implements latest-complete-wins. This read
+checks no author, so use it only where the block carries no authority; for a `WORK:SCOPE` that does,
+use the next recipe.
+
+### Recipe: select the authoritative scope
+
+Run it in Bash. Take the token and the producer login from the issue's row in `claim-list`, never from
+a comment.
+
+```bash
+read_scope() { # owner/repo issue token producer-login
+  local pages
+  pages=$(gh api "repos/$1/issues/$2/comments?per_page=100" --paginate --slurp) || return 1
+  jq --arg token "$3" --arg login "$4" '
+    [.[][]
+      | select((.user.login // empty | ascii_downcase) == ($login | ascii_downcase))
+      | (.body | gsub("\r"; "") | split("\n")) as $lines
+      | select(($lines | index("<!-- WORK:SCOPE -->")) and ($lines | index("<!-- SCOPE:COMPLETE -->")))
+      | select(any($lines[]; test("^[^a-z0-9]*scope identity\\b"; "i")
+          and ([scan("[0-9A-Za-z-]+")] | index($token))))
+      | {url: .html_url, created_at, body}]
+    | last' <<<"$pages"
+}
+```
+
+It prints the block's `url`, `created_at` and `body`. `null` with exit 0 means that the issue has no
+authoritative scope. A nonzero exit is a failed read, which says nothing about the scope: hold and
+retry, and do not treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so
+it cannot equal a user's.
 
 ### Recipe: read a label's application time (staleness)
 
