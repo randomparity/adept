@@ -687,6 +687,9 @@ post_annotation() { # kind(issue|pr) number type bodyfile
 }
 ```
 
+After posting a `WORK:SCOPE`, run the [check in the scope recipe](#recipe-select-the-authoritative-scope)
+against the new comment.
+
 ### Recipe: read the latest complete annotation of a type
 
 ```bash
@@ -703,7 +706,7 @@ use the next recipe.
 Run it in Bash. Take the token and the producer login from the issue's row in `claim-list`, never from
 a comment.
 
-```bash
+```bash name=read-scope
 read_scope() { # owner/repo issue token producer-login
   local pages
   pages=$(gh api "repos/$1/issues/$2/comments?per_page=100" --paginate --slurp) || return 1
