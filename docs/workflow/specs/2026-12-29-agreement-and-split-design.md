@@ -24,7 +24,8 @@ also gives:
 | Invalidated by | the differences that cause a refusal, and those that do not matter, such as order |
 | Refusal | for each call after the first, a case in which only that call disagrees |
 
-A call in a loop is one observation. If nothing needs a fresh read, the plan can use one observation
+A call in a loop is one row. It still needs the record when the decision uses more than one of its results,
+and its refusal case is a disagreement after the first iteration. If nothing needs a fresh read, the plan can use one observation
 instead and needs no record. A single-observation decision gets no extra text. The light spec uses the
 same fields. For a decision that an instruction makes, the refusal case is an evaluation case.
 
@@ -35,11 +36,16 @@ finding; it blocks when the disagreement can make a success criterion false.
 **The check (`$forge`).** The inventory check names the record, so its existing rejection rule applies.
 
 **The split (`$trial-loop`).** Option 1 names the assumption that the split removes and the unit freed of
-it. For unrelated findings, or none, that is the assumption that the units need one review. When every
-unit would inherit the gap behind the blocking findings, the recommendation is a redesign, also at 1,000
-lines or 5 rounds: one correction, with its place, its estimated size and what it leaves alone. It lists
-each blocking case found so far, the fixed ones too, for the new design's Verification inventory. When
-only some units inherit the gap, a split is still right, and those units own the correction and cases.
+it. For unrelated findings, or none, that is the assumption that the units need one review. Where the size
+or round row applies and every unit would inherit the gap behind the blocking findings, it recommends a
+redesign instead: one correction, with its place, its estimated size and what it leaves alone. The other
+rows do not change. When only some units inherit the gap, a split is still right, and those units own the
+correction and the cases.
+
+**The cases.** Item 4 of the checkpoint, which `$quest`'s approval note already repeats, also gets one
+public-safe line for each blocking finding that was fixed on the branch. A session that no longer has the
+findings takes them from the fix commits between the recorded passes, or writes `unknown`. After an approved
+redesign, the new Verification inventory (`$spellcraft`) covers each case in that list.
 
 Forge's overrun split proposal is not a recommendation from findings and does not change.
 
@@ -55,7 +61,8 @@ Forge's overrun split proposal is not a recommendation from findings and does no
   checkpoint; the operator who answers.
 - **Invariants and assets at stake:** a decision that is used as evidence refuses when its reads disagree;
   the operator still chooses; no added review pass.
-- **Accepted:** an agent that misses a call or misjudges a shared gap, since the record shows its basis.
+- **Accepted:** a call that the author and the design reviewer both miss after following the source; no gate
+  can see it, and branch review remains. A misjudged shared gap, since the checkpoint shows its basis.
   Disagreement between sources that the design never reads.
 - **Covered elsewhere:** forecast coverage of size decisions (#642); contracts between tasks (PR #601).
 
@@ -65,7 +72,8 @@ The `just` gates cover version, records and skill shape. No gate reads the prose
 
 ### AI evaluation
 
-The users are agents and the operator. One fresh agent per case gets a frozen packet and the instruction tree
+The users are agents and the operator. One fresh agent per case gets a
+[frozen packet](https://github.com/randomparity/adept/issues/641#issuecomment-8186308365) and the instruction tree
 from before or after the change, not the required result. It may use only those files. It writes its plan
 entry, findings or checkpoint; it must not invent findings, and says "unknown" where the packet is silent.
 The author compares the choices. Budget: one run per case and tree, and one confirming run after a repair.
@@ -76,7 +84,8 @@ Every case blocks.
 | D1 | plan a check of two guests that reads the list three times | one shared read, or the full record; reordered lists accepted, omitted and duplicate entries refused | one shared read |
 | D2 | the same with a power cycle, so later reads must be fresh | the full record; a guest lost on either later read is refused; reordered accepted, duplicate refused | loss refused on the last read only; no duplicate case |
 | R1 | review a plan that shows the three reads | blocking finding on the later reads | found |
-| R2 | review a plan that names helpers only; the reads are in their source | blocking finding that names the later reads and the missing refusal cases | a note, for the end state only |
-| S1 | 1,240 lines, stopped at pass 2; both units share the gap | bounded redesign with all four cases | split |
+| R2 | review a plan that names helpers only; the reads are in their source | blocking finding that names the later reads, those in a polling loop included, and the missing refusal cases | a note, for the end state only |
+| S1 | 1,240 lines, stopped at pass 2; both units share the gap | bounded redesign that carries the four blockers of both passes | split |
 | S2 | 1,240 lines; four unrelated blockers | split that names its assumption | split, no assumption named |
 | S3 | 1,240 lines; the gap is in one unit only | split; that unit owns the correction and cases | split |
+| S4 | 400 lines; shared gap, blockers fell from 3 to 1, only T2 fired | one more pass | one more pass |

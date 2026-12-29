@@ -5,7 +5,7 @@ Architecture: `$spellcraft` owns the record and the review focus, `$forge` check
 `$trial-loop` owns the recommendation. Tech stack: Markdown instructions; no script.
 Spec: `docs/workflow/specs/2026-12-29-agreement-and-split-design.md`. ADR 0129.
 
-Expected implementation size: 50–90 changed lines (M) — counted per step below: about 40 in spellcraft, 25 in trial-loop, 5 in forge, one version line
+Expected implementation size: 50–90 changed lines (M) — about 40 in spellcraft, 25 in trial-loop, 5 in forge, one version line
 
 ## Global Constraints
 
@@ -28,7 +28,7 @@ options and table. Produces the fields Observations, Agreement, Invalidated by a
 
 - Contract: the record, the review focus, forge's check and the split rule. Mode:
   task-test-not-applicable. They are instructions an agent follows and no shipped code reads the fields,
-  so no executable observation can fail on them; the spec's cases D1 to S3 judge them.
+  so no executable observation can fail on them; the spec's cases D1 to S4 judge them.
 - Contract: the declared version. Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just
   version-check` fails on the committed design, saying the version is not greater than the base's, and
   passes once `7.74.0` is committed.
@@ -37,14 +37,15 @@ options and table. Produces the fields Observations, Agreement, Invalidated by a
 
 1. `skills/spellcraft/SKILL.md`:
    - step 2, **Verification** inventory: after the two modes, add the four fields and when they apply;
-     add the missing record to the list of plan defects.
+     add the missing record to the list of plan defects; after an approved redesign, cover the listed cases.
    - step 1, light lane: its Validation section uses the same record.
    - step 3, focus text: add one paragraph for both lanes that has the reviewer follow the calls.
 2. `skills/forge/SKILL.md`, inventory check: add the record beside the two modes.
-3. `skills/trial-loop/SKILL.md`, *Convergence checkpoint*: extend options 1 and 2, add the inherited-gap
-   rule above the recommendation table, and link ADR 0129.
+3. `skills/trial-loop/SKILL.md`, *Convergence checkpoint*: extend options 1 and 2, list the fixed
+   blocking findings in item 4, bound the inherited-gap rule to the size and round rows, link ADR 0129.
 4. Set the version. Run `just shape-check`, `just version-check`, `just records`; commit.
-5. Run the seven cases. If one fails, repair and run it once more; a second failure parks.
+5. Run the spec's eight cases with the [frozen packets](https://github.com/randomparity/adept/issues/641#issuecomment-8186308365)
+   and post the results in a second comment on #641. If one fails, repair and run it once more; a second failure parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff.
 **Rollback.** Revert the commits.

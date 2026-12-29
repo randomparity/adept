@@ -26,10 +26,11 @@ units repeat the same reads, a split moves the gap into two changes.
    review pass is added. `$forge` rejects a plan whose entry lacks the record.
 3. A split offered at the convergence checkpoint names the assumption it removes and the unit that is
    freed of it.
-4. When every unit would inherit the gap behind the blocking findings, a redesign is recommended in
-   place of a split, whatever the size or the number of rounds. It is one bounded correction, and the
-   cases found so far, the fixed ones included, become cases of the new design. This changes a default;
-   the operator can still choose the split.
+4. Where the size or round row recommends a split but every unit would inherit the gap behind the
+   blocking findings, a redesign is recommended instead. It is one bounded correction, and the blocking
+   cases found so far, the fixed ones included, become cases of the new design. Item 4 of the checkpoint
+   lists them, because the approval note repeats that item. This changes a default; the operator can
+   still choose the split.
 
 ## Consequences
 
@@ -41,7 +42,8 @@ units repeat the same reads, a split moves the gap into two changes.
 ## Considered & rejected
 
 - **Do nothing.** verified: with the skills at `2f6decb`, a fresh agent given a 1,240-line change whose
-  two units shared the gap recommended the split and wrote that the split alone does not remove it.
+  two units shared the gap recommended the split and wrote that the split alone does not remove it
+  ([packet S1 and result](https://github.com/randomparity/adept/issues/641#issuecomment-8186308365)).
 - **A third verification mode for repeated observations.** judgment: complexity. It is still a focused
   test; only what the entry says about it grows.
 - **Put the pattern row above the size row for every change.** judgment: fit. A small change with a

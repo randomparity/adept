@@ -9,8 +9,8 @@ Amends [0053](0053-one-loop-ending-replaces-the-named-exits.md) and
 section.
 
 > **Amended by [0129](0129-agreement-between-observations-and-split-assumption.md)**
-(2026-12-29): a split names the assumption it removes. When every unit would inherit the gap behind the
-blocking findings, a bounded redesign is recommended before the size and round defaults apply.
+(2026-12-29): a split names the assumption it removes. Where the size or round default is a split but
+every unit would inherit the gap behind the blocking findings, a bounded redesign is recommended.
 
 ## Context
 
