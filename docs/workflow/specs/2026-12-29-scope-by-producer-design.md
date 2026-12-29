@@ -21,10 +21,11 @@ nonzero exit and no output. The recipe:
 
 | Reader | Change |
 |---|---|
-| `$deliver`, `$forge` | their own check becomes a reference; forge's still covers earlier scopes and overrun decisions, because `$quest` cites it |
+| `$deliver` | its own check becomes a reference; a failed read and `null` both stop delivery |
+| `$forge` | its own check becomes a reference that still covers earlier scopes and overrun decisions, because `$quest` cites it |
 | numbered reservations | uses the recipe; no authoritative block contributes no number, a failed read holds |
-| `$resurrection` | with a claim, the authoritative block; without one, any complete block stops the reset |
-| `$campaign` | none; it already refers to quest-log's selection rules |
+| `$resurrection` | blocks posted after the label, as now: with a claim, the authoritative one; without one, any complete one stops the reset, and the issue is listed as held |
+| `$campaign` | none; it refers to quest-log's rules, and without a claim an old denominator is history to compare |
 
 The plain recipe stays for reads that carry no authority.
 
@@ -51,7 +52,7 @@ and never run. Trusted: the GitHub API's author field and accounts that can writ
 ## Validation
 
 **Recipe, run in Bash 3.2 with a stub `gh`.** Selected: right token and author; the same with a foreign block
-posted later; the login in another case; a right block on the first of two pages. `null`: a foreign block only; a
+posted later; the later of two right blocks; the login in another case; a right block on the first of two pages. `null`: a foreign block only; a
 wrong token; no end marker; the token outside the identity line; a longer token that starts with the right one; a
 deleted author; no comment. Failed: a failed read.
 

@@ -21,7 +21,7 @@ or `null`; nonzero without output on a failed read. Consumes `claim-list`'s `tok
 **Verification**
 
 - Contract: the recipe. Mode: focused-test. A scratch script runs the recipe's block from `SKILL.md` with a stub
-  `gh` on the spec's twelve comment sets. Red: no such block. Green: twelve results as the spec names them.
+  `gh` on the spec's comment sets. Red: no such block. Green: every result as the spec names it.
 - Contract: the rule and its readers. Mode: task-test-not-applicable. Agents follow them and no code reads them,
   so nothing executable can fail; the spec's replays judge them.
 - Contract: the version. Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just version-check` fails

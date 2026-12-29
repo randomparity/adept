@@ -27,8 +27,8 @@ and `$forge` each added an author check; the other readers have none (#648).
 - When another login recovers a claim, the former owner's block stops counting, even with the same token, until
   the new owner posts its own. A number it reserved is not visible as a scope in that time; a pushed branch or
   a pull request still shows it, and the conflict check before merge remains.
-- Without a claim, an outsider's block can delay the reset of an abandoned issue. An operator sees the issue in
-  the sweep's table and can decide.
+- Without a claim, an outsider's block can delay the reset of an abandoned issue. The sweep lists
+  that issue as held, so an operator can decide.
 - An account with write access can edit another account's comment. That account is trusted already.
 
 ## Considered & rejected
