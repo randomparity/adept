@@ -122,7 +122,7 @@ stale local base from counting upstream commits. Then append and read back one l
 three figures, and repeat them in the result and in every message about size:
 
 ```text
-build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × denominator>; forecast <low>–<high>|none; actual <measured>, <n> beyond forecast; <below stop line|accepted <url>|not accepted: <condition>|unattended>
+build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × denominator>; forecast <low>–<high>|none; actual <measured>, <n|n/a> beyond forecast; <below stop line|accepted <url>|not accepted: <condition>|unattended>
 ```
 
 The forecast is the plan's reviewed range from before the build: the one in the `size forecast:` entry

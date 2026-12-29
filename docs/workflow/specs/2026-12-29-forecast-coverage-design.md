@@ -40,8 +40,8 @@ third, fourth and fifth row fail.
 
 Otherwise the present stop applies, names the failed condition, and offers acceptance only for a build
 inside the reviewed forecast. The stop comes before a correction of the plan's estimate. A forecast changed
-after the build began needs a new decision. Until then growth is counted from the first one, and both are shown; without a recorded
-answer, the first one is in the plan as committed before the first build commit.
+after the build began needs a new decision. Until then growth is counted from the first one, and both are
+shown; without a recorded answer, the first one is in the plan as committed before the first build commit.
 
 ## Success
 
