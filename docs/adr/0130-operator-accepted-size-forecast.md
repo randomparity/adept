@@ -9,10 +9,9 @@ Amends [0103](0103-forge-build-overrun-checkpoint.md) by one note in its Status 
 ## Context
 
 0103 stops an interactive build above four times the fixed design denominator, and the answer binds one
-exact range. A plan can forecast more than that from the start. One such plan forecast 1,160–1,440 lines
-against a denominator of 100, and forge asked although the build was inside it; other such builds were
-asked about again at each new range (#640). The question then no longer tells the operator which growth was
-not planned.
+exact range. A plan can forecast more than that from the start. Forge then asks although the build is inside
+the reviewed forecast, and asks again at each new range (#640). The question no longer tells the operator which
+growth was not planned.
 
 ## Decision
 
