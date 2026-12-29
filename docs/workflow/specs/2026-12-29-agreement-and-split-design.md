@@ -64,7 +64,7 @@ Forge's overrun split proposal is not a recommendation from findings and does no
 - **Accepted:** a call that the author and the design reviewer both miss after following the source; no gate
   can see it, and branch review remains. A misjudged shared gap, since the checkpoint shows its basis.
   Disagreement between sources that the design never reads.
-- **Covered elsewhere:** forecast coverage of size decisions (#642); contracts between tasks (PR #601).
+- **Covered elsewhere:** forecast coverage of size decisions (#642); contract-seam rules (PR #601).
 
 ## Validation
 
