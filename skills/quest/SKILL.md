@@ -538,7 +538,8 @@ Once the design files have had their last edit, an interactive `full-spec` run c
 the plan's `Expected implementation size` with the stop line, 4 × the design denominator. At or below it, ask
 nothing. Above it, ask at SCOPE CHECKPOINT, because `$forge` would otherwise stop a build that went as
 planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Do not ask again when the latest
-entry described below already answers for this scope, range and set of design blobs. Show the fixed reference
+entry described below, read under `$forge`'s author rule, already answers for this scope, range and set of
+design blobs. Show the fixed reference
 with its stop line, the reviewed forecast, the measured size of what is already built or that nothing is, the
 complexity and the hazards. Offer:
 
@@ -556,8 +557,9 @@ size forecast: <accepted|not accepted|split> — <low>–<high> changed lines
 ```
 
 The entry changes no other charter field and does not restart design. Only the operator's answer about this
-size is an acceptance; the number of an option is enough. Approval of the scope, the exclusions, the plan or a review is not, and neither is
-silence. An unattended run does not ask.
+size is an acceptance; the number of an option is enough. Approval of the scope, the exclusions, the plan
+or a review is not, and neither is silence. Quote only the words that choose the option. Anything else the
+operator said goes in only as SCOPE CHECKPOINT's public-safe rule allows. An unattended run does not ask.
 
 ## 5. Build With Contract Evidence
 

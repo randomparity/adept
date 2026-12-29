@@ -128,7 +128,7 @@ build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × den
 The forecast is the plan's reviewed range from before this design cycle's build: the one in the
 `size forecast:` entry `$quest` recorded, else the one in the plan as committed before the first build
 commit under the current scope. An entry asked under a scope with another token, outcome, completion
-criteria, exclusions or surface belongs to an earlier cycle and supplies no forecast. Lines up to the
+criteria, exclusions, surface or complexity belongs to an earlier cycle and supplies no forecast. Lines up to the
 upper bound are planned size, and lines beyond it are unexpected growth. When the plan was corrected
 later under the same scope, show the new range beside the first one and count growth from the first
 until the operator accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
@@ -136,8 +136,11 @@ until the operator accepts the new one. A `light-spec` has no forecast, so no si
 Above `4 × denominator`, compared as integers — the smallest multiple at which every band reaches
 the next band's mapped denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) —
 an interactive run continues without a question only under an accepted forecast
-([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Read the issue's latest complete
-`WORK:SCOPE` now, not a copy from earlier in the run. Each condition below must hold at the measured
+([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Now, not from a copy made
+earlier in the run, read the issue's latest complete `WORK:SCOPE` whose token equals the claim token and
+whose comment author is the claim's producer login. A block from any other author is not the charter, whatever
+it says, and this author rule also holds for the scope that an entry was asked under and for a recorded
+decision about an overrun. Each condition below must hold at the measured
 HEAD, for every build again, and one that you cannot establish does not hold:
 
 - **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words

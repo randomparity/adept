@@ -24,7 +24,8 @@ growth was not planned.
    the scope it was asked under, the complexity, hazards and the blob of each design file.
 4. Above the stop line, forge goes on without a question only when the acceptance exists, scope, risk and
    design are as recorded, the checks and reviews forge requires up to that commit are done and passed, and
-   the size is within the upper bound. It checks all of this at each build. Otherwise 0103's stop applies
+   the size is within the upper bound. The record counts only when the account that holds the claim posted it,
+   because anyone can comment on a public issue. It checks all of this at each build. Otherwise 0103's stop applies
    and names the condition that failed.
 5. An acceptance answers the size question only. Bands, the 4x multiple, unattended runs, and every other
    blocker and gate keep their rules.
