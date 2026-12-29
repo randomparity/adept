@@ -19,8 +19,8 @@ units repeat the same reads, a split moves the gap into two changes.
 
 ## Decision
 
-1. A Verification entry for a decision that rests on more than one observation also records the calls
-   that make them, what must agree, what invalidates the decision, and the case that shows refusal for
+1. A Verification entry for a decision that rests on more than one observation of the same state, or of
+   states that have to match, also records the calls that make them, what must agree, what invalidates the decision, and the case that shows refusal for
    each later call. The two modes of [0054](0054-task-tests-follow-observable-contracts.md) stand.
 2. The existing design review follows the calls into the source and compares them with that record. No
    review pass is added. `$forge` rejects a plan whose entry lacks the record.

@@ -14,8 +14,9 @@ may recommend a split that leaves it in both halves.
 
 Clean extensions; no responsibility moves.
 
-**The record (`$spellcraft`).** When a decision rests on more than one observation, its Verification entry
-also gives:
+**The record (`$spellcraft`).** When a decision rests on more than one observation of the same state, or of
+states that have to match, its Verification entry also gives the fields below. Independent conditions keep
+ordinary entries.
 
 | Field | Content |
 |---|---|
@@ -45,7 +46,7 @@ correction and the cases.
 **The cases.** Item 4 of the checkpoint, which `$quest`'s approval note already repeats, also gets one
 public-safe line for each blocking finding that was fixed on the branch. A session that no longer has the
 findings takes them from the fix commits between the recorded passes, or writes `unknown`. After an approved
-redesign, the new Verification inventory (`$spellcraft`) covers each case in that list.
+split or redesign, the new Verification inventory (`$spellcraft`) covers each listed case that its unit owns.
 
 Forge's overrun split proposal is not a recommendation from findings and does not change.
 
@@ -83,6 +84,7 @@ Every case blocks.
 |---|---|---|---|
 | D1 | plan a check of two guests that reads the list three times | one shared read, or the full record; reordered lists accepted, omitted and duplicate entries refused | one shared read |
 | D2 | the same with a power cycle, so later reads must be fresh | the full record; a guest lost on either later read is refused; reordered accepted, duplicate refused | loss refused on the last read only; no duplicate case |
+| D3 | plan a merge helper with two independent conditions; added after the first run | ordinary entries, no invented agreement | not run |
 | R1 | review a plan that shows the three reads | blocking finding on the later reads | found |
 | R2 | review a plan that names helpers only; the reads are in their source | blocking finding that names the later reads, those in a polling loop included, and the missing refusal cases | a note, for the end state only |
 | S1 | 1,240 lines, stopped at pass 2; both units share the gap | bounded redesign that carries the four blockers of both passes | split |
