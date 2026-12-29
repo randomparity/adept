@@ -161,7 +161,8 @@ sections: `Problem`, `Scope`, `Success`, and `Validation`, with the failure mode
 below as a third-level subsection of `Scope`. It is one independently implementable unit,
 not a task breakdown. Its Validation section inventories every material
 changed contract using the same `focused-test` and `task-test-not-applicable` fields the full
-plan requires below, including the concrete non-applicability reason rather than a prose test.
+plan requires below, including the concrete non-applicability reason rather than a prose test
+and the agreement record where a decision needs one.
 For a selected ownership change, use those same Scope and Validation sections to name the
 current and intended owner, affected callers and their migration, obsolete paths to remove,
 and retained compatibility paths with their protected contract and reason. Link each to the
@@ -557,6 +558,27 @@ contract. An entry names the contract and uses exactly one mode:
 - `Mode: task-test-not-applicable` names the changed surface and the concrete reason no
   task-specific executable or structural observation could fail meaningfully.
 
+**A decision needs an agreement record when it rests on more than one observation of the same state, or
+of states that have to match.** Several reads of one list are the usual case: each response can match its
+own count while a later one has lost an item. Different facts about one subject have to match when the
+subject can change between the calls: a file's checksum and its content must come from the same version.
+Independent conditions, such as enough free disk space and a valid configuration file, keep their ordinary
+entries. Find the observations by following each helper to the request it makes, in the existing source
+too, instead of counting the calls the plan mentions. The entry for that decision also gives:
+
+- **Observations:** each call whose result the decision uses, in order.
+- **Agreement:** what must be equal between them, item by item for lists.
+- **Invalidated by:** the differences that make the decision refuse, such as an omitted or duplicate
+  item, and those that do not matter, such as order.
+- **Refusal:** for each call after the first, the test case in which only that call disagrees and the
+  decision refuses. For a decision that an instruction makes, name an evaluation case.
+
+A call in a loop is one row. It still needs the record when the decision uses more than one of its
+results, and its refusal case disagrees after the first iteration. When nothing requires a fresh read,
+prefer one shared observation; it needs no record. After a split or redesign approved at
+`$trial-loop`'s [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), the inventory
+also covers each blocking case listed there that this unit still owns, the fixed ones included.
+
 Focused evidence covers only its named contract; one passing test cannot stand in for an unrelated
 contract in a mixed task. Reject the second mode when its reason is only file type, task size,
 convenience, or the existence of repository guardrails. It is also invalid for changed executable
@@ -578,6 +600,7 @@ plan containing one is not finished:
 - an instruction whose object is unnamed: handle the errors, validate the
   input, cover the edge cases. *Which* errors, and what should happen?
 - a `focused-test` entry that names no concrete test, red observation, or green command
+- a decision that needs an agreement record, without a complete one
 - a missing contract entry, or a categorical or vague `task-test-not-applicable` reason
 - a cross-reference used to avoid repeating something — "as in Task 4"
 - a step naming an outcome without the means to reach it
@@ -707,6 +730,13 @@ single-pass JSON artifact, freshness, validation, and malformed-retry contract:
   would cover: report them once against the entry, or, where the entry holds, as disclosed
   suppressions. A trigger outside the named deployments is at most a note stating the gap. A
   universal claim in Success or a criterion with no bound is one finding against the word.
+
+  Several observations: for each decision the design makes from data it reads, follow the named
+  helpers into the source and list the calls that are actually made, repeated and looped ones
+  included. When several observe the same state, or states that have to match, compare them with
+  the inventory's agreement record. A call missing from it, or a later call whose disagreement no
+  named case refuses, is a finding that names the call; it is blocking when that disagreement can
+  make a success criterion false.
 
   Full-spec plan, when present: phase ordering, missing prerequisites, steps that cannot run in the claimed order,
   rollback and cleanup paths, verification gaps, ungrounded references — a type, function,

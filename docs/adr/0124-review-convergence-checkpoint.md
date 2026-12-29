@@ -8,6 +8,10 @@ Amends [0053](0053-one-loop-ending-replaces-the-named-exits.md) and
 [0029](0029-budget-stops-resume-on-explicit-operator-approval.md), each by one note in its Status
 section.
 
+> **Amended by [0129](0129-agreement-between-observations-and-split-assumption.md)**
+(2026-12-29): a split names the assumption it removes. Where the size or round default is a split but
+every unit would inherit the gap behind the blocking findings, a bounded redesign is recommended.
+
 ## Context
 
 A blocked `$trial-loop` run asks the operator to approve or park. Changes reached five passes one

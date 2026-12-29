@@ -63,6 +63,11 @@ supported mode:
 - `task-test-not-applicable` names the changed surface and explains why no task-specific
   executable or structural observation could fail meaningfully.
 
+An entry for a decision that needs `$spellcraft`'s agreement record, because it rests on several
+observations of the same state or of states that have to match, also carries that record: the
+observations, what must agree, what invalidates the decision, and a refusal case for each later
+observation.
+
 When the approved design selects an ownership transition, every affected task's existing
 inventory and brief must also carry its criterion-linked transition evidence: current and
 intended owner; every affected direct caller and its migration; obsolete paths to remove;
