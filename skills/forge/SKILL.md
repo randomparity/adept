@@ -172,19 +172,18 @@ to record, and the acceptance can be the continue decision for this range too, b
 decisions below. The record of a continue or split answer names `<base-sha>..<head-sha>`. A continue
 decision recorded in `WORK:SCOPE` provenance changes no other charter field and does not restart
 design. On split the operator names each split-off unit's owning issue; the caller re-freezes the
-narrowed scope with those units excluded
-under their owners and starts a new design cycle, in which those whole units are removed as
-work the frozen scope no longer requires. Under an `unattended` charter the caller records
+narrowed scope with those units excluded under their owners and starts a new design cycle, in which
+those whole units are removed as work the frozen scope no longer requires. Under an `unattended` charter the caller records
 the overrun and split proposal in a `WORK:TRAJECTORY` and continues as one unit. On
 continue the caller passes back the URL of the `WORK:SCOPE` or `WORK:TRAJECTORY` comment
 recording it; append and read back `overrun-decision <base-sha>..<head-sha>: continue <url>`
 and write the result record without measuring again. Both records bind only their exact
 range: a range holding a checkpoint without a decision resumes at this stop, and any other
 range, including a split's new build, is measured afresh. At a resumed stop the caller first reads
-the issue for a recorded decision, and asks again unless one answers this exact range. A continue or
-split record answers only the commit range it names. An accepted forecast names no commit range: it
-answers only when all five conditions above hold with it at this range, whether it was given before
-the build or at this stop. The check removes no lines and resizes no denominator.
+the issue for a recorded decision. An interactive run asks again unless one answers this exact range:
+a continue or split record answers only the commit range it names, and an accepted forecast, which
+names none, answers only when all five conditions above hold with it at this range, whether it was
+given before the build or at this stop. The check removes no lines and resizes no denominator.
 
 **Caller contract.** If invoked inside `$quest`, completing the build and
 guardrails means proceed to the next step — do not end your turn. Stop only on
