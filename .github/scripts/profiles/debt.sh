@@ -64,10 +64,11 @@ profile_check_status() {
     err_full "E-STATUS-SCAN: $label: could not read the Status section (awk exit $read_section_status)"
     return 0
   fi
-  # In-memory, so this pipeline's status is a legitimate verdict (ADR 0005 decision 1). It
-  # carries no `head`, so 141 cannot reach it — ADR 0032 decision 3.
+  # In-memory, so grep's status is a legitimate verdict (ADR 0005 decision 1). A here-string,
+  # not a pipe: `grep -q` exits at the first match, and under pipefail a writer still sending
+  # then dies of SIGPIPE and turns that match into 141 — a false E-STATUS (#653).
   # shellcheck disable=SC2154 # assigned by read_section in check-records.sh, which sources this
-  if printf '%s\n' "$read_section_out" | grep -qi '^Open'; then
+  if grep -qi '^Open' <<<"$read_section_out"; then
     return 0
   fi
   err "E-STATUS: $label: Status must be 'Open' or carry a '> **Resolved by ...**' banner"

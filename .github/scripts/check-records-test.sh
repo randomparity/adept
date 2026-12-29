@@ -749,6 +749,25 @@ main() {
 > **Resolved by PR #2** (2026-01-01)"
   run_case "two resolution banners" 1 E-BANNER-COUNT "$d" BASE_SHA="$(base_of "$d")"
 
+  # A Status far larger than a pipe holds: a writer feeding `grep -q` through a pipe is still
+  # writing when grep matches `Open`, so under pipefail it fails every time, not by chance
+  # (#653). The first case judges it on the tree pass only, the second on the base pass only --
+  # there a false E-STATUS would turn the banner error into a W-LEGACY-SHAPE warning.
+  local long_open
+  long_open=$(
+    printf 'Open\n'
+    awk 'BEGIN { for (i = 0; i < 16384; i++) printf "%063d\n", i }'
+  )
+
+  d=$(case_dir long_status_new)
+  write_record "$d" "0002-long.md" "$long_open"
+  run_case "long open Status, new record" 0 - "$d" BASE_SHA="$(base_of "$d")"
+
+  d=$(case_dir long_status_base "$long_open")
+  write_record "$d" "0001-valid.md" "> **Resolved by PR #1** (2026-01-01)
+> **Resolved by PR #2** (2026-01-01)"
+  run_case "long open Status at base, banner error" 1 E-BANNER-COUNT "$d" BASE_SHA="$(base_of "$d")"
+
   d=$(case_dir no_target)
   sed '/^target: /d' "$d/docs/debt/0001-valid.md" >"$d/.tmp" && mv "$d/.tmp" "$d/docs/debt/0001-valid.md"
   run_case "no target line" 1 E-TARGET-MISSING "$d" BASE_SHA="$(base_of "$d")"
