@@ -74,13 +74,27 @@ git config --file "$hostile_config" core.hooksPath "$hostile_hooks"
 # refuse. A `safe.directory = *` entry, which CI runner images ship, is one way that happens,
 # so the hostile config carries one and the case must still run wherever git can refuse.
 git config --file "$hostile_config" safe.directory '*'
+# The probe reads no global or system file: clear_git_env above exported that. When git does
+# not refuse it, the skip reports what it observed and the entries in scope (ADR 0025).
+ownership_safe_directories() { # repo
+	local entries status=0
+	entries=$(GIT_TEST_ASSUME_DIFFERENT_OWNER=1 git -C "$1" \
+		config --show-origin --get-all safe.directory) || status=$?
+	# 1 is git's "no such key"; anything above it is a query that never ran (ADR 0005).
+	case $status in
+	0) printf '%s' "${entries//$'\n'/; }" ;;
+	1) printf 'none' ;;
+	*) printf 'unknown, git config exited %d' "$status" ;;
+	esac
+}
 ownership_probe=$SCRATCH/ownership-probe
 git init -q "$ownership_probe"
 ownership_refused=true
 if GIT_TEST_ASSUME_DIFFERENT_OWNER=1 git -C "$ownership_probe" rev-parse --show-toplevel \
 	>/dev/null 2>&1; then
 	ownership_refused=false
-	printf '  skip ownership assertion; git did not refuse the probe\n'
+	printf '  skip ownership assertion; git did not refuse the probe under GIT_TEST_ASSUME_DIFFERENT_OWNER (safe.directory in scope: %s)\n' \
+		"$(ownership_safe_directories "$ownership_probe")"
 fi
 
 run_suite() {
