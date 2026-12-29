@@ -58,6 +58,9 @@ while IFS= read -r variable; do
   [ -n "$variable" ] || continue
   unset "$variable"
 done <<<"$local_env_vars"
+# The global and system config files are the other ambient channel: a machine-wide
+# core.hooksPath would run the developer's hooks on every fixture commit.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CHECKER="$SCRIPT_DIR/check-records.sh"
@@ -2283,11 +2286,11 @@ STUB
   # configuration, so an entry covering this fixture — `*` in a global or system config file,
   # which is what a CI runner image ships — leaves git trusting the repository and the switch
   # with nothing to do: the probe succeeds and the case skips having proved nothing, wherever
-  # that config is in scope. The clearing at the top of this suite covers GIT_CONFIG,
-  # GIT_CONFIG_PARAMETERS and GIT_CONFIG_COUNT but not the global and system config files, and
-  # the two variables below are how git is told to read neither (documented since 2.32;
-  # /dev/null is git's own spelling for "no such file"). Measured on git 2.50.1 with a
-  # permissive global config in scope: the probe exits 0 without them and 128 with them.
+  # that config is in scope. The top of this suite already points git at no global or system
+  # config; the two variables below name both again so the stage does not depend on it
+  # (documented since 2.32; /dev/null is git's own spelling for "no such file"). Measured on
+  # git 2.50.1 with a permissive global config in scope: the probe exits 0 with that config
+  # read and 128 without it.
   #
   # Probe and case share one list so they can never stage different conditions — a probe that
   # measured a condition the case did not reproduce is how this skipped everywhere while

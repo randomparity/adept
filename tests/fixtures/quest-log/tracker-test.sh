@@ -119,12 +119,11 @@ assert_contains 'github' "$sandbox/out"
 # or system config file, which is what a CI runner image ships -- leaves git
 # trusting the repository and the switch with nothing to do: the probe below
 # succeeds and the case skips having proved nothing, on every runner. That is
-# the whole of the coverage gap. clear_git_env above clears GIT_CONFIG,
-# GIT_CONFIG_PARAMETERS and GIT_CONFIG_COUNT but not the global and system
-# config files, and the two variables below are how git is told to read neither
-# (documented since 2.32; /dev/null is git's own spelling for "no such file").
-# Measured on git 2.50.1 with a permissive global config in scope: the probe
-# exits 0 without them and 128 with them.
+# the whole of the coverage gap. clear_git_env above already points git at no
+# global or system config; the two variables below name both again so the stage
+# does not depend on it (documented since 2.32; /dev/null is git's own spelling
+# for "no such file"). Measured on git 2.50.1 with a permissive global config in
+# scope: the probe exits 0 with that config read and 128 without it.
 #
 # Probe and case share one list so they can never stage different conditions --
 # a probe that measured a condition the case did not reproduce is how this

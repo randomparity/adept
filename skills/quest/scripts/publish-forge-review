@@ -321,6 +321,15 @@ validate_content() {
 	esac
 }
 
+# A prose note about the final reviewer is not a forge record. A range or a result word
+# right after the label may be a malformed record, so such a line is not a note.
+is_reviewer_note() {
+	local note='^Final reviewer([^[:alnum:]]|$)'
+	local result='required-failed|not-required|closed|retained'
+	local shaped="^Final reviewer[^[:alnum:]]*([0-9a-fA-F]{4,}\.\.|$result)"
+	[[ $1 =~ $note ]] && ! [[ $1 =~ $shaped ]]
+}
+
 validate_phase_evidence() {
 	local fields head line range scope='' scope_count=0 pending=no record=no review='' delivered=''
 	fields=$(jq -er -Rs -L "$ROOT/skills/quest-log/assets" \
@@ -331,6 +340,7 @@ validate_phase_evidence() {
 	while IFS= read -r line; do
 		case $line in
 		'Final review'*)
+			if is_reviewer_note "$line"; then continue; fi
 			pending=no
 			record=no
 			if [ "$mode" = not-required ]; then

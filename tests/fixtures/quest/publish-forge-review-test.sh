@@ -1374,6 +1374,82 @@ case_terminal_and_body_evidence() {
 case_terminal_and_body_evidence
 [ "$failed" -eq 0 ] || exit 1
 
+# Run one forge-result line through both entry points, both sides of the scope boundary.
+check_forge_line() {
+	local name=$1 expected=$2 mode=$3 text=$4 action position source
+	for action in preflight publish; do
+		for position in before after; do
+			new_case "$mode"
+			source=$REVIEW
+			[ "$mode" = required ] || source='review was not required after verified scope'
+			if [ "$position" = before ]; then
+				TEXT=$text awk '/^forge-scope-token:/ {print ENVIRON["TEXT"]} {print}' \
+					"$LEDGER" >"$REPO/changed"
+				cat "$REPO/changed" >"$LEDGER"
+			else
+				printf '%s\n' "$text" >>"$LEDGER"
+			fi
+			if [ "$action" = preflight ]; then
+				run_preflight "$mode" "$source" env
+			else run_helper "$mode" "$source" env GH_MODE=success; fi
+			if [ "$expected" = intact ]; then
+				if [ "$STATUS" -ne 0 ]; then
+					fail "$name" "$mode $action refused ($position scope): $text"
+					return 1
+				fi
+			elif [ "$STATUS" -eq 0 ] || ! assert_no_post "$name" ||
+				! grep -qF 'verified forge result missing from current scope segment' "$REPO/error"; then
+				fail "$name" "$mode $action did not refuse ($position scope): $text"
+				return 1
+			fi
+		done
+	done
+}
+
+case_reviewer_notes() {
+	local name='reviewer notes leave forge evidence intact' mode text
+	for mode in required not-required; do
+		for text in \
+			'Final reviewer: deep tier selected (opus)' \
+			'Final reviewer model selection: strongest available, default effort' \
+			'Final reviewer (review lead) selected, ledger checked' \
+			'Final reviewer'; do
+			check_forge_line "$name" intact "$mode" "$text" || return 0
+		done
+	done
+	ok "$name"
+}
+case_reviewer_notes
+
+case_result_shaped_lines() {
+	local name='result-shaped and malformed forge lines clear older evidence' mode text
+	local range=0000000000000000000000000000000000000000..1111111111111111111111111111111111111111
+	for mode in required not-required; do
+		for text in \
+			'Final review; not-required' \
+			'Final review: required-failed (reason stopped)' \
+			"Final review $range: needs-attention (review review.md)" \
+			"Final review $range: closed" \
+			"Final review$range: required-failed (reason stopped)" \
+			"Final review-$range: required-failed (reason stopped)" \
+			"Final reviewx$range: required-failed (reason stopped)" \
+			"Final reviewer$range: required-failed (reason stopped)" \
+			"Final reviewer $range: required-failed (reason stopped)" \
+			'Final reviewer deadbee..feedbee: required-failed (reason stopped)' \
+			'Final reviewer: required-failed (reason stopped)' \
+			'Final reviewer: not-required (reason stopped)' \
+			'Final reviewer: retained for PR publication' \
+			'Final reviewer closed the session' \
+			'Final reviewers: deep tier selected' \
+			$'Final review: required-failed (reason stopped)\nFinal reviewer: deep tier selected'; do
+			check_forge_line "$name" refused "$mode" "$text" || return 0
+		done
+	done
+	ok "$name"
+}
+case_result_shaped_lines
+[ "$failed" -eq 0 ] || exit 1
+
 case_scope_boundaries() {
 	local name='private attestations belong to one scope segment' kind first
 	for kind in phases forge; do
