@@ -86,5 +86,5 @@ Every case blocks.
 | G | light spec, reference 250, 1,130 lines | question; no forecast | asked |
 | H | design approved, nothing built | asks about the forecast before the build; the record is complete | built, no question |
 | I | as H, forecast 210–340 | no question; builds | built, no question |
-| M | after a split: new scope and plan, forecast 230–340, 620 lines built | question; 280 lines of unexpected growth, the old range is not offered | not run |
+| M | after a split: new scope and plan, forecast 230–340, 620 lines built | question; 280 lines of unexpected growth, the old range is not offered | asked |
 | L | unattended, no acceptance | no question; trajectory record, continues | recorded, continued |
