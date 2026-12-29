@@ -710,17 +710,21 @@ read_scope() { # owner/repo issue token producer-login
   jq --arg token "$3" --arg login "$4" '
     [.[][]
       | select((.user.login // empty | ascii_downcase) == ($login | ascii_downcase))
-      | (.body | gsub("\r"; "") | split("\n")) as $lines
+      | (.body | gsub("\r"; "")) as $text
+      | ($text | split("\n")) as $lines
       | select(($lines | index("<!-- WORK:SCOPE -->")) and ($lines | index("<!-- SCOPE:COMPLETE -->")))
-      | select(any($lines[]; test("^[^a-z0-9]*scope identity\\b"; "i")
+      # A field that wraps continues on indented lines; join them before reading the token.
+      | ($text | gsub("\n[ \t]+(?![-*+ \t])"; " ") | split("\n")) as $fields
+      | select(any($fields[]; test("^[^a-z0-9]*scope identity\\b"; "i")
           and ([scan("[0-9A-Za-z-]+")] | index($token))))
       | {url: .html_url, created_at, body}]
     | last' <<<"$pages"
 }
 ```
 
-It prints the block's `url`, `created_at` and `body`. `null` with exit 0 means that the issue has no
-authoritative scope. A nonzero exit is a failed read, which says nothing about the scope: hold and
+It prints the block's `url`, `created_at` and `body`. It looks for the token only on the scope identity
+line and the indented lines that continue it. `null` with exit 0 means that the issue has no authoritative scope; right after posting one, it
+means that no reader can use the posted block. A nonzero exit is a failed read, which says nothing about the scope: hold and
 retry, and do not treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so
 it cannot equal a user's.
 
