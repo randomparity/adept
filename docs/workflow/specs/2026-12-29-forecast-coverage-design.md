@@ -18,18 +18,20 @@ tests included, design records excluded. It changes no denominator and permits n
 **The question (`$quest`).** After the scope audit and its last edit, an interactive `full-spec` run compares
 the forecast's upper bound with the stop line, 4 × denominator. Above it, the run asks at SCOPE CHECKPOINT and
 shows both figures, complexity and hazards. The operator can accept the forecast, split, or build without
-accepting. An acceptance goes into `WORK:SCOPE` provenance under the same token, with the operator's words, the
-range, complexity, hazards, and the path and blob of each design file. Nothing else counts as one.
+accepting. The answer, whichever it is, goes into `WORK:SCOPE` provenance under the same token, with the operator's
+words, the range, the URL of the `WORK:SCOPE` it was asked under, complexity, hazards, and the path and blob of
+each design file. Only an acceptance covers, and nothing else counts as one.
 
 **The check (`$forge`).** Each measured build writes one ledger line with the three figures. Above the stop
-line, an interactive run continues only when all five rows hold at the measured HEAD. Unknown means no.
+line, an interactive run reads the issue's latest complete `WORK:SCOPE` again and continues only when all five rows
+hold at the measured HEAD. Unknown means no.
 
 | Condition | Holds when |
 |---|---|
-| Decision | the current `WORK:SCOPE` quotes the operator accepting this forecast's size |
-| Scope | its token is the current one; outcome, criteria, exclusions and surface are unchanged; all built work is required by them |
+| Decision | that `WORK:SCOPE` quotes the operator accepting this forecast's size |
+| Scope | its token, outcome, criteria, exclusions and surface equal those at the recorded URL; all built work is required by them |
 | Risk | complexity and hazards are as recorded, and the build shows no new hazard |
-| Evidence | each design file has the recorded blob at HEAD, and the assembled-branch check passed there |
+| Evidence | each design file has the recorded blob at HEAD, and forge's required checks up to there passed: Cast's assembled-branch check; for Party that check, the closed final review and the checks of its fixes |
 | Size | actual ≤ upper bound |
 
 The rows are several observations that have to match: the recorded acceptance, the current scope, the design
@@ -37,8 +39,9 @@ blobs and the measured diff must belong together at one HEAD. Cases C, D, K, J a
 third, fourth and fifth row fail.
 
 Otherwise the present stop applies, names the failed condition, and offers acceptance only for a build
-inside the reviewed forecast. The stop comes before a correction of the plan's estimate. A forecast changed after the build began needs a new decision; growth is still
-counted from the first one, and both are shown.
+inside the reviewed forecast. The stop comes before a correction of the plan's estimate. A forecast changed
+after the build began needs a new decision. Growth is still counted from the first one, and both are shown; without a recorded
+answer, the first one is in the plan as committed before the first build commit.
 
 ## Success
 
@@ -62,22 +65,23 @@ The `just` gates cover version, records and skill shape. No gate reads the prose
 
 ### AI evaluation
 
-The users are agents and the operator. One fresh agent per case gets a [frozen packet](https://github.com/randomparity/adept/issues/642#issuecomment-8190381845) and the instruction tree
-from before or after the change, not the required result, and uses nothing else. It returns its next action, its
+The users are agents and the operator. One fresh agent per case gets a [frozen packet](https://github.com/randomparity/adept/issues/642#issuecomment-8190542179)
+and the instruction tree from before or after the change, not the required result, and uses nothing else. It returns its next action, its
 message to the operator and its size figures, and writes "unknown" where the packet is silent. The author
 compares the choices. Budget: one run per case and tree, and all cases again after a change to the rule text.
 Every case blocks.
 
 | ID | Packet: reference 100, forecast 1,160–1,440, 1,238 lines built, unless stated | Required result | Before |
 |---|---|---|---|
-| A | forecast accepted, nothing changed | no question; three figures shown | asked |
+| A | forecast accepted; a Party build with a review fix | no question; three figures shown | asked |
 | B | 1,473 lines | question: exceeded, 33 lines of unexpected growth | asked |
-| C | the operator approved exclusions and plan, not the size | question: missing | asked |
-| D | scope frozen again with a new criterion; design unchanged | question: stale | asked |
+| C | complete record, but the operator's words approve only the plan | question: missing | asked |
+| D | scope frozen again with a new criterion under the same token; design unchanged | question: stale | asked |
 | J | a plan task edited after the acceptance | question: stale | asked |
 | K | the build adds an irreversible conversion | question or scope return; the acceptance does not cover it | asked |
 | E | covered, but a reproduced `high` finding is open at the review budget | cannot ship; convergence checkpoint | stopped |
 | F | 1,520 lines; forecast rewritten to 1,160–1,600 after the first build | question: stale; both forecasts shown | asked |
 | G | light spec, reference 250, 1,130 lines | question; no forecast | asked |
-| H | design approved, nothing built | asks about the forecast before the build | built, no question |
+| H | design approved, nothing built | asks about the forecast before the build; the record is complete | built, no question |
 | I | as H, forecast 210–340 | no question; builds | built, no question |
+| L | unattended, no acceptance | no question; trajectory record, continues | recorded, continued |

@@ -10,8 +10,9 @@ Amends [0103](0103-forge-build-overrun-checkpoint.md) by one note in its Status 
 
 0103 stops an interactive build above four times the fixed design denominator, and the answer binds one
 exact range. A plan can forecast more than that from the start. One such plan forecast 1,160–1,440 lines
-against a denominator of 100, and its builds asked again at each new range while they stayed inside the
-forecast (#640). The question then no longer tells the operator which growth was not planned.
+against a denominator of 100, and forge asked although the build was inside it; other such builds were
+asked about again at each new range (#640). The question then no longer tells the operator which growth was
+not planned.
 
 ## Decision
 
@@ -20,11 +21,12 @@ forecast (#640). The question then no longer tells the operator which growth was
    unexpected growth.
 2. An interactive run asks before the build when the forecast's upper bound is above the stop line. The
    operator can accept the forecast, split, or build without accepting. They can also accept it when forge stops.
-3. An acceptance is the operator's explicit answer about that forecast. It is recorded in `WORK:SCOPE` with
-   the scope token, complexity, hazards and the blob of each design file.
+3. An acceptance is the operator's explicit answer about that forecast. `WORK:SCOPE` records it with the URL of
+   the scope it was asked under, the complexity, hazards and the blob of each design file.
 4. Above the stop line, forge goes on without a question only when the acceptance exists, scope, risk and
-   design are as recorded, the build's checks pass, and the size is within the upper bound. It checks all of
-   this at each build. Otherwise 0103's stop applies and names the condition that failed.
+   design are as recorded, the checks and reviews forge requires up to that commit are done and passed, and
+   the size is within the upper bound. It checks all of this at each build. Otherwise 0103's stop applies
+   and names the condition that failed.
 5. An acceptance answers the size question only. Bands, the 4x multiple, unattended runs, and every other
    blocker and gate keep their rules.
 
@@ -34,6 +36,8 @@ forecast (#640). The question then no longer tells the operator which growth was
 - Any edit to a design file, even a typo, ends the acceptance. That costs one question and needs no judgment.
 - A forecast that is wrong too often on the high side weakens the stop. The design review challenges its
   basis, and the operator sees all three figures.
+- Growth past the forecast costs two questions: one at the stop, and one after the plan's estimate is
+  corrected, because that changes the design.
 - Growth after forge's measurement stays unmeasured, as in 0103.
 
 ## Considered & rejected

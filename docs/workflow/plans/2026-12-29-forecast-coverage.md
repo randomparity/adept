@@ -23,14 +23,14 @@ Expected implementation size: 60–110 changed lines (M) — about 60 in forge, 
 One task: the check is useless without the record that the question writes.
 
 **Interfaces.** Consumes the plan's `Expected implementation size` line, the `WORK:SCOPE` provenance and
-forge's `overrun-checkpoint` and `overrun-decision` ledger lines. Produces a `forecast accepted:` entry in
+forge's `overrun-checkpoint` and `overrun-decision` ledger lines. Produces a `size forecast:` entry in
 provenance and the ledger lines `build-size` and `overrun-covered`.
 
 **Verification**
 
 - Contract: the forecast's unit, the question, its record and the check. Mode: task-test-not-applicable. They
   are instructions an agent follows and no shipped code reads the record or the ledger lines, so no executable
-  observation can fail on them; the spec's cases A to K judge them.
+  observation can fail on them; the spec's cases A to L judge them.
 - Contract: the declared version. Mode: focused-test. `BASE_SHA=$(git rev-parse origin/main) just
   version-check` fails on the committed design, saying the version is not greater than the base's, and passes
   once `7.75.0` is committed.
@@ -39,12 +39,11 @@ provenance and the ledger lines `build-size` and `overrun-covered`.
 
 1. `skills/spellcraft/SKILL.md`, *Inscribe*, the size line: state its unit, and that it permits nothing without
    the operator's acceptance. Keep "not an implementation budget or ceiling".
-2. `skills/quest/SKILL.md`: at the end of step 4, the question, its three answers and the record; in step 5, pass
-   the current `WORK:SCOPE` URL to forge.
+2. `skills/quest/SKILL.md`: at the end of step 4, the question, its three answers and the record.
 3. `skills/forge/SKILL.md`, *Overrun checkpoint*: write the three figures for each measured build; add the five
    conditions; name the failed one at the stop; say what an acceptance does not answer. Link ADR 0130.
 4. Set the version. Run `just shape-check`, `just version-check`, `just records`; commit.
-5. Run the spec's eleven cases with the frozen packets and post the results on #642. After a change to the rule
+5. Run the spec's twelve cases with the frozen packets and post the results on #642. After a change to the rule
    text run all of them again. A second failure of one case parks.
 
 **Acceptance.** The spec's Success items hold when read against the diff.
