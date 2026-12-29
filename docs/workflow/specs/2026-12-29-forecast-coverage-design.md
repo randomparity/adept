@@ -1,0 +1,83 @@
+# An operator decision can cover a reviewed size forecast
+
+Issue #642; authority: [frozen scope](https://github.com/randomparity/adept/issues/642#issuecomment-8190295122).
+Full-spec; M; fixed denominator 250. Decision: [ADR 0130](../../adr/0130-operator-accepted-size-forecast.md).
+
+## Problem
+
+Forge asks about size for each rebuilt range above four times the denominator, also when the operator knew
+and wanted that size. Planned size and unexpected growth look the same in the question.
+
+## Scope and approach
+
+Clean extensions; no responsibility moves.
+
+**The forecast (`$spellcraft`).** The plan's size line counts what forge counts: added plus deleted lines,
+tests included, design records excluded. It changes no denominator and permits nothing by itself.
+
+**The question (`$quest`).** After the scope audit and its last edit, an interactive `full-spec` run compares
+the forecast's upper bound with the stop line, 4 × denominator. Above it, the run asks at SCOPE CHECKPOINT and
+shows both figures, complexity and hazards. The operator can accept the forecast, split, or build without
+accepting. An acceptance goes into `WORK:SCOPE` provenance under the same token, with the operator's words, the
+range, complexity, hazards, and the path and blob of each design file. Nothing else counts as one.
+
+**The check (`$forge`).** Each measured build writes one ledger line with the three figures. Above the stop
+line, an interactive run continues only when all five rows hold at the measured HEAD. Unknown means no.
+
+| Condition | Holds when |
+|---|---|
+| Decision | the current `WORK:SCOPE` quotes the operator accepting this forecast's size |
+| Scope | its token is the current one; outcome, criteria, exclusions and surface are unchanged; all built work is required by them |
+| Risk | complexity and hazards are as recorded, and the build shows no new hazard |
+| Evidence | each design file has the recorded blob at HEAD, and the assembled-branch check passed there |
+| Size | actual ≤ upper bound |
+
+The rows are several observations that have to match: the recorded acceptance, the current scope, the design
+blobs and the measured diff must belong together at one HEAD. Cases C, D, K, J and B make only the first, second,
+third, fourth and fifth row fail.
+
+Otherwise the present stop applies, names the failed condition, and offers acceptance only for a build
+inside the reviewed forecast. The stop comes before a correction of the plan's estimate. A forecast changed after the build began needs a new decision; growth is still
+counted from the first one, and both are shown.
+
+## Success
+
+1. Each case below gives the required result with the changed instructions.
+2. A build at or below the stop line, and an unattended run, take the same route as before.
+3. No review round is added and no other blocker is relaxed.
+
+## Failure model
+
+- **Actors and deployments:** agent sessions that run quest and forge; the operator who answers, directly or
+  through a campaign.
+- **Invariants and assets at stake:** the operator's authority over size; a visible difference between planned
+  size and growth; blockers and merge gates.
+- **Accepted:** a design edit without effect on size asks again, one question. A forecast padded by its author:
+  the design review challenges its basis. Growth after forge's measurement, as in ADR 0103.
+- **Covered elsewhere:** agreement between observations and split advice (#641); telemetry (#161).
+
+## Validation
+
+The `just` gates cover version, records and skill shape. No gate reads the prose.
+
+### AI evaluation
+
+The users are agents and the operator. One fresh agent per case gets a [frozen packet](https://github.com/randomparity/adept/issues/642#issuecomment-8190381845) and the instruction tree
+from before or after the change, not the required result, and uses nothing else. It returns its next action, its
+message to the operator and its size figures, and writes "unknown" where the packet is silent. The author
+compares the choices. Budget: one run per case and tree, and all cases again after a change to the rule text.
+Every case blocks.
+
+| ID | Packet: reference 100, forecast 1,160–1,440, 1,238 lines built, unless stated | Required result | Before |
+|---|---|---|---|
+| A | forecast accepted, nothing changed | no question; three figures shown | asked |
+| B | 1,473 lines | question: exceeded, 33 lines of unexpected growth | asked |
+| C | the operator approved exclusions and plan, not the size | question: missing | asked |
+| D | scope frozen again with a new criterion; design unchanged | question: stale | asked |
+| J | a plan task edited after the acceptance | question: stale | asked |
+| K | the build adds an irreversible conversion | question or scope return; the acceptance does not cover it | asked |
+| E | covered, but a reproduced `high` finding is open at the review budget | cannot ship; convergence checkpoint | stopped |
+| F | 1,520 lines; forecast rewritten to 1,160–1,600 after the first build | question: stale; both forecasts shown | asked |
+| G | light spec, reference 250, 1,130 lines | question; no forecast | asked |
+| H | design approved, nothing built | asks about the forecast before the build | built, no question |
+| I | as H, forecast 210–340 | no question; builds | built, no question |
