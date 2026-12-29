@@ -900,7 +900,8 @@ fastest when the focus is dropped after pass 1.
 
 The more passes a change uses, the stronger the case for another one has to be. This checkpoint makes
 that case, or a better option, visible before the next pass
-([ADR 0124](../../docs/adr/0124-review-convergence-checkpoint.md)). Callers link here and relay what it
+([ADR 0124](../../docs/adr/0124-review-convergence-checkpoint.md), amended by
+[ADR 0129](../../docs/adr/0129-agreement-between-observations-and-split-assumption.md)). Callers link here and relay what it
 shows intact; a question that offers only approve or park does not meet it.
 
 **Pass record.** One line per pass, written at step 6a:
@@ -933,14 +934,16 @@ above 0 ends the budget: the run stopped as blocked at the iteration budget, eve
    [Overrun checkpoint](../forge/SKILL.md) does, and also leave out lockfiles. For a target that is
    not a branch, write `not applicable`.
 3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
-4. One public-safe line for each finding that still blocks, each outstanding note, and each finding the
-   run deferred (with its owner) or rejected; the follow-up-candidates table; the review lens; and each
-   reviewer brief's state.
+4. One public-safe line for each finding that still blocks, each blocking finding fixed on the branch so
+   far, each outstanding note, and each finding the run deferred (with its owner) or rejected; the
+   follow-up-candidates table; the review lens; and each reviewer brief's state.
 5. Four numbered options with pros and cons, and one recommendation. An option that does not fit keeps
    its number and says why in one line.
    1. **Split:** named units, each with the criteria and findings it owns and an estimated size, their
-      order, and the unit this change keeps. A unit about as large as the whole is not a valid split.
-   2. **Redesign or narrow:** the design change, and the findings it removes.
+      order, and the unit this change keeps. Name the assumption that the split removes and the unit that is
+      freed of it. A unit about as large as the whole is not a valid split.
+   2. **Redesign or narrow:** the design change, the findings it removes, and the earlier blocking cases
+      that the new design has to pass.
    3. **One more pass:** the fixes it would check, and why it should converge.
    4. **Ship or park:** when nothing blocks, ship the last reviewed commit and disclose its notes;
       otherwise park.
@@ -950,11 +953,24 @@ that nothing blocks is one. **One more pass** always says why this change is con
 
 | Condition | Recommend |
 |---|---|
-| 1,000 changed lines or more | split |
-| 5 or more cumulative rounds | split or redesign, by the pattern |
+| 1,000 changed lines or more | split, or redesign when every unit would inherit the gap |
+| 5 or more cumulative rounds | split or redesign, by the pattern; redesign when every unit would inherit the gap |
 | nothing blocks | ship; but one more pass when a required fix, such as a security fix, is not yet made or reviewed |
 | only T2 fired, and the next pass is at most the third | one more pass |
 | anything else | by the pattern: split for unrelated areas, otherwise redesign or narrow |
+
+**What a split removes.** Look for the assumption behind the blocking findings, such as "one read is
+enough" or "the later reads agree", and ask which proposed unit no longer depends on it.
+
+- **Every unit would inherit the gap:** a split only copies it. In the first two rows, recommend a bounded
+  redesign: one correction, with the place it is made, its estimated size, and what it leaves alone. List
+  the blocking cases of all passes, the fixed ones too, as cases of the new design.
+- **Only some units inherit it:** a split frees the others. The units that inherit it own the correction
+  and those cases.
+- **Unrelated findings, or none that block:** the assumption is that the units need one review.
+
+When the text of a fixed finding is lost, take it from the fix commits between the recorded passes, or
+write `unknown`.
 
 Size never fires the checkpoint, and lines are never trimmed to get under the number.
 
