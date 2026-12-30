@@ -36,5 +36,5 @@ and byte-identical. Add no dependency. Apply the ADR 0022 patch bump to 8.6.3.
 ## Success
 
 Run both copies concurrently under one temporary root. Each must exit zero with
-220 passes, including the late failure and its per-section assertion. Verify a sentinel
-at the old counter survives. This catches deletion even when the runs happen to pass.
+the late failure and its per-section assertion passing. Expect 220 passes on a host
+without skips. Verify a sentinel at the old counter survives, even on a green run.
