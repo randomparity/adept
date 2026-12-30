@@ -223,6 +223,17 @@ run_collector() { # selector [prior-sidecar]
 # --- fixture pieces -----------------------------------------------------------
 mkdir -p "$SCRATCH/fake"
 
+# Appends one complete block to an issue's comments, creating the file.
+add_block() { # issue type association viewer-did-author text
+	local file="$SCRATCH/fake/issue-$1.json"
+	[[ -e $file ]] || printf '%s\n' '{"comments":[]}' >"$file"
+	jq --arg t "$2" --arg a "$3" --argjson v "$4" --arg text "$5" \
+		'.comments += [{authorAssociation: $a, viewerDidAuthor: $v,
+			body: "<!-- WORK:\($t) -->\n## Block\n\n\($text)\n<!-- \($t):COMPLETE -->"}]' \
+		"$file" >"$file.new"
+	mv -- "$file.new" "$file"
+}
+
 scope_block_101='<!-- WORK:SCOPE -->
 ## Scope — issue #101
 
@@ -530,6 +541,15 @@ if ! run_collector 'status:ready'; then
 	fail 'truncation scenario unexpectedly failed'
 fi
 assert_doc 'limit-equal population marks truncated' '.truncated == true'
+# Use the second collection for a rounding boundary. The first 11 PRs took
+# two rounds each and the other 29 took one, for a mean of exactly 1.275.
+for n in $(seq 1 40); do
+	pr=$((2000 + n))
+	rounds=$((1 + (n <= 11)))
+	add_block "$n" RUN-RECORD OWNER false "- run=q$n-aaaaaaaa review-rounds=$rounds"
+	printf '[{"number":%d,"body":"Closes #%d"}]\n' "$pr" "$n" >"$SCRATCH/fake/prlist-$n.json"
+	printf '%s\n' '{"comments":[],"additions":1,"deletions":1}' >"$SCRATCH/fake/pr-$pr.json"
+done
 # A current run that truncated cannot move against any prior population, so
 # even an untruncated prior reports incomparable with the current-side reason.
 cat >"$SCRATCH/prior-untruncated.json" <<'JSON'
@@ -547,6 +567,9 @@ assert_doc 'a truncated current run is incomparable against an untruncated prior
 	'.truncated == true
 	and .metrics.movement == {status:"incomparable",
 		reason:"truncated-current"}'
+assert_doc 'a mean of 51 rounds across 40 PRs rounds to 1.28' \
+	'.metrics.per_merged_pr.review_rounds
+	| .covered == 40 and .covered_sum == 51 and .rate == 1.28'
 
 # --- scenario: tri-state errors and the rate-limit cutoff ----------------------
 # Seven selected issues. The first five timeline reads fail; the collector stops
@@ -1038,16 +1061,6 @@ run_row() { # run-key scope approval budget diagnosis publication stops parks [r
 	printf ' ask-scope=%s ask-approval=%s ask-budget=%s' "$2" "$3" "$4"
 	printf ' ask-diagnosis=%s ask-publication=%s' "$5" "$6"
 	printf ' budget-stops=%s parks=%s deferrals=0\n' "$7" "$8"
-}
-# Appends one complete block to an issue's comments, creating the file.
-add_block() { # issue type association viewer-did-author text
-	local file="$SCRATCH/fake/issue-$1.json"
-	[[ -e $file ]] || printf '%s\n' '{"comments":[]}' >"$file"
-	jq --arg t "$2" --arg a "$3" --argjson v "$4" --arg text "$5" \
-		'.comments += [{authorAssociation: $a, viewerDidAuthor: $v,
-			body: "<!-- WORK:\($t) -->\n## Block\n\n\($text)\n<!-- \($t):COMPLETE -->"}]' \
-		"$file" >"$file.new"
-	mv -- "$file.new" "$file"
 }
 python3 - "$SCRATCH/fake" <<'PY'
 import json, sys

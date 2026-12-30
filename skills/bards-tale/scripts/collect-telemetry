@@ -1250,8 +1250,8 @@ per_merged_pr=$(jq -s '
 		 unknown: ([$v[] | select(. == "unknown")] | length),
 		 error: $errors}
 		+ (if ($known | length) == 0 then {covered_sum: $none, rate: $none}
-			else {covered_sum: ($known | add),
-				rate: (($known | add) / ($known | length) * 100 | round / 100)} end);
+			else ($known | add) as $sum
+				| {covered_sum: $sum, rate: ($sum * 100 / ($known | length) | round / 100)} end);
 	{bound_prs: (if ($prs | length) == 0 and $search_failed then "error"
 		else ($prs | length) end),
 	 by_pr: $prs,
