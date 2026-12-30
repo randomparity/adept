@@ -122,6 +122,13 @@ Whitespace removal, line joining, comment deletion, and test or fixture consolid
 number are not remedies. Simplify only when the result is independently clearer or removes actual
 unrequested work.
 
+**Build progress.** In Cast and Party, show [progress against the
+outcome](../../references/progress-evidence.md) alongside the build result or
+overrun question. Use the measured diff below before returning either result.
+Without a design denominator, use the same diff at build completion for context
+only. Keep the comparison beside the existing ledger lines. Leave the size
+calculation and result records intact.
+
 **Overrun checkpoint.** When the caller supplies the fixed design denominator, measure the
 built branch once, immediately before the result record — after Cast's assembled-branch
 integration check, or after Party's final review closes with its fixes. The measured size is
