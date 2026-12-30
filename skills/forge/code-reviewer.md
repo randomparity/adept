@@ -106,8 +106,16 @@ Worker (reviewer):
       implementation for the defect that matters. A worked contract value, or an
       independently specified property or relation, is a sound oracle without a
       literal.
-    - Are the edge cases covered?
-    - Where components have to work together, is that pairing tested?
+    - Before requesting a guarantee or tests, identify the wrong decision, the contract,
+      caller or reachable risk supporting the case, the responsible layer and
+      the gap in existing proof. Compare a smaller check there. A constructed
+      input alone cannot establish support for it. Report real safety and
+      correctness defects. Preserve required refusals. Only require a read
+      order or count when the decision or contract depends on it.
+    - If an unsupported general promise drives the requests, challenge it
+      once. Flag a problematic plan requirement as `plan-mandated` and give
+      the smaller alternative for the operator to consider.
+    - Are consequential edge cases and interactions covered?
     - A reported retry without an intervening code change is nondeterminism and
       a high finding, not a pass.
     - If reading raises a named unresolved concern, run at most one focused

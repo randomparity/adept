@@ -147,13 +147,13 @@ it to what the charter supports. Recommend controls, transactions, persistence, 
 or other machinery only when the frozen charter or an explicit user decision authorizes
 the guarantee.
 
-**A universal claim is one finding.** "All", "every", "any", "never", "always", or an
-unbounded "must" with no stated closure is an ungrounded guarantee of the kind above, and it
-earns exactly one finding — against the quantifier — whose remedy is to bound the claim to a
-named set or ground it in the charter. Its instances are not findings: do not enumerate the
-cases the word would have to cover, because each is the same defect restated and the list has
-no end. Once the claim is bounded, a case inside the bound that the target mishandles is a
-finding on its own terms.
+**A universal claim is one finding.** An unbounded "all", "every", "any",
+"never", "always" or "must" earns one finding against the quantifier.
+Recommend bounding the claim to a named set or grounding it in the charter.
+Do not enumerate hypothetical instances. A mishandled case inside the
+supported set stands on its own merits. If evidence challenges an approved
+constraint, present the consequence and a smaller alternative for the operator
+to reconsider. The constraint still binds.
 
 ### Failure model — the frozen answer to what can go wrong
 
@@ -290,6 +290,13 @@ Carry those routing answers on every finding:
   author can check by reading, such as a consumer at `$CLAUDE_PLUGIN_ROOT`
   resolving an invocation the reviewer traced.
   An orchestrator-measured proportionality ratio is `reproduced`.
+
+Before asking for a guarantee or tests, verify
+[what the check protects](../../references/trial-by-fire.md#what-the-check-protects).
+Use the finding's reasoning to distinguish tracing a trigger from establishing
+that the input is supported or the risk is real. Name the gap in existing
+proof and compare a smaller remedy at the responsible layer. Report real
+safety and correctness defects even when the input is unsupported.
 
 Prefer one strong finding over several weak ones. If the change really does look safe, say so directly and return no findings.
 

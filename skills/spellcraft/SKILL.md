@@ -158,6 +158,12 @@ when the change is genuinely small. Skipping it is not.
 For either lane, [carry the goal](../../references/project-goal.md#carry-the-goal)
 from the charter into the design. In a light spec, use Problem for the motivation,
 Scope for the constraints, and Success and Validation for observable proof.
+Before promising behavior or planning tests, identify
+[what the check protects](../../references/trial-by-fire.md#what-the-check-protects).
+Carry the risk, source, responsible layer and any reusable proof into the
+relevant Validation or Verification entry. Compare a smaller way to meet the
+same criterion. Return a problematic approved constraint to `SCOPE CHECKPOINT`
+with that alternative before changing it.
 
 Write or update the design doc under `docs/workflow/specs/`, named
 `YYYY-MM-DD-<topic>-design.md`. In the light lane it contains exactly four second-level
@@ -743,10 +749,10 @@ single-pass JSON artifact, freshness, validation, and malformed-retry contract:
 
   Several observations: for each decision the design makes from data it reads, follow the named
   helpers into the source and list the calls that are actually made, repeated and looped ones
-  included. When several observe the same state, or states that have to match, compare them with
-  the inventory's agreement record. A call missing from it, or a later call whose disagreement no
-  named case refuses, is a finding that names the call; it is blocking when that disagreement can
-  make a success criterion false.
+  included. For observations the decision uses or must use, compare reads of the same state
+  or states that must match with the inventory's agreement record. Name the call in a finding
+  if the record omits it or lacks a refusal case for a later disagreement. The finding blocks
+  when that disagreement can make a success criterion false.
 
   Full-spec plan, when present: phase ordering, missing prerequisites, steps that cannot run in the claimed order,
   rollback and cleanup paths, verification gaps, ungrounded references — a type, function,

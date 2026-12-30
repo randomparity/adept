@@ -80,6 +80,13 @@ correct objection to disappear.
 
 ## Checking the reviewer
 
+Before accepting a guarantee or test family, verify [what the check
+protects](trial-by-fire.md#what-the-check-protects). Cite equivalent proof or
+evidence refuting the reviewer's assumption when pushing back. Rejecting a
+duplicate test request leaves any real defect to resolve. If the remedy would
+change an approved constraint, take the evidence and a smaller alternative
+to the operator through the existing scope checkpoint.
+
 Before building something a reviewer wants "done properly", search for its
 callers. If nothing calls it, the finding to raise is whether it should exist at
 all — a reviewer suggesting a fuller implementation may not know it is unused.
