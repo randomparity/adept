@@ -567,6 +567,11 @@ lacks, means unknown. A total over rows is unknown when any part of it is. Every
 writer, takes counts only from a record posted by the reading account or by an owner, member or
 collaborator, and picks the latest complete one among those.
 
+For [progress comparisons](../../references/progress-evidence.md), the rows
+and the caller's cumulative rounds can describe the same work. Use one total.
+An `ask-scope` count measures questions. Count splits and redesigns from the
+decisions themselves in the existing notes, outside this record.
+
 **One request, one key.** The run in which the need arises counts it, when it asks or when it
 parks for the answer. Asking again or relaying another run's question adds nothing. When a run had
 to ask before it could claim the issue, the run that starts with the answer counts it. These are

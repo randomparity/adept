@@ -580,6 +580,10 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    goes on **every** pass rather than into the final report alone, because the point of
    naming the cost is to name it while the run can still be stopped; a total that first
    appears in a report of a finished run has already been paid.
+
+   Beside the audit line, show [progress against the outcome](../../references/progress-evidence.md)
+   at the reviewed revision, including on approval. Compare with the last
+   comparable build or pass. Keep the first pass for the convergence checkpoint.
 3a. **Seek external help before disposition when the pass needs it.** Immediately after the
    first pass's audit, and before step 4 or step 5, check whether correctness depends on a
    platform, ecosystem, protocol, or product practice the repository evidence does not settle,
@@ -932,7 +936,10 @@ above 0 ends the budget: the run stopped as blocked at the iteration budget, eve
 1. The trigger, every pass record, and the cumulative rounds, design review included.
 2. The branch's changed lines now, and at the first recorded pass. Measure both commits as forge's
    [Overrun checkpoint](../forge/SKILL.md) does, and also leave out lockfiles. For a target that is
-   not a branch, write `not applicable`.
+   not a branch, write `not applicable`. Beside those totals show the
+   [progress comparison](../../references/progress-evidence.md) for those revisions.
+   At T3 use the current revision even if it has yet to be reviewed. Carry only
+   public-safe evidence into a park or approval note.
 3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
 4. One public-safe line for each finding that still blocks, each blocking finding fixed on the branch so
    far, each outstanding note, and each finding the run deferred (with its owner) or rejected; the
