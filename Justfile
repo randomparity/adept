@@ -80,6 +80,12 @@ records:
       echo "record gate mismatch: $skill_asset differs from $root_asset" >&2
       exit 1
     fi
+    # cmp reads bytes only, and a shipped script that lost its execute bit cannot run.
+    # The profiles are sourced, so theirs does not matter.
+    if [[ $asset != profiles/* && -x $root_asset && ! -x $skill_asset ]]; then
+      echo "record gate mismatch: $skill_asset is not executable; run chmod +x on it" >&2
+      exit 1
+    fi
   done
 
 lint:
@@ -379,7 +385,8 @@ commit-check: lint format-check public-safety scan-fault-check
 push-check:
   ./scripts/verify-push.sh
 
-# Everything `verify` runs except the discovered suites.
+# Everything `verify` runs except the discovered suites. CI's shards run this recipe and
+# never `verify` itself, so a new gate belongs here.
 gates: records commit-check shape-check ripgrep-config-check plugin-check version-check actions-check
   prek run --all-files --stage pre-commit --dry-run
 
