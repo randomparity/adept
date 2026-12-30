@@ -1,5 +1,10 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+# The suite patterns `just ci <shard>` runs apart from the rest. The `rest` shard is the
+# complement of both, so a suite named in neither still runs.
+isolation_suites := "git-fixture-isolation"
+fixture_suites := "collect-telemetry publish-forge-review publish-handoff"
+
 default:
   just --list
 
@@ -163,11 +168,15 @@ test *args:
   #!/usr/bin/env bash
   set -euo pipefail
   verbose=0
+  except=0
   patterns=()
   for arg in "$@"; do
     case $arg in
     -v | --verbose)
       verbose=1
+      ;;
+    --except)
+      except=1
       ;;
     '')
       printf 'test: empty pattern\n' >&2
@@ -182,6 +191,10 @@ test *args:
       ;;
     esac
   done
+  if ((except && ${#patterns[@]} == 0)); then
+    printf 'test: --except needs a pattern\n' >&2
+    exit 64
+  fi
   # Captured rather than read from a process substitution, for the reason the
   # lint recipe above gives. The count floor below catches only a discovery
   # that returned nothing at all; a `git ls-files` that emits some paths and
@@ -229,7 +242,7 @@ test *args:
           ;;
         esac
       done
-      ((matched)) || continue
+      ((matched != except)) || continue
     fi
     selected[count]=$suite
     count=$((count + 1))
@@ -366,10 +379,28 @@ commit-check: lint format-check public-safety scan-fault-check
 push-check:
   ./scripts/verify-push.sh
 
-verify: records commit-check shape-check ripgrep-config-check plugin-check version-check test actions-check
+# Everything `verify` runs except the discovered suites.
+gates: records commit-check shape-check ripgrep-config-check plugin-check version-check actions-check
   prek run --all-files --stage pre-commit --dry-run
 
-ci:
+verify: gates test
+
+# With no argument, the whole of `verify`. The three named shards partition it so a slow
+# runner OS can spread it over several machines.
+ci shard="all":
   #!/usr/bin/env bash
   set -euo pipefail
-  just verify
+  shard={{ quote(shard) }}
+  case $shard in
+  all) just verify ;;
+  gates)
+    just gates
+    just test {{ isolation_suites }}
+    ;;
+  fixtures) just test {{ fixture_suites }} ;;
+  rest) just test --except {{ isolation_suites }} {{ fixture_suites }} ;;
+  *)
+    printf 'ci: unknown shard: %s (expected all, gates, fixtures or rest)\n' "$shard" >&2
+    exit 64
+    ;;
+  esac
