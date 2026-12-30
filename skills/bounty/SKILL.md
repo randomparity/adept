@@ -69,9 +69,14 @@ operator confirmation.
 
    Never file a duplicate silently. The discovery scan is read-only: do not reopen, close,
    relabel, reparent, comment on, or edit any historical issue.
-4. **Draft with mandatory sections.** The body MUST contain: **Problem**, **Evidence**
-   (the `file:line` refs from step 2), **Expected**, **Proposed approach**. Refuse to file a
-   body missing **Evidence**. When step 3 found an open sweep, draft a distinct occurrence issue
+4. **Draft with mandatory sections.** Follow the
+   [backlog goal guidance](../../references/project-goal.md#backlog-and-decomposition)
+   for standalone and decomposed issues, including recovery. Explain what the
+   issue contributes to the epic or directly to the project in **Problem**.
+   Keep the `file:line` refs from step 2 in **Evidence**. State the outcome,
+   constraints and observable success in **Expected**. Label assumptions and
+   suggestions in **Proposed approach**. Refuse to file a body missing
+   **Evidence**. When step 3 found an open sweep, draft a distinct occurrence issue
    instead of another sweep. Preserve the current source, trigger, and evidence verbatim, link
    the open sweep in the body, and state that the occurrence will be closed not planned after
    verified creation. When called by campaign, also include a public-safe, whole-line

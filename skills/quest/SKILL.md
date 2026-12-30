@@ -258,6 +258,13 @@ Record all eight fields:
 - `ambiguities` -- unresolved design-changing ambiguities, or explicit empty;
 - `interaction` -- the root value above.
 
+[Carry the goal](../../references/project-goal.md#carry-the-goal) in these fields.
+Include the user's reason and the issue's contribution to the applicable epic
+and project in `outcome`. Put observable proof in `completion criteria`, bind
+constraints to their sources in `provenance` and keep unresolved assumptions in
+`ambiguities`. Reconcile this context on resume and when re-freezing after a
+split. A backlog note about a missing goal yields to the verified base.
+
 **Disclose what the charter narrows.** Before approving exclusions, compare the issue's
 stated expected behavior and acceptance criteria, and every code site its evidence cites,
 against the completion criteria and surface. Record each item the charter does not carry as an
@@ -601,6 +608,10 @@ follows its verified-resume route directly to step 9,
 parks, and `build-complete` resumes from the parsed handoff without calling `$forge` again. A parsed `required-failed` parks under
 its mode rule below. Never replace an existing same-issue, same-scope handoff.
 
+For every new build, pass the public-safe goal context from the frozen charter
+with the work unit's requirements, including both no-spec paths. Keep the
+strict handoff format unchanged.
+
 Only when `FORGE_HANDOFF` is absent, run `$forge` to implement the selected artifact lane and
 require its assembled-branch integration results; do not repeat those checks solely for this
 handoff. Each new publication handoff requires this forge run, including both no-spec
@@ -754,6 +765,13 @@ with the first `gauntlet`-compatible lens selected for the target shape under
 the preset as target-specific context. Name the selected lens beside the routed depth in the
 transcript. This broad branch review retains the existing `gauntlet` route; the Security pass
 below retains the `detect-evil` route and its `security` lens.
+
+At either depth, including on resume,
+[select the authoritative scope](../quest-log/SKILL.md#recipe-select-the-authoritative-scope)
+by live claim token and producer. Pass the charter unchanged, including the
+original motivation in its outcome and provenance. If an earlier charter lacks
+that context, use only the existing focus for a sourced, public-safe explanation.
+Keep private notes and prior verdicts out. Resolve any scope conflict at SCOPE CHECKPOINT.
 
 When the approved design selects an ownership transition, add its transition evidence to that
 review focus and compare it with the actual branch diff: the approved intended owner, every

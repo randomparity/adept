@@ -213,7 +213,8 @@ Worker (reviewer):
 ```
 
 **Placeholders:**
-- `[DESCRIPTION]` — what was built, in a sentence or two
+- `[DESCRIPTION]` — what was built and why the requested outcome matters,
+  in a sentence or two. Keep the context distinct from binding requirements.
 - `[PLAN_OR_REQUIREMENTS]` — what it was supposed to do: a plan path, the task
   text, or the requirements themselves
 - `[DIFF_FILE]` — REQUIRED. Where the review package was written.

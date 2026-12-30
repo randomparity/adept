@@ -14,8 +14,8 @@ a setup branch, worker prompt or cached branch cannot establish the goal.
 From Git, run `git ls-tree --full-tree "$sha" -- AGENTS.md PROJECT_GOAL.md`.
 For each regular file, use its listed object ID in `git cat-file blob "$oid"`.
 Only a successful tree listing can establish absence. On a failed read, report
-the failed operation and remedy. Hold without offering edits. Treat a symlink
-or non-file entry as invalid and never follow it.
+the failed operation and remedy. Hold implementation without offering edits.
+Treat a symlink or non-file entry as invalid and never follow it.
 
 Require one `## Project goal` section in the root `AGENTS.md` with a clear
 relative link to the root `PROJECT_GOAL.md`. Read the linked file for a
@@ -23,10 +23,38 @@ concrete project outcome. An empty file, heading, placeholder or conflicting
 directions leave the goal unresolved. An existing, clear declaration on the
 base counts as accepted without another approval prompt.
 
+## Backlog and decomposition
+
+Saga and bounty read the base for context only. If the goal is missing, unclear
+or unreadable, record which in the epic and each new issue before confirmation.
+Continue filing under the usual rules without requesting setup. Carry the
+known goals and leave the project connection open until verified.
+
+## Carry the goal
+
+In existing records, explain what should change, for whom and why, which
+constraints matter, and what observation would show success. Connect the epic
+to the project, the issue to its epic (or directly to the project), and each
+task to the outcome it advances. Carry just the relevant contribution at each
+step. A proposed implementation alone cannot explain why the work matters.
+
+Name the source. Separate operator decisions from inferred assumptions and
+proposed approaches. Keep unknowns explicit. Use a public-safe explanation
+in artifacts, task briefs and reviews. Omit private notes and conversation
+history. Context explains a constraint without granting new scope.
+
+After a split, retain the original motivation and source in each part. Identify
+the result and evidence each part still owns and where the rest went. On resume
+or reassignment, reconstruct this context from the verified project goal, issue,
+applicable epic and approved scope. Check it against the current assignment
+before dispatch. If the sources conflict over scope, return to the existing
+scope checkpoint. A new issue, plan or reviewer suggestion cannot override a
+frozen decision.
+
 ## Resolve a missing or unclear goal
 
-If the goal cannot be verified, stop before baseline setup, claim acquisition
-or recovery, dispatch or implementation. Report the reason and remedy. Leave
+If the goal cannot be verified for implementation, stop before baseline setup,
+claim acquisition or recovery, dispatch or edits. Report the reason and remedy. Leave
 issues, existing claims and work branches alone. This takes precedence over
 issue parking.
 

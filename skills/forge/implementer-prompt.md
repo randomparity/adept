@@ -27,7 +27,12 @@ Worker (implementer):
 
     ## Context
 
-    [Scene-setting: where this fits, dependencies, architectural context]
+    [Supply any context missing from the brief. Explain why the task matters,
+    the outcome it serves, relevant constraints and how to recognize success.
+    Include dependencies and architectural context. Label assumptions.]
+
+    If a missing or conflicting goal would change what you implement or how
+    you verify it, report NEEDS_CONTEXT before editing.
 
     ## Placement — verify before your first edit
 

@@ -425,7 +425,8 @@ Show step 4's red baseline preview before dispatching triage workers.
 
 **Dispatch read-only triage workers** (up to 5 parallel), each a fresh-context worker and never
 a fork, per `$trial-loop` step 1: a fork inherits this orchestrator's active dispatch, merge,
-and label instructions. Each prompt carries completion notes
+and label instructions. Give the worker the public-safe project outcome from
+the verified base. Each prompt carries completion notes
 verbatim (private dispatch context — safe inside prompts). The worker investigates issue body,
 linked PRs/commits, and current code. When the issue has a native parent epic, it also reads the
 epic's goals, non-goals, decomposition, and relevant upcoming open sub-issues. Those are direction
@@ -461,7 +462,9 @@ evidence, not authority to absorb sibling work. Return only:
   Do not add the number to `WORK:DIVINATION` or let persisted evidence override a mismatch. An
   unavailable assessment returns an unavailable denominator; `no-spec` returns `not-applicable`
 - **evidence**: citations (`file:line`, commit SHA, PR number)
-- **rationale**: ≤300 tokens explaining why
+- **rationale**: ≤300 tokens explaining why. For a fix, include the issue's
+  contribution to the applicable epic and project, or directly to the project
+  for a standalone issue
 - **proposed non-goals**: a concrete normalized set with an owner for each exclusion, or explicit
   empty, on a `fix` verdict only
 - **epic direction**: the relevant compatibility or sequencing evidence, or `none`, on a `fix`
@@ -725,6 +728,12 @@ Bind that identity and read back before any dependent action; a failed or unveri
 holds the row. Retain each previous token/worker binding and its observed-end evidence. A resume
 of the same active worker retains its token; a replacement receives a fresh token. Never infer
 a legacy row's missing binding from producer login, a public charter or branch naming.
+
+For each fix, [carry the goal](../../references/project-goal.md#carry-the-goal)
+from the triage rationale and scope evidence into existing private manifest
+notes. Reconcile it after a split and on resume before dispatch. Pass the
+public-safe explanation with the acceptance criteria. Keep the raw completion
+notes confined to their existing private channel.
 
 Each prompt carries:
 - Issue number, acceptance criteria, **completion notes verbatim** (private dispatch context) and the **public-safe summary** (the only form allowed on public surfaces: acceptance criteria, `WORK:` annotations, PR bodies)

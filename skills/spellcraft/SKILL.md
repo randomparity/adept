@@ -155,6 +155,10 @@ approved. This holds for every change regardless of how simple it looks;
 small change is the design's *length* — a few sentences is a complete design
 when the change is genuinely small. Skipping it is not.
 
+For either lane, [carry the goal](../../references/project-goal.md#carry-the-goal)
+from the charter into the design. In a light spec, use Problem for the motivation,
+Scope for the constraints, and Success and Validation for observable proof.
+
 Write or update the design doc under `docs/workflow/specs/`, named
 `YYYY-MM-DD-<topic>-design.md`. In the light lane it contains exactly four second-level
 sections: `Problem`, `Scope`, `Success`, and `Validation`, with the failure model required
@@ -544,7 +548,10 @@ Give each task:
 - an **Interfaces** block naming what it consumes from earlier tasks and what
   later tasks rely on from it, with exact signatures — an implementer who sees
   only their own task learns neighbouring names nowhere else
-- where the task fits in the wider change
+- within the task itself, why its result advances the issue, applicable epic
+  and project, the constraints it must preserve and the observation that would
+  prove its contribution. Use the task's own acceptance criteria for that proof.
+  The extracted brief omits the plan header and sibling tasks
 - complete code in every step that changes code
 - the exact command for every verification step **and the output to expect** —
   "run the tests" cannot be checked; a named command with a stated expected
