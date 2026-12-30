@@ -27,6 +27,7 @@ either one. If no more specific row matches, use `failure-injection`.
 | `public-safety` | Public docs, issue/PR content, logs, or shared configuration | Trace every emitted or committed value for host identity, credentials, private context, and unsafe provenance. |
 | `cost` | Dispatch, review, CI, gate, or retry behavior | Count model dispatches, review rounds, and full-suite runs on the ordinary and failure paths. |
 | `simplification-first` | New helpers, abstractions, refactors, or disproportionate designs | Apply `$dispel`'s perspective: find what can be deleted and whether the change is smaller than the problem it removes. |
+| `layering` | Changes to an implementation of a declared contract seam (`CONTRACT_SEAMS`) | Ask of each retry, recovery, cleanup, state, capability, or error change whether a second implementation would need it. Verify the contract, shared caller, reference implementation, and contract suite moved with it, or that a recorded waiver explains why not. |
 | `failure-injection` | Runtime behavior, algorithms, parsers, or no more specific shape | Construct bad inputs, partial failures, retries, races, and degraded dependencies; trace recovery and cleanup. |
 
 ## Independent reviews and loop iterations

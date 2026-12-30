@@ -108,6 +108,18 @@ Trace backward: what produced this value, what called that, and up the chain
 until you reach the point where a correct input first became a wrong one. Fix
 there.
 
+**When the source sits behind a declared contract seam**, the fix belongs at the seam. If the
+point where a correct input first became wrong is a shared contract, the shared caller of a
+port, or behavior one implementation provides and its siblings lack, this is a contract gap
+under [contract seams](../../references/contract-seams.md). Apply its stop rule before step 4:
+fixing the one implementation where the symptom surfaced is a local patch, even when the
+test passes.
+
+Before step 3, also check whether the reference implementation can reproduce the failure. When
+it cannot, record that as a finding: either the reference implementation lacks the behavior
+(a gap in it) or the failure depends on something the contract does not model (a gap in the
+contract). Both are reported; neither is fixed silently in a real implementation.
+
 **When manual tracing runs out**, instrument. Immediately *before* the
 operation that misbehaves — not in its error path, which may never run — log the
 suspect value, the working directory, the environment variables that matter, and
@@ -183,6 +195,13 @@ it is a right hypothesis about a structure that cannot hold the fix.
 Raise it with a human before continuing. A fourth attempt at this point is the
 most expensive thing you can do.
 
+The count is not only this session's. Before the first fix in a declared contract seam, run
+`git log --oneline -- <the implementation's path>` over recent history and read the subjects
+for retry, recovery, cleanup, tolerance, and fallback fixes in the same operation. Earlier
+fixes in the same seam count toward the three, whichever session or issue made them: a
+recurring repair in one implementation is the signature of a contract gap, spread across
+sessions so no single one sees three.
+
 ## Making the bug impossible
 
 Once you have fixed the cause, add a check at each layer the bad data crossed on
@@ -207,6 +226,12 @@ neither anticipated.
 
 Then test the layers by bypassing each in turn and confirming the next one
 catches it. Untested validation is code that has never run.
+
+At a declared contract seam, place each layer once, at the shared code. A check, retry, or
+guard copied into one implementation of a seam is not a layer; it is a local patch that the
+other implementations, the reference one included, do not carry. When a layer can only live in
+an implementation, add the same assertion to the contract suite so every implementation is
+held to it.
 
 ## Waiting on conditions, not on time
 
