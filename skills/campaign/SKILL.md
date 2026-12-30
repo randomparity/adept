@@ -170,6 +170,13 @@ campaign_root=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-t
 
 Use `"$campaign_root/..."` for all reads/writes — a bare `.agent/campaigns/...` from a worktree creates a forked manifest.
 
+On entry and every resume, apply the [project goal check](../../references/project-goal.md)
+after read-only discovery of the base branch and any existing campaign notes.
+Do this before campaign writes, local repair preparation or worker dispatch, even
+when resuming directly into a later step. A missing or unverified goal is a global
+blocker. Handle the decision once for the batch without marking rows blocked.
+Preserve existing worker ownership and reconcile outstanding events.
+
 **Initialize the manifest** (find-or-create, never blind-create). Key it on a **selector identity stable across runs**:
 - For explicit numbers/ranges: sorted deduped requested numbers (before the "skip non-existent" filter)
 - For NL selectors: lowercased, whitespace-collapsed query string
@@ -707,6 +714,10 @@ blockers, and every discovered/finalized follow-up, including every adjacent-not
 candidate returned by review. For each bounty open-sweep occurrence it includes occurrence number,
 sweep number, rationale, state, and state reason. No diffs/logs/file bodies.
 
+**Before dispatch or re-dispatch**, confirm the checked base is current. If it
+moved, recheck the goal and reconcile affected scopes before assigning a claim.
+Route a worker's goal hold back through the same check before trying again.
+
 **Assign the claim before dispatch.** For each new attempt, mint `q<N>-<8 lowercase hex>`.
 Atomically record and read back the issue, Campaign identity, token and attempt in the manifest's
 existing private notes, with worker identity `pending` until dispatch returns its harness identity.
@@ -737,7 +748,8 @@ Each prompt carries:
 - For `governed-small-change`: subtype, decision reference, kind, accepted status, governed behavior, criteria
 - Assigned ADR/migration numbers, exact mandatory per-PR edits, file scope; the
   worker applies each assigned value and never derives, increments, or reassigns it
-- Guardrail commands, `BASE_BRANCH`, ADR-index coupling verdict
+- Guardrail commands, `BASE_BRANCH`, checked base commit and project goal blob ID,
+  ADR-index coupling verdict
 - The private base-tip observation from step 2, copied by value for the worker's attunement
   and forge checks: tested base SHA, stable lines and fingerprint, local/CI verdicts and
   classification, command and scope, input/environment/target evidence, status, duration
@@ -1238,7 +1250,9 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 
 **Issue-local blockers** don't halt the batch. Drain ready work, mark blocked with reason, continue.
 
-**GitHub is the parked state** (quest-log skill). Who writes the label depends on who parked it:
+**GitHub is the parked state** (quest-log skill). A project goal hold returns
+to the orchestrator without parking an issue. For issue blockers, who writes
+the label depends on who parked it:
 - **Worker reported blocker** → it already posted `WORK:TRAJECTORY` and set `status:blocked`/`status:needs-human`. Record `Status: blocked` with reason from report. Don't rewrite label.
 - **You block it** (triage inconclusive, merge-phase blocker, orchestrator decision) → post `WORK:TRAJECTORY` note, ensure-create and set label (`status:blocked` for external dependency, `status:needs-human` for human diagnosis). Compose it with both markers and post it through the [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses a block missing either.
 

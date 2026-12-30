@@ -7,6 +7,9 @@ it by name — the skill descriptions below are what the harness matches against
 
 ## Start here
 
+`/quest` and `/campaign` require a [project goal](../README.md#quick-start) on
+the base branch to start or resume implementation. Backlog filing can proceed without one.
+
 | Situation | Run |
 |---|---|
 | I have one GitHub issue to implement, start to finish | `/quest` |

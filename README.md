@@ -61,6 +61,18 @@ change that leaves the version alone
 
 ## Quick start
 
+Before `/quest` or `/campaign` starts or resumes implementation, publish a short
+`PROJECT_GOAL.md` at the root of your repository's default branch. Describe who
+benefits and what they should be able to do. Link it from the root `AGENTS.md`.
+
+    ## Project goal
+
+    Read [PROJECT_GOAL.md](PROJECT_GOAL.md).
+
+If the goal is missing, an interactive run proposes the edits once for approval.
+Land them separately and retry. Unattended runs report the gap and leave the
+issues untouched. You can still use `/saga` and `/bounty` to file backlog work.
+
 adept keeps pipeline state in GitHub labels, so the first run in a repository starts by
 creating them. In your project, with an issue you want implemented:
 
@@ -70,8 +82,8 @@ creating them. In your project, with an issue you want implemented:
 `/quest` does not run start to finish silently. It stops where a human is the only one
 who can answer, and it records everything else. What you see, in order:
 
-1. **Preflight.** It reads your `AGENTS.md` or `CLAUDE.md`, finds the default branch and
-   the guardrail commands, and checks the working tree is clean.
+1. **Preflight.** It reads your instructions, verifies the project goal on the default
+   branch, finds the guardrail commands and checks the working tree is clean.
 2. **Scope.** It restates the issue's requirement in its own words and asks you — one
    question at a time — about anything genuinely ambiguous that would change the design.
    Your answers get frozen into a scope charter posted on the issue. Nothing later in
