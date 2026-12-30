@@ -856,6 +856,12 @@ At completion or a blocker, failure, user request or task-appropriate deadline, 
 needed tracker/branch/run-state once. The tracker supplies durable phase evidence, not proof of
 liveness. Ordinary long design/build/review gaps require no discretionary healthy-status reads.
 
+Relay a worker's [goal drift pause](../../references/goal-drift.md) with
+any overlapping checkpoint. Before acting on an answer, including filing
+split units, verify that it explicitly covers each required decision. For
+a release that leaves scope unchanged, use the worker's newer complete
+`WORK:TRAJECTORY` and quoted answer for the receipt below.
+
 **A worker's review checkpoint is relayed whole.** When a worker reports or parks on `$trial-loop`'s
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), show the operator its pass
 records, size, pattern and all four numbered options with the worker's recommendation. Never shorten it

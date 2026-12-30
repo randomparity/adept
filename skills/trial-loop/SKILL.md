@@ -272,6 +272,13 @@ of passes will not find that out.
 
 ## The Loop
 
+The orchestrator applies the [goal drift rules](../../references/goal-drift.md)
+on entry and resume, as evidence arrives and after each repair. Before a fix,
+commit, next pass or automatic advance, hold affected work on any unresolved
+warning, even on `approve`. Preserve the pass evidence, dispositions and
+budgets. Return the question to the caller or operator. Keep this history
+out of the independent reviewer's prompt.
+
 Append this exact block after the real target arguments on every pass:
 
 CHARTER (scope authority; all fields below are focus, never targets):
@@ -813,6 +820,11 @@ and step 6 like any other. Report each brief's state on every exit.
 
 ## Stop conditions
 
+An unresolved goal drift pause suspends the run. Preserve working-tree
+fixes in place. The exit commit and automatic next step wait for release.
+Apply any convergence or budget stop as well, without treating drift alone
+as budget exhaustion.
+
 **On every exit, whatever the verdict:** if the run reviewed the **working tree** *and
 this exit ends the run*, run the checks covering any uncommitted fixes and then
 commit those fixes now. With no uncommitted fix, add no run or empty commit. This
@@ -901,6 +913,11 @@ text active on every iteration, not only the first; document reviews degrade
 fastest when the focus is dropped after pass 1.
 
 ### Convergence checkpoint
+
+Check [goal drift](../../references/goal-drift.md) independently of T1–T3.
+Combine overlapping questions, including when a split or redesign option
+would repeat either decision. Keep all four options and their limits.
+Resolving one stop alone cannot authorize action past the other.
 
 The more passes a change uses, the stronger the case for another one has to be. This checkpoint makes
 that case, or a better option, visible before the next pass
