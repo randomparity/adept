@@ -123,6 +123,23 @@ run_recipe "$all_pass_root" nope nada
 assert_contains "$run_stderr" 'no suite matches: nope nada' \
 	'zero matches names the patterns'
 
+# A green subset must not hide a new suite that Git would leave behind.
+discovery_root=$(new_fixture_repo discovery alpha=0)
+mkdir -p "$discovery_root/tests/fixtures"
+write_suite "$discovery_root/tests/fixtures/new-test.sh" 0 new
+run_recipe "$discovery_root" alpha
+[[ $run_status -eq 1 ]] || fail "untracked suite: expected exit 1, got $run_status"
+assert_contains "$run_stderr" 'tests/fixtures/new-test.sh' 'untracked suite path'
+assert_contains "$run_stderr" 'git add' 'untracked suite remedy'
+refuses "$run_stderr" 'run   ' 'discovery stops before any suite runs'
+
+git -C "$discovery_root" add -- tests/fixtures/new-test.sh
+printf 'scratch-test.sh\n' >"$discovery_root/.gitignore"
+write_suite "$discovery_root/scripts/scratch-test.sh" 9 scratch
+run_recipe "$discovery_root"
+[[ $run_status -eq 0 ]] || fail "staged suite with ignored scratch file: $run_stderr"
+assert_contains "$run_stdout" 'ok   tests/fixtures/new-test.sh' 'staged suite runs'
+
 fail_root=$(new_fixture_repo failure alpha=0 beta=3 gamma=0)
 
 # Case 2: quiet failure. Passing suites listed first, the failing suite's
