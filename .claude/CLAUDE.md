@@ -42,6 +42,8 @@ Plans and specs name the checkout root as `$WORK` rather than writing it out: th
 
 `just verify` is the guardrail suite. CI runs it as `just ci`, and prek runs its `commit-check` subset on every commit, so it is the same chain in all three places — never a re-typed command string.
 
+CI splits that chain into three parallel jobs per OS, `just ci gates`, `just ci fixtures` and `just ci rest`. `rest` is every suite the other two do not name, so a new suite needs no shard entry.
+
 ```sh
 just setup    # once per clone: installs the gate tools, then runs just hooks
 just verify
@@ -72,6 +74,7 @@ Unit tests support two refinements while iterating:
 - Suites run concurrently, `ADEPT_TEST_JOBS` at a time (default: one per online
   CPU), so `ok` lines arrive in completion order. `ADEPT_TEST_JOBS=1` is the serial
   run: suites in order, stopping at the first failure. `--verbose` is always serial.
+- `just test --except <pattern>...` runs the discovered suites that match no pattern.
 - `just test -v|--verbose [<pattern>...]` restores the full streaming output — every
   assertion line — for inspecting a failure or a suspiciously quiet pass (the quiet
   default hides warnings a passing suite printed).

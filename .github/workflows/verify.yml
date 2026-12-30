@@ -15,10 +15,15 @@ jobs:
     # and both have already shipped breakage this suite could not see from ubuntu
     # alone: a `mapfile` that exits 127 and a `sed -i` that reads the script as a
     # backup suffix. Neither reproduces on GNU userland.
+    #
+    # The shards partition `just ci`, mainly for macOS, which takes about three times
+    # as long as ubuntu over the same suites. The Justfile defines `rest` as whatever
+    # the other two leave out.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        shard: [gates, fixtures, rest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -126,6 +131,7 @@ jobs:
       - name: Verify
         env:
           ADEPT_TEST_JOBS: "2"
+          CI_SHARD: ${{ matrix.shard }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         # The guard asserts the one precondition CI's whole provenance coverage
@@ -156,7 +162,7 @@ jobs:
             printf 'verify: GH_TOKEN is set but empty; github.token resolved empty, so the zizmor online audits would not run\n' >&2
             exit 1
           fi
-          just ci
+          just ci "$CI_SHARD"
 
   # A matrix renames its checks to `job (axis)`, so the bare `verify` context that
   # branch protection requires would stop reporting and every PR would sit BLOCKED
