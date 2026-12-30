@@ -258,9 +258,13 @@ result and costs one command — as is no `docs/solutions/` at all.
 ### Observe the base-tip guardrail
 
 After discovery, pin the full commit SHA of the freshly fetched canonical base branch tip.
-Keep any discovery-only placement check read-only. When the caller supplies a completed
-base-tip observation, compare it with this SHA, a current capture for the equivalent prepared
-environment and the [baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
+Keep any discovery-only placement check read-only. For quest and campaign only,
+apply the [project goal check](../../references/project-goal.md) at that tip before
+baseline setup, launch or reuse. A hold returns to the caller immediately.
+
+When the caller supplies a completed base-tip observation, compare it with this
+SHA, a current capture for the equivalent prepared environment and the
+[baseline reuse rule](../../references/true-seeing.md#reusing-a-base-tip-baseline).
 Carry an applicable observation and its verdict into the task plan for forge; skip only
 the repeated baseline run. If current applicability cannot be established, observe anew.
 

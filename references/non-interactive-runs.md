@@ -6,6 +6,11 @@ back. The linked rules stay with their owners; this file adds no input and no st
 
 ## What the caller supplies
 
+The target repository must already have a [project goal](project-goal.md) on
+its implementation base. If it is missing, unreadable or needs a decision on
+start or resume, report a no-op with the reason and remedy. Leave existing
+claims and issues untouched. An unattended run cannot approve goal setup.
+
 1. **The issue**, by number or URL. `$campaign` takes its usual selector.
 2. **`interaction: unattended`.** Without it a run assumes a human is present: it skips the risk
    gate, and it may end on a question nobody reads. A directly started run accepts no packet
@@ -103,7 +108,7 @@ no annotation means the run died. The process exit status is not a verdict.
 | **Merge-ready** | `status:awaiting-merge`, and a `WORK:TRAJECTORY` with `MERGE-READY: #<PR> @ <SHA>` | The pull request is reviewed, green and mergeable. A human merges it. |
 | **Merged** | the pull request is merged | Unattended, only `$campaign` merges, and only with an operator merge grant for the issue or an admitted standing policy ([who may merge](../skills/return-to-town/SKILL.md#exception-operator-authorized-merge)). A directly started `$quest` stops at merge-ready. |
 | **Parked** | `status:needs-human` or `status:blocked`, and a `WORK:TRAJECTORY` | The note gives the phase, the reason, what a human must supply, and the branch and open pull request if they exist. |
-| **No-op** | nothing from this run | The run left the issue as it found it, and its final report says why: the issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or `$campaign` held the row or found it already merge-ready or parked by an earlier run. |
+| **No-op** | nothing from this run | The final report explains why the issue stayed untouched. The project goal needs attention, the issue is closed, another live run holds its [claim](../skills/quest-log/SKILL.md#claim-protocol), the risk gate refused the start, or `$campaign` held the row or found it already merge-ready or parked by an earlier run. |
 
 - Merged wins over Merge-ready and Parked. Once the run's own pull request, named in its
   `MERGE-READY` line, park note or post-merge note, is merged, the outcome is Merged, whatever

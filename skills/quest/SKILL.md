@@ -21,11 +21,10 @@ blockers is the reading the loop's residual blocking figure exists to remove.
 > **One continuous task.** Preflight through hand-off -- or through cleanup on
 > the authorized merge path -- is a single turn, and the checkpoints inside
 > it -- a `$gauntlet` verdict, a green guardrail, green CI -- are not places
-> to stop. End your turn at one of three points: step 9's recorded hand-off,
-> which completes the run even though the branch and worktree stay in place;
-> the finished merge and cleanup, if the operator authorized merging; or a
-> blocker you have parked per *On a Blocker* -- naming it in chat is not
-> enough, the issue must carry the state. As a background worker, an
+> to stop. A project goal hold under step 0 leaves the issue untouched.
+> Otherwise finish at step 9's recorded hand-off with the branch and worktree
+> in place, after an authorized merge and cleanup, or after recording the
+> blocker on the issue per *On a Blocker*. As a background worker, an
 > `approve` from the review loop — or any other finished run, whatever its last
 > verdict — means proceed now, not wait.
 
@@ -69,6 +68,11 @@ that an explicit choice applied. Keep these controller records out of isolated r
 prompts; the review's existing input contract remains unchanged.
 
 ## 0. Preflight
+
+Every start and resume, including a dispatched quest or a continuation directly
+into a later phase, requires the [project goal check](../../references/project-goal.md)
+before the first dependent action. Use attunement's check on entry. On a hold,
+report the reason to the operator or dispatcher without parking the issue.
 
 Run `$attunement` to learn the repo: `BASE_BRANCH`, guardrail commands,
 working-tree state, gh authentication, parallel-run context. Keep discovery read-only, then
@@ -181,8 +185,10 @@ issue/repository derivation read also fails, stop before changing `status:*` or 
 Never include the external payload, authentication data, or private environment detail in that
 response.
 
-**Claim the issue before touching it.** A campaign supplies its pre-recorded scope token
-and public-safe Campaign identity. Validate the supplied token as exactly
+**Claim the issue before touching it.** Confirm the checked base is still current
+before acquiring or recovering a claim. Recheck the goal if the tip moved.
+A campaign supplies its pre-recorded scope token and public-safe Campaign
+identity. Validate the supplied token as exactly
 `q<issue-number>-<8 lowercase hex>` before any claim or issue mutation; invalid or empty
 supplied tokens stop, never fall back to minting. Use the assigned token unchanged.
 A standalone quest mints its own token in that same form. Resolve the producer login
@@ -402,8 +408,9 @@ do not run forge's implementation or setup here. It owns the state/action decisi
 unknowns and already-isolated reuse; do not substitute a disclosure-only condition or another
 shared/solo verdict. A stop takes this quest's existing blocker path.
 
-After that gate, fetch and create `feat/<short-slug>-<issue-number>` from
-`origin/BASE_BRANCH` in the selected checkout. Never work on the default branch. If
+After that gate, fetch and recheck the goal if the base moved. Only then create
+`feat/<short-slug>-<issue-number>` from `origin/BASE_BRANCH` in the selected
+checkout. Never work on the default branch. If
 a branch for this issue already exists, ask before reusing it unless the issue
 or PR explicitly names it or your dispatch prompt carries the operator's reuse
 decision.
