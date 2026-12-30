@@ -5,6 +5,34 @@ about to argue yourself out of writing one first. `$forge` owns the cycle you
 execute; this document owns why the order is the point and what a test has to do
 to be worth having.
 
+## What the check protects
+
+Before proposing a guarantee or a family of tests, answer these questions
+once for the group. Use the existing design, verification entry or finding.
+
+- What wrong decision or observable harm would the check catch?
+- What supports the input or risk? Cite the contract, a real caller, an
+  observed failure or a reachable threat to an invariant. A synthetic example
+  can demonstrate a failure without establishing support for a new input.
+- Which layer owns that decision? Could a smaller change there protect the
+  same outcome without duplicating its rules in a caller?
+- Which existing check would fail for the same reason under the same conditions?
+  Cite equivalent coverage instead of duplicating it. If a gap remains, prefer
+  extending the closest case.
+
+Leave out unsupported proposals. For example, a made-up spelling alone gives
+a wrapper no reason to parse flags a second time. If two recognized selectors
+can redirect a write, verify refusal before any unauthorized write. Even an
+unknown flag matters if it can bypass a guard or the contract requires its
+rejection. An approved constraint can only change with operator approval.
+
+Assert the result and consequential effects. A harmless extra read should
+leave the test green. Check order or count only when it affects the decision
+or the contract requires it, such as revalidating approval before a write.
+Keep required red and green runs and all prior blocking cases the task still
+owns, including fixed ones. When observations must agree, keep a case for each
+later observation where it alone disagrees and the decision refuses.
+
 ## The law
 
 **No production code without a failing test that ran first.**
@@ -39,9 +67,9 @@ So the failure has to be the **right** failure. Read it before continuing:
   assertion. Fix the mistake and run it again until it fails properly.
 - **It fails rather than errors.** An error means the test never reached its
   assertion.
-- **It passes immediately?** Then it is describing behaviour that already
-  exists, and it will keep passing no matter what you do next. The test is
-  wrong, not the code — sharpen it until it fails.
+- **It passes immediately?** Check whether the behaviour already exists.
+  Drop redundant additions. For a missing behaviour, correct the test so it
+  fails for that gap before implementing the change.
 
 After you implement, the direction of repair reverses: when the test fails, the
 code is wrong. Changing the assertion to match what the code did is how a suite
@@ -89,8 +117,9 @@ validate it. Read the new contents against the contract before accepting them.
 
 ## What a good test looks like
 
-**One behaviour per test.** An "and" in the name is the signal — split it. A test
-that checks three things reports one failure and hides the other two.
+**One behaviour per test.** Split independent decisions. Keep the observations
+that prove one outcome together. A refusal that still writes to the wrong
+account would pass a test that checked only the error.
 
 **Named for the behaviour it demonstrates.** The name is read far more often than
 the body, usually in a failure report by someone who did not write it.
@@ -104,9 +133,8 @@ error with no test that triggers it is an assumption, not a behaviour.
 
 ## Bugs
 
-A bug means a behaviour nobody tested. Reproduce it as a failing test first, then
-fix it. The test proves the fix works and stops the bug returning quietly a year
-later; fixing first and confirming by hand gives you neither.
+Reproduce the bug with a failing test before fixing it. If an existing case
+already exposes the defect, use it where the verification rules permit.
 
 ## Mocks
 

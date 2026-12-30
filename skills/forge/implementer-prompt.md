@@ -34,6 +34,14 @@ Worker (implementer):
     If a missing or conflicting goal would change what you implement or how
     you verify it, report NEEDS_CONTEXT before editing.
 
+    Before adding a guarantee or test family, name the wrong decision, what
+    makes the input or risk real, the layer responsible and any existing check
+    that would catch it. Prefer a smaller check there. Reuse equivalent proof
+    where allowed, keeping required red and green runs, refusal cases and
+    prior blockers. Assert read order or count only when the decision or
+    contract depends on it. If the approved task itself needs reconsideration,
+    report NEEDS_CONTEXT with the alternative before changing course.
+
     ## Placement — verify before your first edit
 
     You are assigned exactly one working tree, one branch, and one dispatch

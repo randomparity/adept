@@ -60,6 +60,11 @@ Otherwise, if no plan path is supplied, look for one under `docs/workflow/plans/
 No plan is valid only for a trivial bugfix or a caller-validated `light-spec`. Any other
 non-trivial change without a plan stops and returns to `$spellcraft`.
 
+For every inventory, including fixes and work without a plan, verify
+[what the check protects](../../references/trial-by-fire.md#what-the-check-protects)
+before adding guarantees or test families. Compare a smaller check at the
+responsible layer. Return conflicts with approved constraints to `SCOPE CHECKPOINT`.
+
 For every planned task, validate its `Verification` inventory before implementation. For a
 light spec, validate the same inventory in its `Validation` section once for the single Cast
 unit. Either inventory must name every material changed contract and give each exactly one

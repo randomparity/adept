@@ -32,6 +32,13 @@ criterion that requires it. Challenge unsupported guarantees, absorbed adjacent 
 dependencies on exclusions, and unnecessary persistence, authentication, schema, permission,
 concurrency, operational, file, test, or runtime surface.
 
+For each promise or test group, verify
+[what the check protects](../../references/trial-by-fire.md#what-the-check-protects)
+against the cited input or risk, responsible layer and existing proof.
+Challenge an unsupported general promise once at its source. If an approved
+constraint itself forces disproportionate work, recommend a `scope-checkpoint`
+with the smaller alternative and the consequence of changing the constraint.
+
 For a proposed ownership change, trace the current and intended owner to the sourced
 criterion, then check affected callers, their migration, obsolete paths, and the reason for
 each retained compatibility path. Compare this transition with a clean extension. A move is
