@@ -162,6 +162,12 @@ a usable state that leads to an answer; proceeding as though you do is not.
 
 ## 4. Fix
 
+Apply the [goal drift pause](../../references/goal-drift.md) immediately
+when evidence contradicts a key assumption and after each repair, including
+earlier attempts on this outcome. Two successive repairs without progress
+stop work before a third. The architecture check below still applies when
+individual fixes advance the outcome but the original problem persists.
+
 **Write a failing test that reproduces the bug, before fixing it.** See
 [trial-by-fire](../../references/trial-by-fire.md) for what makes such a test
 worth having. Without it you cannot demonstrate the fix worked, and nothing stops

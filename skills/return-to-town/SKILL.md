@@ -110,6 +110,11 @@ When the `OPEN` route satisfies `$deliver`'s exit condition, you are at the hand
 
 ## Record the author handshake
 
+For an open issue-backed PR, reconcile any [goal drift
+pause](../../references/goal-drift.md) before publishing or reusing the
+handshake and again before merge. Hold the affected handoff or merge while
+any warning remains. A merge grant alone cannot release it.
+
 Before choosing the default or operator-authorized path, record the hand-off (quest-log
 skill). Write the narrative to a notes file — `outcome: handed off — PR #N green+mergeable,
 awaiting human merge`, guardrail status, and any surprises — and let the helper post it. Write

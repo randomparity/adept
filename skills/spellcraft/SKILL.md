@@ -32,6 +32,11 @@ and identify the repo's check suite.
 means proceed to the next step — do not end your turn. Stop only on a genuine
 blocker you have named.
 
+Check [goal drift](../../references/goal-drift.md) before acting on a split
+or redesign, on a contradicted premise and after each repair. On a pause,
+hold dependent design edits and review. Return the combined decision to the
+caller at `SCOPE CHECKPOINT` or to the operator when running directly.
+
 The artifact lane and design denominator are routing evidence beside the charter, never ninth or
 tenth authority fields. Use the caller's validated lane and denominator when supplied; on a
 standalone invocation, derive classification, complexity, and hazards from the live request and

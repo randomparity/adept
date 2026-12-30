@@ -28,6 +28,12 @@ blockers is the reading the loop's residual blocking figure exists to remove.
 > `approve` from the review loop — or any other finished run, whatever its last
 > verdict — means proceed now, not wait.
 
+**A [goal drift pause](../../references/goal-drift.md) overrides continuation.**
+Apply it throughout the issue, including during design, build, review fixes,
+simplification and delivery. Reconcile warnings before another dependent
+action, even on a direct resume into publication, handoff or merge. Keep the
+decision history alongside the other resume facts.
+
 > **Keep the durable facts durable.** Raw phase context -- brainstorm
 > transcripts, `$gauntlet` payloads, task-verification output -- is droppable once the spec,
 > optional plan, and findings files hold the decisions. The resume facts are not: at
@@ -99,6 +105,11 @@ mandatory exclusion approval below, ask the user only when something is genuinel
 Stop here, before claiming or writing anything, and report a no-op with its reason when the issue
 is closed or, unless `$campaign` dispatched this run, when the contract's
 [risk gate](../../references/non-interactive-runs.md#risk-gate) refuses the issue's labels.
+
+Before claiming or changing status, reconcile any goal drift pause from the
+run notes, original decisions and latest complete `WORK:TRAJECTORY`. If it
+remains unresolved, report the hold to the operator or dispatcher and leave
+the parked issue untouched. A re-invocation alone supplies no answer.
 
 Before freezing the permitted surface, inspect the responsibilities affected by the criteria,
 their direct callers, and shared dependencies. Bound this inquiry to the affected behavior;
@@ -230,7 +241,9 @@ never retry a lost claim into re-acquisition at a gate; exit 4 → the
 ordinary retryable transport path. A loser at any gate reports its local
 branch path if one exists; the operator disposes of it.
 
-Only then set the issue to `status:in-progress` (ensure-create the
+After G1, record any [goal drift release](#goal-drift) before changing status.
+For a concurrent review stop, use step 6's status transition. Otherwise
+set the issue to `status:in-progress` (ensure-create the
 `status:` labels per the quest-log recipe; single-active swap). The swap is
 idempotent and not exclusive, and nothing relies on it for exclusivity. If
 ensure-create fails, release the claim first (`claim-release` — the quest
@@ -360,6 +373,10 @@ cannot authorize its own scope; more review authorizes more scrutiny, not more
 scope.
 
 ### SCOPE CHECKPOINT
+
+Check [goal drift](../../references/goal-drift.md) before applying a split
+or redesign from any phase, including an answer received through a dispatcher.
+Combine overlapping choices before re-freezing or starting another cycle.
 
 Return here whenever an omission or conflict could change a charter field or a
 normative guarantee. Interactive run: ask one design-selecting question at a
@@ -972,6 +989,10 @@ does not show that every test runs, since an early return or a deleted assertion
 
 ### Approved continuation from a budget stop
 
+If [goal drift](#goal-drift) also applies, include it in the same checkpoint.
+Resolve both before changing status, filing split units, spending a pass or
+shipping. Preserve each decision and its limits in the same trajectory note.
+
 When the loop stops at its
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included, or
 T3 stops this step before another pass, the park protocol at the end of this skill applies: a
@@ -1222,6 +1243,24 @@ request while step 6 is still running is not ready. A parked run writes no hands
 Cleaning up branches and worktrees belongs to the operator-authorized merge
 path, where `$return-to-town` merged and its "After a merge" list applies.
 
+## Goal drift
+
+Use the [pause and release rules](../../references/goal-drift.md). If a
+warning remains after checking the original evidence, a worker returns the
+whole question to its dispatcher. With a verified claim, park unresolved
+warnings through *On a Blocker* at `status:needs-human`. Without write
+authority, report the hold only. Include the public-safe evidence, warnings,
+pending decision and any overlapping checkpoint in the trajectory. Keep
+private details in the run notes. An unattended run selects no option.
+
+Before resuming, verify the answer or independent refutation against each
+warning. Record the evidence and bounds in the notes and, for a parked issue,
+post and read back a complete replacement `WORK:TRAJECTORY` before changing
+the label. Keep any remaining holds in that note and stay parked while any
+applies. Follow the interrupted phase's resume rules, including step 6's
+approval and status transition for a review stop. A drift pause alone spends
+no review budget. Quote any relayed answer in the next report.
+
 ## On a Blocker -- Park the Issue
 
 Reachable from any step. A named blocker is not a clean exit until the issue
@@ -1242,8 +1281,8 @@ records it, in this order:
    - **`status:needs-human`** -- the pipeline itself cannot proceed: a guardrail
      that cannot be made green, a `$trial-loop` finding you cannot resolve or
      reject, a design question only the operator can settle. A `$trial-loop`
-     convergence checkpoint parks here too, with the whole checkpoint in the note, and it
-     is the one park with a defined resume: step 6's approved-continuation path.
+     convergence checkpoint and a [goal drift pause](#goal-drift) park here
+     too. Include the whole checkpoint and apply each relevant resume rule.
 3. **Then write the [run record](../quest-log/SKILL.md#the-run-record)**, with this park and
    what it asks for counted.
 
