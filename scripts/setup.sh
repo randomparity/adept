@@ -30,8 +30,10 @@ set -euo pipefail
 # exits.
 #
 # Everything already on PATH is left alone, including a tool installed by some
-# other route, so a re-run installs only what is missing. The one exception is
-# zizmor and shfmt at the wrong versions, which are reinstalled at their pins.
+# other route, so a re-run installs only what is missing. The exceptions are
+# zizmor and shfmt at the wrong versions, which are reinstalled at their pins,
+# and a prek below PREK_MINIMUM_VERSION: a copy uv installed is reinstalled, and
+# any other copy stops this script before it installs anything.
 #
 # Exit 0 when every required tool is present afterwards, 1 when one is not or an
 # install failed, 2 on a usage error or an unsupported platform.
@@ -43,6 +45,11 @@ LABEL='setup'
 # this script installing a version the gate refuses.
 ZIZMOR_VERSION='1.29.0'
 SHFMT_PACKAGE='shfmt-py==4.2.0'
+# The first prek with `install --scope`, which setup-pre-commit.sh and its suite
+# use. setup-pre-commit-test.sh reads this line for its own message.
+PREK_MINIMUM_VERSION='0.6.1'
+PREK_REMEDY="prek $PREK_MINIMUM_VERSION or later is required; upgrade an older copy with the \
+tool that installed it (for Homebrew, brew upgrade prek) or remove it, then re-run"
 setup_dir=${BASH_SOURCE[0]%/*}
 if [[ $setup_dir == "${BASH_SOURCE[0]}" ]]; then
 	setup_dir=.
@@ -64,7 +71,8 @@ Installs the tools `just verify` needs, using this host's package manager
 channels where the manager has no package. shfmt and zizmor are pinned
 exceptions: missing or mismatched copies are installed or repaired through uv,
 even when the manager carries them. Copies satisfying their version checks
-are retained.
+are retained. A prek too old for the suites is reinstalled when uv installed it;
+any other old copy is an error.
 
   --dry-run, -n   print every command that would run, change nothing
   --help, -h      print this message
@@ -294,6 +302,27 @@ shfmt_is_pinned() {
 	PATH="$inherited_path" "$BASH" "$shfmt_guard" >/dev/null 2>&1
 }
 
+# `just hooks` and the suites run the prek the operator's own PATH selects.
+selected_prek() {
+	PATH="$inherited_path" type -P prek || type -P prek
+}
+
+prek_is_current() { # executable
+	local pattern='^prek ([0-9]+)\.([0-9]+)\.([0-9]+)' found minimum part
+	[[ $(tool_version "$1") =~ $pattern ]] || return 1
+	found=("${BASH_REMATCH[@]:1}")
+	IFS=. read -r -a minimum <<<"$PREK_MINIMUM_VERSION"
+	for part in 0 1 2; do
+		((10#${found[part]} == 10#${minimum[part]})) || break
+	done
+	((10#${found[part]} >= 10#${minimum[part]}))
+}
+
+in_uv_tool_bin() { # executable
+	local uv_bin
+	uv_bin=$(uv tool dir --bin 2>/dev/null) && [[ ${1%/*} -ef $uv_bin ]]
+}
+
 missing=()
 for tool in $REQUIRED_TOOLS; do
 	if have "$tool"; then
@@ -334,6 +363,17 @@ for tool in ${missing[@]+"${missing[@]}"}; do
 		upstream+=("$tool")
 	fi
 done
+
+# Before the first install, so a copy another manager owns stops the run whole
+# rather than halfway. uv is the route for its own copy even under Homebrew.
+prek_path=$(selected_prek) || prek_path=''
+if [[ -n $prek_path ]] && ! prek_is_current "$prek_path"; then
+	in_uv_tool_bin "$prek_path" ||
+		fail 1 "$prek_path is $(tool_version "$prek_path"). $PREK_REMEDY"
+	say "outdated $prek_path is $(tool_version "$prek_path"); reinstalling through uv"
+	upstream+=(prek)
+fi
+
 install_packages ${packages[@]+"${packages[@]}"}
 
 from_upstream() { # binary
@@ -350,7 +390,8 @@ if from_upstream prek || from_upstream zizmor || from_upstream shfmt; then
 	ensure_uv
 fi
 if from_upstream prek; then
-	run uv tool install prek
+	# @latest because a bare `prek` keeps the exact pin of an earlier install.
+	run uv tool install prek@latest || fail 1 "uv could not install prek. $PREK_REMEDY"
 fi
 if from_upstream zizmor; then
 	# --force so a wrong version already installed by uv is replaced rather than
@@ -422,6 +463,11 @@ fi
 
 if ! zizmor_is_pinned; then
 	fail 1 "zizmor is $(tool_version zizmor) but scripts/run-zizmor.sh requires zizmor $ZIZMOR_VERSION"
+fi
+
+prek_path=$(selected_prek)
+if ! prek_is_current "$prek_path"; then
+	fail 1 "$prek_path is $(tool_version "$prek_path"). $PREK_REMEDY"
 fi
 
 if ! PATH="$inherited_path" "$BASH" "$shfmt_guard"; then

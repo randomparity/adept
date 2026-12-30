@@ -4,6 +4,11 @@
 
 Accepted (2026-08-13)
 
+> **Amended by [0127](0127-repository-reviewer-briefs.md)**
+(2026-12-24): a repository can supply reviewer briefs, which add focus to extra `gauntlet`
+dispatches on the first pass. They are not reviewers: `--reviewer` still accepts `gauntlet` or
+`detect-evil` only, and other names are rejected.
+
 ## Context
 
 `$trial-loop` owns bounded review iteration, finding dispositions, deferral records, charter

@@ -33,7 +33,8 @@ Apply the applicable repository and agent instructions, in this priority order:
    (the "why" the code can't express). If a WHAT-comment is needed, refactor until it
    isn't.
 6. **Limit violations introduced by the diff** — functions over 100 lines or complexity
-   8, >5 positional params, lines over 100 chars.
+   8, >5 positional params, lines over 100 chars. Where an analyzer in the evidence measures one of
+   these, use its figure.
 
 ## What NOT to do
 
@@ -46,7 +47,11 @@ Apply the applicable repository and agent instructions, in this priority order:
 ## Process
 
 1. Enumerate the in-scope hunks; read each changed function in full, with enough of the
-   surrounding file to know its idiom.
+   surrounding file to know its idiom. Then get the findings of the analyzers that the guardrail
+   recipe runs, under the rules in `$detect-evil`'s
+   [Analyzer evidence](../detect-evil/SKILL.md#analyzer-evidence): use the file a caller names as
+   `analyzer-evidence=<path>`, or run the tools yourself within those rules. Confirm each finding on
+   the diff that belongs to the list above, and dismiss the others with a reason.
 2. Make the edits, smallest first. Each edit stands alone — if one is questioned, the
    rest still hold.
 3. If anything changed, run applicable lint, type, and structural checks plus tests
@@ -54,7 +59,10 @@ Apply the applicable repository and agent instructions, in this priority order:
    impact, not only touched filenames; broaden and state why if impact cannot be
    bounded. Honor required repository hooks. A simplification that breaks a check
    is reverted, not argued with.
-   With no edit, do not add a check run or empty commit.
+   With no edit, do not add a check run or empty commit. Step 1's analyzer run is evidence taken
+   before the edits, not one of these checks.
 4. Report: what was simplified and why (one line each), what was deliberately left
-   alone, and anything flagged-but-out-of-scope. If nothing needed simplifying, say so
-   plainly — a no-op result is a valid result.
+   alone, and anything flagged-but-out-of-scope. Always include the analyzer record: each tool's
+   state, and each finding on the diff as `confirmed` or `dismissed` with the reason. Flag a
+   confirmed finding whose fix would change behavior or leave the scope; do not edit it. If nothing
+   needed simplifying, say so plainly — a no-op result is a valid result.

@@ -111,7 +111,7 @@ for which situation — is the [cheat sheet](docs/cheatsheet.md).
 | **Design** | `attunement` reads the repo's conventions, base branch, and guardrail commands before anything runs; `spellcraft` writes and hardens the spec, ADR, and plan; `oathbind` audits the finished design against its frozen scope before any code |
 | **Build & review** | `forge` requires meaningful contract evidence and uses TDD where behavior or structure is testable; `trial-loop` runs review-and-fix until it converges; `gauntlet` is a one-shot hostile review; `detect-evil` is the security pass; `detect-curse` root-causes a failure before you change anything; `haste` tests optimizations against a fixed workload and budget; `dispel` simplifies |
 | **Shipping** | `deliver` opens the PR and drives CI green; `return-to-town` hands off or merges; `counterspell` reverses a merged PR that turned out bad |
-| **Hygiene** | `reincarnate` rebuilds stale AI guidance from current repository evidence; `resurrection` reconciles stale labels; `clear-map` prunes landed branches; `restock` handles Dependabot; `warding` sweeps for maintenance work |
+| **Hygiene** | `reincarnate` rebuilds stale AI guidance from current repository evidence; `inscribe` drafts reviewer briefs from specs and decision records; `resurrection` reconciles stale labels; `clear-map` prunes landed branches; `restock` handles Dependabot; `warding` sweeps for maintenance work |
 | **Knowledge** | `grimoire` records a hard-won solution; `bards-tale` mines the workflow telemetry into a retrospective |
 
 Two conventions are consulted rather than run: `quest-log` defines the `status:*` label
@@ -141,7 +141,7 @@ condition that would reopen it.
 
     just setup      # once per clone: installs the gate tools, then the hooks
     just verify     # the guardrail suite: gates, suites, linters, manifests
-    just hooks      # installs prek and the pre-push hook; `just setup` runs it
+    just hooks      # installs or reuses a standard prek hook, then installs pre-push
 
 `just setup` needs `just` and `git` already present — it runs from a just recipe, so it
 cannot install the thing running it — and on macOS it needs Homebrew. On Linux it uses
@@ -149,12 +149,17 @@ cannot install the thing running it — and on macOS it needs Homebrew. On Linux
 and tools absent from those managers: `prek`, pinned `zizmor`, and pinned `shfmt`
 through `uv`, `claude` through `npm`, and `actionlint` through its own download script
 on apt and dnf. Anything
-already on `PATH` is left alone except a mismatched pinned tool. Shell formatting
+already on `PATH` is left alone except a mismatched pinned tool or an old prek. Shell formatting
 requires shfmt **3.14.1**, installed as `shfmt-py==4.2.0`; setup preserves an existing
 exact native version and repairs missing or different versions through uv. CI uses
 the same package. If another shfmt shadows the installed tool, setup fails with a
 PATH remedy: put uv's tool bin directory (`uv tool dir --bin`, normally `~/.local/bin`)
 before other shfmt installations in your shell profile, then re-run setup.
+
+The suites need a minimum prek version, `PREK_MINIMUM_VERSION` in `scripts/setup.sh`. Setup
+reinstalls an older copy that uv installed, even one pinned to an exact version. An older copy
+from another tool stops setup before it installs anything: upgrade that copy (for Homebrew,
+`brew upgrade prek`) or remove it, then re-run setup.
 
     ./scripts/setup.sh --dry-run
 

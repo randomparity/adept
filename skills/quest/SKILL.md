@@ -35,7 +35,9 @@ blockers is the reading the loop's residual blocking figure exists to remove.
 > each phase seam (design -> build -> review -> ship), write the branch name,
 > `BASE_BRANCH`, guardrail commands, current step, open findings, and every
 > deferral a `$trial-loop` run disposed of, somewhere durable (the plan, the
-> campaign manifest, a scratch note). The deferrals are not open findings, so a
+> campaign manifest, a scratch note). Keep the tally for quest-log's
+> [run record](../quest-log/SKILL.md#the-run-record) there too, from the claim on,
+> and add to it when each event happens. The deferrals are not open findings, so a
 > resume that keeps only the open ones loses exactly the list nothing else on
 > the branch records. They are the only
 > recovery path if auto-compaction fires. Don't compact proactively; if the
@@ -79,13 +81,20 @@ notes and file writes until entering the selected checkout; a stop never permits
 
 ## 1. Scope the Issue
 
-Run `gh issue view <issue-number> --json title,body,labels,comments,parent,blockedBy,blocking` and
-follow linked issues, PRs, specs, and commits. When `parent` names a native epic, read its goals,
+Run `gh issue view <issue-number> --json
+title,body,state,labels,comments,parent,blockedBy,blocking` and follow linked issues, PRs, specs,
+and commits. When `parent` names a native epic, read its goals,
 non-goals, decomposition, and relevant upcoming open sub-issues. Treat that direction as evidence
 for compatibility and sequencing, never as authority to implement sibling scope. Restate the
 requirement and acceptance criteria in your own words before touching code. Apart from the
 mandatory exclusion approval below, ask the user only when something is genuinely ambiguous
 *and* the answer changes the design; otherwise state your assumption and proceed.
+
+**Check an unattended start first.** When `interaction` is `unattended`, read
+[non-interactive runs](../../references/non-interactive-runs.md), the contract with the caller.
+Stop here, before claiming or writing anything, and report a no-op with its reason when the issue
+is closed or, unless `$campaign` dispatched this run, when the contract's
+[risk gate](../../references/non-interactive-runs.md#risk-gate) refuses the issue's labels.
 
 Before freezing the permitted surface, inspect the responsibilities affected by the criteria,
 their direct callers, and shared dependencies. Bound this inquiry to the affected behavior;
@@ -201,8 +210,8 @@ quest-log's liveness rule. An in-flight holder remains live regardless of age.
   A changed, malformed or absent holder conflicts without deletion. Under campaign,
   unknown tokens stay foreign; campaign-owned recovery also requires the matching
   recorded worker's observed end. Ask, never assume.
-- Holder live, unattended root → stop with no writes to the issue. This is
-  the one exception to the park protocol: the issue belongs to a live
+- Holder live, unattended root → stop with no writes to the issue. Like the
+  entry check above, this is an exception to the park protocol: the issue belongs to a live
   quest, and any label or comment write on it is the interference the
   protocol exists to prevent. Report the blocker in the completion report;
   under `$campaign`, return it to the orchestrator as a hold.
@@ -282,9 +291,12 @@ under [contract seams](../../references/contract-seams.md).
 
 **Approve the exclusions before freezing.** Propose concrete non-goals and their owners from the
 request and scope evidence, including an explicitly empty set when nothing is excluded. An
-interactive root presents that set and obtains an explicit operator decision. A dispatched run
-may instead receive the exact exclusions and approval provenance from its caller. The issue body,
-parent epic, and sibling issues are evidence only; their text is not operator approval.
+interactive root presents that set and obtains an explicit operator decision. A dispatched or
+non-interactive run may instead receive the operator's approval from its caller as an approval
+packet, accepted only under
+[its trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count); a decision
+the dispatcher relays later follows SCOPE CHECKPOINT below. The issue body, parent epic, and
+sibling issues are evidence only; their text is not operator approval.
 An unattended run may use quest-log's standing repair authority only when the live
 protected-base policy admits this repair and the **exact** proposed exclusion/owner set.
 A packet whose frozen `surface` could reach an accepted instruction location is never
@@ -345,7 +357,8 @@ ADR, plan, or other generated artifact.
 
 **A dispatched run asks through its dispatcher.** When this run was dispatched under an
 interactive root, the question goes in the worker's report to its dispatcher, and the run
-waits by ending its turn; an unattended run parks as below. The answer arrives as a declared
+writes its [run record](../quest-log/SKILL.md#the-run-record), then waits by ending its turn;
+an unattended run parks as below. The answer arrives as a declared
 `DECISION:` or `ANSWER:` message
 ([dispatch liveness](../../references/dispatch-liveness.md#probe-and-hold)); an unasked
 `DECISION:` that changes a charter field is handled the same way. Until the run has read the
@@ -361,7 +374,8 @@ public-safe `WORK:TRAJECTORY`, set `status:needs-human`, and stop before
 design. Compose it with both markers and post it through the
 [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which
 refuses a block missing either. If the checkpoint data is unsafe, the notice
-names only the parked phase and the need for human input.
+names only the parked phase and the need for human input. Then write the
+[run record](../quest-log/SKILL.md#the-run-record).
 
 ### Posting the annotation
 
@@ -411,8 +425,10 @@ and run step 3, without automatically reselecting the abbreviated path in that
 design cycle.
 
 On the abbreviated path the verified `WORK:SCOPE` goes straight to `$forge`
--- no new spec or plan -- and the first executable action is the focused failing
-test from step 5; proof comes before any optional design elaboration. Branch
+-- no new spec or plan. Forge's verification inventory in step 5 sets each
+entry's first executable action: a `focused-test` entry starts with its focused
+failing test; a `task-test-not-applicable` entry starts with implementation and
+keeps its exact reason. Neither waits on optional design elaboration. Branch
 review, simplification, guardrails, PR creation, CI, and merge handoff all
 still happen.
 
@@ -523,6 +539,35 @@ warrants a fresh audit on `$oathbind`'s own terms: a verified ownership change,
 and a reviewed design artifact otherwise known or observed to change before the build.
 On either, invalidate the report and audit again -- the workflow does not claim
 to detect arbitrary out-of-band edits.
+
+### Size question before the build
+
+Once the design files have had their last edit, an interactive `full-spec` run compares the upper bound of
+the plan's `Expected implementation size` with the stop line, 4 × the design denominator. At or below it, ask
+nothing. Above it, ask at SCOPE CHECKPOINT, because `$forge` would otherwise stop a build that went as
+planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Do not ask again when the latest
+entry described below, read under `$forge`'s author rule, already answers for this scope, range and set of
+design blobs. Show the fixed reference
+with its stop line, the reviewed forecast, the measured size of what is already built or that nothing is, the
+complexity and the hazards. Offer:
+
+1. **Accept the forecast.** Forge does not ask about size while its conditions hold.
+2. **Split now.** This takes the route of forge's overrun split.
+3. **Build without accepting.** Forge asks if the build passes the stop line.
+
+Record whichever answer comes by posting `WORK:SCOPE` again with the same token and one more `provenance` entry:
+
+```text
+size forecast: <accepted|not accepted|split> — <low>–<high> changed lines
+  operator: "<exact words>" to option <n>, <its title> (<date>), asked under <URL of the WORK:SCOPE then in force>
+  risk: complexity <S|M|L>; hazards <list or none>
+  design: <path>=<blob id at HEAD>, one for each spec, plan and ADR file of the design set
+```
+
+The entry changes no other charter field and does not restart design. Only the operator's answer about this
+size is an acceptance; the number of an option is enough. Approval of the scope, the exclusions, the plan
+or a review is not, and neither is silence. Quote only the words that choose the option. Anything else the
+operator said goes in only as SCOPE CHECKPOINT's public-safe rule allows. An unattended run does not ask.
 
 ## 5. Build With Contract Evidence
 
@@ -711,6 +756,35 @@ policy is an in-scope finding. A retained compatibility path is justified only w
 contract and reason are evidenced; a delegating public facade with an accepted contract is not a
 finding merely because it remains in a separate file.
 
+**Give the reviewer the check-edit list.** Before every reviewer dispatch in this step, each
+`$trial-loop` iteration included, rebuild the file described in
+[List edits to the checks](#list-edits-to-the-checks) at the current HEAD. Its path never changes, so
+the focus stays the same while the file follows the fixes. Append this to the focus, with the path as
+part of the one token shown. The focus is also sent ahead of the `CHARTER` label, where a bare file
+path would replace the branch as the review target.
+
+```text
+check-edit-list=<path> names confirmed tests edited after confirmation, changed gate
+configuration, added skip markers, and changed reviewer briefs. Read it. For each entry, judge
+whether the frozen scope explains it and whether the check still catches what it caught before. An
+entry is information, not a finding; a check weakened without a reason in scope is a finding on its
+merits. "not computed" means unknown, not clean.
+```
+
+When a pass returns a verdict, append and read back one ledger line for the list it was given, so
+that a resumed or budget-stopped run can tell. Each `<n>` is the entry count, followed by
+`+not-computed` where that applies:
+
+```text
+check-edits: <full-reviewed-head-sha> confirmed tests <n>, gate configuration <n>, skip markers <n>, reviewer briefs <n>
+```
+
+**Select the repository's reviewer briefs.** Once per branch, before the first reviewer dispatch, select
+at most two under [reviewer briefs](../../references/reviewer-briefs.md) and keep the record it asks for.
+Briefs come from the base branch, never from this one. Give each selected brief to the first pass: as
+`$trial-loop`'s `repo_briefs`, or on `single-pass` as the depth reference says. A later pass or run on this
+branch gets none, except a review that was interrupted and the findings that an escalation hands over.
+
 On `iterating`, run `$trial-loop --reviewer gauntlet --base <BASE_BRANCH> <composed focus>`. On
 `single-pass`, dispatch the one `gauntlet` pass the reference specifies in a fresh-context
 worker — never a fork, per `$trial-loop` step 1 — with the same `--base`
@@ -736,21 +810,29 @@ count each `single-pass` dispatch as one round. Report the figure the loop retur
 transcript beside the routed depth. It is what makes the issue's whole review cost visible in
 one place; per-run reports are individually accurate and sum to nothing a reader can see.
 
+Carry the loop's `review pass` records the same way, as `prior_passes`. Append each one to the forge
+ledger and read it back; write one for a `single-pass` dispatch too. Before any further pass on this
+branch, whatever asks for it, a security scan excepted, check trigger T3 of the
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint). A session without the ledger
+takes the records from the latest complete `WORK:TRAJECTORY`; without either, they are lost. An
+approval note is written before the pass it approves. If the branch has moved past the head that note
+names, that pass may have run: such a session treats the approval as used and the records as lost.
+
 **Route on finished-versus-blocked, which the loop states outright** — never on the
 last verdict. A finished run's last verdict is `approve` when the reviewer cleared the
 branch, and `needs-attention` when the only blocking findings left were ones that run
 had already dispositioned as owned deferrals or rejected with evidence. Both advance
 this workflow. Reading the second as blocked reports a finished branch as stuck.
 
-Carry every deferral from any `$trial-loop` run on this branch — each entry with
-its owning record path or tracker issue — into the `WORK:REVIEW` comment and the
-PR body, however the run ended, `approve` included. Carry the run's
-follow-up-candidates table, `rejected-with-evidence` findings, and its outstanding notes
-the same way. The loop discloses each list however it ended, and a second run after a
-security round trip
-does not erase the first run's records. Those lists are the part a reader cannot
-reconstruct, and they are the only thing holding the orchestrator's own disposition
-judgment to account.
+Carry every deferral from any `$trial-loop` run on this branch — each entry with its owning record
+path or tracker issue — into the `WORK:REVIEW` comment and the PR body, however the run ended,
+`approve` included. Carry the run's follow-up-candidates table, `rejected-with-evidence` findings,
+and its outstanding notes the same way, and each check-edit class that was `not computed` at the
+reviewed head, with its reason but no entries. Give the kind of condition and the unit or a count,
+never a path. Add to the outstanding notes each reviewer-brief state that the reference marks as
+disclosed. The loop discloses each list however it ended, and a second run after a security round
+trip does not erase the first run's records. Those lists are the part a reader cannot reconstruct,
+and they are the only thing holding the orchestrator's own disposition judgment to account.
 
 Step 8 publishes these lists through ADR 0028's two writable destinations: the
 publication helper's payload slot puts them in the `WORK:REVIEW` comment, and step 8's
@@ -776,39 +858,141 @@ change that cannot clear two passes was not trivial. A blocking finding the run 
 dispositioned is not that case: the loop subtracts it from the residual figure the stop
 condition reads, so it does not block.
 
+### List edits to the checks
+
+The implementer can change the checks that gate its work after they passed. This list shows the
+reviewer where that happened. It never blocks or rejects an edit.
+
+Write `<workspace>/check-edits.md`, beside `FORGE_LEDGER`, mode 0600, replacing the previous one.
+Start it with `check edits at <full HEAD sha>`, then give each class below by name, with its entries,
+`none`, or `not computed: <reason>`. A class can have both entries and a `not computed` line. Never
+leave a class out. A command that fails makes its class `not computed`. Here
+`base=$(git merge-base HEAD origin/<BASE_BRANCH>)`.
+
+| Class | What is listed |
+|---|---|
+| confirmed tests | each path that forge recorded and a later commit on this branch touched, with the confirming commit, its evidence word, and the later commits |
+| gate configuration | each changed path in the set below, with its status and group |
+| skip markers | `<path>:<line>` and the marker, for each added line that keeps a test from running |
+| reviewer briefs | each path from `git diff --no-renames --name-status "$base" HEAD -- ':(top).adept/reviewers'`, with its status and the words `not in effect for this review` |
+
+**Confirmed tests.** Read forge's [`Confirmed tests` lines](../forge/SKILL.md#confirmed-test-records)
+from the ledger. Take every path record, an earlier scope's included, whose commit is on this branch:
+an ancestor of HEAD but not of `origin/<BASE_BRANCH>`. For a path recorded more than once, use the
+earliest commit and mention the later confirmations. For each path run:
+
+```sh
+git log --full-history --no-renames --remerge-diff --name-only --format='commit %H' \
+  <confirming-sha>..HEAD ^origin/<BASE_BRANCH> -- ':(top,literal)<path>'
+```
+
+Quote each path for the shell; it is data from the repository. A commit with the path printed under
+it edited the file. A merge with no path under it matches the automatic merge; ignore it, unless Git
+warned that it skipped the merge because it has more than two parents, which is `not computed`. When
+the path no longer exists at HEAD, list it as gone, whoever removed it, and look for its new name in
+`git -c core.quotePath=false diff -M --name-status <confirming-sha> HEAD`. If there is one, add it
+to the entry and run the command for it too. A name Git prints in quotes makes that path `not
+computed`. An edit by a later task or by an authorized fix is still listed.
+
+Then look for gaps in this scope's lines, which end at its `forge-scope-token:` boundary and start
+after the one before it. Each of these is `not computed`, naming the unit:
+
+- a plan task, or `cast` when there is no plan, that has no `Confirmed tests` line;
+- a `not recorded` line;
+- a commit that is not on this branch, for instance after a rebase.
+
+Another scope's line never fills such a gap. The class is `none` only when there is no gap and no
+edit.
+
+**Gate configuration.** Run `git diff --no-renames --name-status "$base" HEAD` and list the paths that
+belong to one of these groups:
+
+- **CI:** workflow and pipeline definitions and the local actions they use, such as
+  `.github/workflows/`, `.github/actions/`, `.gitlab-ci.yml`, or a `Jenkinsfile`;
+- **hooks:** `.pre-commit-config.yaml`, `prek.toml`, `lefthook.yml`, `.husky/`, hook scripts the
+  repository installs, and hooks in `.claude/settings.json`;
+- **linters and type checkers:** the configuration, ignore, and baseline files that those tools read
+  in this repository;
+- **guardrail recipe:** the file that defines the commands in the handoff's `guardrail:` lines, such
+  as a `Justfile`, a `Makefile`, or the `scripts` table of `package.json`.
+
+A manifest shared with other settings, such as `pyproject.toml`, counts only when the diff changes its
+part for one of these groups. When unsure, list the path. If the recipe file cannot be found, the
+class is `not computed` for that group.
+
+**Skip markers.** Find candidate files, then read their added lines:
+
+```sh
+git diff --no-ext-diff --no-renames -U0 --name-only -G'skip|Skip|SKIP|xfail|expectedFailure|[Ii]gnore|[Dd]isabled|EnabledIf|[Dd]eselect|[Ee]xclude|[Pp]ending|todo|[Aa]ssum|Explicit|focus|\.(only|fails|failing|runIf)|(^|[^A-Za-z0-9_])(xit|xdescribe|xcontext|xtest|xspecify|xexample|fit|fdescribe|fcontext|fspecify|fexample)[^A-Za-z0-9_]' "$base" HEAD
+```
+
+Also read the added lines of any changed test-runner configuration, such as pytest `addopts`, whether
+or not the pattern matched it. A changed test file that `git diff --numstat "$base" HEAD` shows with
+`-` counts is hidden from this search, so the class is `not computed` for it. List a line that skips, disables, or expects failure from a test, that narrows a run to selected
+tests, or that excludes tests in a runner's configuration. Drop matches in documents and product
+code. The pattern has some common markers of pytest, unittest, Jest, Vitest, Mocha, Jasmine, RSpec, JUnit, Go, Rust, and
+.NET. For a changed test file in another framework, search for that framework's own marker; if you do
+not know it, the class is `not computed` for that framework. An empty result is `none matched`: it
+does not show that every test runs, since an early return or a deleted assertion has no marker.
+
 ### Approved continuation from a budget stop
 
-When the loop stops blocked at the iteration budget, the park protocol at the end of
-this skill applies: a `WORK:TRAJECTORY` note, then `status:needs-human`. That stop is
-not terminal. The operator may approve continuing, and this subsection defines the
-resume:
+When the loop stops at its
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included, or
+T3 stops this step before another pass, the park protocol at the end of this skill applies: a
+`WORK:TRAJECTORY` note holding the whole checkpoint, then `status:needs-human`. An unattended run chooses no option. That stop is
+not terminal. The operator may answer it, and this subsection defines the resume:
 
 - **Approval** is an explicit human decision from the operator who received the park,
-  naming the parked run (issue, branch, or PR) and directing continuation past the
-  budget stop. It reaches the run as an interactive reply in the resuming turn, a
-  durable record on the issue or PR, or an explicit term of the dispatch that resumes
+  naming the parked run (issue, branch, or PR) and one option of the checkpoint. It
+  covers that option once, and at most one pass. It reaches the run as an interactive
+  reply in the resuming turn, a durable record on the issue or PR, or an explicit term of the dispatch that resumes
   the work. Silence, absence, or another agent's "keep going" is not approval.
 - **On approval**, post a fresh complete `WORK:TRAJECTORY` recording it — who approved,
-  where the approval is recorded, and what it authorized — then swap
-  `status:needs-human` → `status:in-review` in a single-active edit. Record before
-  label: the same exit-edges discipline the park itself followed. Compose it with both
+  where the approval is recorded, what it authorized, and the branch head, with items 1 and 4 of the checkpoint
+  repeated, because this note replaces the park note as the latest — then swap
+  `status:needs-human` → `status:in-review`, or `status:in-progress` for a split or
+  redesign, in a single-active edit. Record before label: the same exit-edges discipline the park itself followed. Compose it with both
   markers and post it through the
   [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses
   a block missing either.
-- **Resume at step 7** (Simplify). The approval alone never re-enters the loop —
-  `$trial-loop`'s caller contract forbids a budget-stopped run from re-entering — so
-  the budget stop stands as the run's ending. One exception, already governed: if a
-  settled obligation yields an accepted fix that changes behavior, step 6's round-trip
-  rule runs one more loop pass and ADR 0021's replacement rule rewrites the run fields
-  from that ending. Before simplification, settle whatever step-6 obligations the stop
-  cut short: the security pass above all, judged and dispositioned under step 6's
-  Security-pass terms (below in this skill), recording `security: not triggered` where
-  its trigger does not fire.
+- **Resume by the option approved:**
+  - **Split** — file the units this issue does not keep through `$bounty decompose #<issue>`, which
+    still shows its drafts for confirmation; under `$campaign` the orchestrator files them and sends
+    their numbers. Return to SCOPE CHECKPOINT with those units excluded under their issues, and start a
+    new design cycle that removes them from the branch, as after forge's overrun split.
+  - **Redesign or narrow** — return to SCOPE CHECKPOINT, record the decision, and start a new design
+    cycle from step 3.
+  - Either of these two needs a fresh scope token, because step 5 resumes an existing handoff of the
+    same scope instead of building. Release the claim, acquire it again with the new token, and freeze
+    the charter under it. Under `$campaign`, use the token the orchestrator sends with the decision.
+    Task lines in the forge ledger up to the replaced scope's `forge-scope-token:` line belong to the
+    old plan and close no task of the new one; only lines after it do. Before the build, append
+    `replaced-scope: <replaced token>; earlier task lines close no task of this plan` to the ledger,
+    read it back, and tell `$forge`. The line is not a scope boundary.
+  - **One more pass** — make the fixes the option named, commit them, and continue `$trial-loop` by the
+    one approved iteration. If the run finishes, settle the obligations below, make no simplification
+    edit, and go to step 8.
+  - **Ship** — when commits follow the last reviewed one, keep them on another branch and move this
+    branch back to the reviewed commit. A later commit that is already pushed, or that the change
+    needs, rules this option out. Then settle the obligations below, make no simplification edit, and
+    go to step 8.
+  - **Park** — the issue stays parked.
+
+  An operator may also direct shipping with a blocker outstanding, though the checkpoint does not offer
+  it. That resumes like **ship**, and the budget stop stands as the run's ending.
+- **Settle what the stop cut short** before step 8: the security pass above all, judged and
+  dispositioned under step 6's Security-pass terms (below in this skill), recording
+  `security: not triggered` where its trigger does not fire. If that yields an accepted fix that
+  changes behavior, step 6's round-trip rule asks for another pass, which T3 may stop first.
 - **Carry the stop's disclosure** into step 8's payload destinations: the three lists
   this step already carries (deferrals with their owning records, rejected findings,
   outstanding notes) plus the remaining-findings summary the cap bullet makes the stop
-  produce. In the ordinary case — no behavior-changing settlement — the summary writes
-  `exit: blocked-at-budget`, per step 8 and ADR 0021.
+  produce. The summary describes how the last run ended. A run that finished, after one more pass
+  too, writes `exit: none` with its final verdict and all its iterations. Only shipping with a blocker
+  outstanding writes `exit: blocked-at-budget`. This rule governs where the entry for that value in
+  [quest publication](publication.md) reads as covering every approved continuation.
+- **Quote the answer** in the next report when a dispatcher relayed it.
 
 When step 4 ran, append the audit's surface to that focus and ask the reviewer
 to flag unexplained divergence -- components, contracts, files, tests, runtime
@@ -852,11 +1036,20 @@ context at step 6 of 9, the cost this dispatch exists to avoid. Two properties m
   suppression in `WORK:REVIEW` and the PR body whatever the verdict; the
   summary's fields are single-line and none of them holds a suppression.
 
+**Give the scan the analyzer evidence.** Before the dispatch, write `<workspace>/analyzer-evidence.md`
+beside `FORGE_LEDGER`, mode 0600, replacing the previous one, under `$detect-evil`'s
+[Analyzer evidence](../detect-evil/SKILL.md#analyzer-evidence) rules at the current HEAD, with the merge
+base of the `--base` ref that the scan gets. Add `analyzer-evidence=<path>` to the focus as one token,
+for the reason the check-edit list gives. When the scan returns, read the analyzer record from the
+artifact's `summary` whatever the counts, and append it to the ledger, each line as
+`analyzer-record: <full HEAD sha> detect-evil <line>`. The record stays private.
+
 Validate each security finding's `surface` and `trigger` and the artifact's
 severity-derived counts on the same terms as `$trial-loop`; do not infer a
 missing field. Rerun malformed output once, then park without dispositioning it.
 The finding's `surface` is the reviewer's correctness-closure
-judgment, not the oathbind candidate-approved surface. A defensible adjacent
+judgment, not the oathbind candidate-approved surface. Apply `$trial-loop`'s
+**diff-line check** before any route here accepts `adjacent`. A defensible adjacent
 `critical` or `high` finding refutes the frozen scope and returns to SCOPE
 CHECKPOINT when interactive or parks when unattended. An adjacent `medium` or
 `low` finding is added to the same follow-up-candidates table carried from the
@@ -912,9 +1105,14 @@ coverage under the [merge gate's evidence rule](../../references/merge-gate.md).
 
 ## 7. Simplify
 
-Run `$dispel` on the branch diff. If it makes an edit, use the checks `$dispel`
-ran for that edit and commit it; if it makes no edit, add no check run or empty
-commit. The assembled-branch integration and final-candidate checks remain
+Run `$dispel` on the branch diff with `analyzer-evidence=<workspace>/analyzer-evidence.md`. First write
+that file as step 6's security pass does, unless it already names the current HEAD and the merge base of
+`$dispel`'s scope, which can differ when the local base branch is behind. Append the analyzer
+record from `$dispel`'s report to the ledger, edit or no edit, each line as
+`analyzer-record: <full HEAD sha> dispel <line>`, with the HEAD that the evidence names.
+
+If `$dispel` makes an edit, use the checks it ran for that edit and commit it;
+if it makes no edit, add no check run or empty commit. The assembled-branch integration and final-candidate checks remain
 obligations, not reasons to repeat them solely for this step.
 Quality only -- do not reopen settled design decisions. If simplification creates any authored
 commit, return to step 6 for exact-head review before shipping, including a pure rename or format.
@@ -937,6 +1135,11 @@ the write-owner checks, and a lost later gate does not erase an already-complete
 In `build-complete`, re-read the build-to-review handoff before delivery. Only `required` and
 `not-required` may proceed; `required-failed` or any unreadable required
 artifact parks the quest before `$deliver`.
+
+Also require the latest `check-edits:` line after this scope's `forge-scope-token:` boundary to name
+the current HEAD, here and again before publication if delivery changed the head. If it does not,
+rebuild the list. If any class has an entry or is `not computed`, return to step 6 so that a reviewer
+gets it; if all are empty, append the line for this head. The counts themselves never stop a run.
 
 ### Human-authorized publication recovery
 
@@ -1004,8 +1207,10 @@ records it, in this order:
    - **`status:needs-human`** -- the pipeline itself cannot proceed: a guardrail
      that cannot be made green, a `$trial-loop` finding you cannot resolve or
      reject, a design question only the operator can settle. A `$trial-loop`
-     budget stop parks here too, and it is the one park with a defined resume:
-     step 6's approved-continuation path.
+     convergence checkpoint parks here too, with the whole checkpoint in the note, and it
+     is the one park with a defined resume: step 6's approved-continuation path.
+3. **Then write the [run record](../quest-log/SKILL.md#the-run-record)**, with this park and
+   what it asks for counted.
 
 Do not count on `$resurrection` to catch an unlabeled park: its reset
 requires no PR *and* no matching branch, and a parked run almost always left a

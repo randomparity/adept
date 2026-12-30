@@ -44,6 +44,7 @@ An install must produce the following tree for adept skills to work.
 │   ├── model-mapping.md
 │   ├── model-selection.md
 │   ├── network-bounds.md
+│   ├── non-interactive-runs.md
 │   ├── numbered-reservations.md
 │   ├── review-depth.md
 │   ├── review-lenses.md

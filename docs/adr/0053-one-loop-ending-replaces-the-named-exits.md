@@ -15,6 +15,11 @@ unaffected and stays exactly as that record wrote it; only the exit keyed on it 
 removed. 0021's field set — six exact, non-empty, single-line fields with `exit:` second
 — stands; only the enum its `## Decision` fixes for `exit:` narrows.
 
+> **Amended by [0124](0124-review-convergence-checkpoint.md)**
+(2026-12-24): the loop has a convergence signal again. A checkpoint can stop a run before
+its budget ends, and any pass past the third needs one. The single ending, the residual
+figure and the two `exit:` values stand.
+
 ## Context
 
 ADR 0049 drew the blocking line between `high` and `medium`, made `approve` mean "no

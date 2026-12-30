@@ -63,6 +63,13 @@ set -euo pipefail
 #   truncated. Everything else degrades to an explicit omitted/incomparable
 #   status inside the additive `metrics.movement` object, under ADR 0030's
 #   minor-bump clause, hence schema_version 1.6.
+#
+# - Run record counts (issue #608): per-issue `operator_assistance`,
+#   `budget_stops` and `parks`, summed over the rows of the latest trusted
+#   WORK:RUN-RECORD block (ADR 0123) in the already-fetched comments, and
+#   `metrics.per_merged_pr`, which folds the issues into their bound PRs. A
+#   rate covers only PRs with complete counts and carries its coverage. All
+#   additive under ADR 0030's minor-bump clause, hence schema_version 1.7.
 # - Every gh read belongs to one of two named groups: issue_side_* (timeline,
 #   issue comments) or pr_side_* (PR candidate search, PR metadata). The groups
 #   do not interleave in one function, so a later migration of the issue-side
@@ -72,14 +79,14 @@ set -euo pipefail
 #   30 seconds for a call that issues one request, 120 for one that may issue
 #   more. A read killed at its bound answered nothing, so it is a failed read --
 #   "error" at every metric position it feeds, never "unknown(...)", never a
-#   zero. The document's shape is unchanged, so schema_version stays 1.6.
+#   zero.
 #
 # Every gh invocation is a read enumerated by the skill's read-only contract;
 # every scan captures its exit status explicitly rather than collapsing it.
 # Bash 3.2 floor: indexed arrays only, no mapfile, no associative arrays.
 
 RATE_LIMIT_STOP=5
-SCHEMA_VERSION='1.6'
+SCHEMA_VERSION='1.7'
 SEARCH_LIMIT=200
 usage() {
 	printf 'usage: %s SELECTOR [PRIOR_SIDECAR]\n' "${0##*/}" >&2
@@ -317,6 +324,44 @@ latest_complete_block() { # blob-file work-type complete-type
 		| (last // "")' "$1"
 }
 
+# Operator requests, budget stops and parks from the run record, separated by
+# spaces. The key names, the trusted authors and the way runs are named are
+# quest-log's. The author filter comes before the latest block is chosen, so a
+# stranger's comment cannot displace a trusted record. Runs are named by
+# anyone's blocks: a run that died without a row makes the counts unknown.
+run_record_counts() { # blob-file issue-number
+	jq -r --argjson n "$2" '
+		def block($t): (.body // "") | test("(?m)^<!-- WORK:" + $t + " -->$")
+			and test("(?m)^<!-- " + $t + ":COMPLETE -->$");
+		def values($k): [.[] | select(.k == $k) | .v];
+		def count($k): values($k)
+			| if length == 1 and (.[0] | test("^[0-9]{1,6}$")) then .[0] | tonumber
+				else null end;
+		def total($keys): [.[] | count($keys[])]
+			| if any(. == null) then "unknown(incomplete-run-record)" else add end;
+		([.comments[] | select(block("RUN-RECORD"))
+			| select(.viewerDidAuthor == true
+				or ((.authorAssociation // "") | IN("OWNER", "MEMBER", "COLLABORATOR")))
+			| .body] | last) as $record
+		| if $record == null then [range(3) | "unknown(no-run-record)"]
+		else
+			([$record | split("\n")[] | select(test("(^|[^0-9A-Za-z_-])run="))
+				| [splits("\\s+") | capture("^(?<k>[^=]+)=(?<v>.*)$")]]) as $rows
+			| [$rows[] | values("run") | if length == 1 then .[0] else "" end] as $runs
+			| ("\\bq\($n)-[0-9a-f]{8}\\b" as $quest
+				| "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+				| [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
+					| match($quest, $campaign; "g").string]) as $names
+			| if ($runs | length) == 0 or any($runs[]; . == "" or . == "others")
+				or ($runs | unique | length) != ($runs | length)
+				or ($names - [$runs[] | ltrimstr("campaign:")] | length) > 0
+			then [range(3) | "unknown(incomplete-run-record)"]
+			else [($rows | total(["ask-scope", "ask-approval", "ask-budget",
+					"ask-diagnosis", "ask-publication"])),
+				($rows | total(["budget-stops"])), ($rows | total(["parks"]))] end
+		end | map(tostring) | join(" ")' "$1"
+}
+
 # Remainder of the first line naming a labelled field ("complexity: M",
 # "- **iterations**: 2"), or empty. Deliberately line-anchored: the annotations
 # are advisory telemetry, and prose that does not parse reports as the data gap
@@ -488,6 +533,7 @@ collect_issue() { # number state created closed risk-band
 	local traj_phase='error' traj_branch='error' traj_pr='error'
 	local traj_guardrails='error' traj_surprises='error'
 	local div_cx='error' miss='error' db sb ab
+	local asks='error' stops='error' parks='error' run_counts
 
 	ISSUE_ERRORED=0
 
@@ -675,6 +721,9 @@ collect_issue() { # number state created closed risk-band
 		fi
 		dblock=$(latest_complete_block "$blob" 'WORK:DIVINATION' 'DIVINATION:COMPLETE')
 		div_cx=$(complexity_of "$dblock")
+		if run_counts=$(run_record_counts "$blob" "$n"); then
+			read -r asks stops parks <<<"$run_counts"
+		fi
 	fi
 
 	# PR-derived metrics follow the resolver outcome: unresolved stays unknown
@@ -903,6 +952,9 @@ collect_issue() { # number state created closed risk-band
 		--arg trajectory_surprises "$traj_surprises" \
 		--arg divination_complexity "$div_cx" \
 		--arg scope_miss_location "$miss" \
+		--argjson operator_assistance "$(metric_json "$asks")" \
+		--argjson budget_stops "$(metric_json "$stops")" \
+		--argjson parks "$(metric_json "$parks")" \
 		'{number: $number, state: $state,
 		  cycle_hours: $cycle_hours, cycle_in_flight: $cycle_in_flight,
 		  phase_build_hours: $phase_build_hours,
@@ -930,7 +982,9 @@ collect_issue() { # number state created closed risk-band
 		  trajectory_guardrails: $trajectory_guardrails,
 		  trajectory_surprises: $trajectory_surprises,
 		  divination_complexity: $divination_complexity,
-		  scope_miss_location: $scope_miss_location}')
+		  scope_miss_location: $scope_miss_location,
+		  operator_assistance: $operator_assistance,
+		  budget_stops: $budget_stops, parks: $parks}')
 	printf '%s\n' "$ENTRY"
 }
 
@@ -1120,6 +1174,9 @@ coverage=$(jq -s '
 		and .divination_complexity != "error")) | length) as $div |
 	(map(select(.scope_miss_location != "error"
 		and (.scope_miss_location | startswith("unknown") | not))) | length) as $miss |
+	(map(select(.operator_assistance | type == "number")) | length) as $asks |
+	(map(select(.budget_stops | type == "number")) | length) as $stops |
+	(map(select(.parks | type == "number")) | length) as $parks |
 	{cycle_hours: $cycle, phase_build_hours: $build, phase_review_hours: $review,
 	 pr: $pr, review_iterations: $iterations, scope_estimate: $scope, loc_actual: $loc,
 	 lead_time_hours: $lead, pr_lifespan_hours: $lifespan,
@@ -1129,7 +1186,38 @@ coverage=$(jq -s '
 	 blocked_dwell_hours: $dwell, human_response_hours: $human,
 	 rework_bounces: $bounces, review_drift_hours: $drift,
 	 trajectory_phase: $traj, divination_complexity: $div,
-	 scope_miss_location: $miss}' "$entries")
+	 scope_miss_location: $miss,
+	 operator_assistance: $asks, budget_stops: $stops, parks: $parks}' "$entries")
+
+# Run record counts per bound merged PR. A PR takes the sum over its selected
+# issues, so one unread or incomplete record withholds the whole PR. A failed
+# PR search is an error, never the absence of a merged PR.
+per_merged_pr=$(jq -s '
+	([.[] | select(.pr | type == "number")] | group_by(.pr)) as $prs |
+	any(.[]; .pr == "error") as $search_failed |
+	def figure(f):
+		[$prs[] | [.[][f]]
+			| if any(.[]; . == "error") then "error"
+				elif all(.[]; type == "number") then add
+				else "unknown" end] as $v |
+		[$v[] | numbers] as $known |
+		([$v[] | select(. == "error")] | length) as $errors |
+		(if $errors > 0 or $search_failed then "error"
+			elif ($prs | length) == 0 then "unknown(no-bound-pr)"
+			else "unknown(no-complete-counts)" end) as $none |
+		{covered: ($known | length),
+		 unknown: ([$v[] | select(. == "unknown")] | length),
+		 error: $errors}
+		+ (if ($known | length) == 0 then {covered_sum: $none, rate: $none}
+			else {covered_sum: ($known | add),
+				rate: (($known | add) / ($known | length) * 100 | round / 100)} end);
+	{bound_prs: (if ($prs | length) == 0 and $search_failed then "error"
+		else ($prs | length) end),
+	 operator_assistance: figure("operator_assistance"),
+	 budget_stops: figure("budget_stops"),
+	 parks: figure("parks"),
+	 excluded_issues: ([.[].pr | select(type == "string")] | group_by(.)
+		| map({key: .[0], value: length}) | from_entries)}' "$entries")
 
 # Cycle time segmented by risk band. The instability rule gates every
 # segment: below five measured cycles the band reports only its count, with
@@ -1306,12 +1394,14 @@ metrics=$(jq -n \
 	--slurpfile issues "$entries" \
 	--argjson aggregate "$aggregate" \
 	--argjson coverage "$coverage" \
+	--argjson per_merged_pr "$per_merged_pr" \
 	--argjson risk_bands "$risk_bands" \
 	--argjson cohorts "$cohorts" \
 	--argjson quartiles "$quartiles" \
 	--argjson movement "$movement" \
 	--argjson throughput "$throughput" \
 	'{issues: $issues, aggregate: $aggregate, coverage: $coverage,
+	  per_merged_pr: $per_merged_pr,
 	  risk_band_cycle_hours: $risk_bands,
 	  cohorts: $cohorts,
 	  quartiles: $quartiles, throughput: $throughput,

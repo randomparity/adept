@@ -129,7 +129,9 @@ already-fixed and self-merge only after the four-part gate passes for one `HEAD_
 An unattended workflow invoking this skill grants neither action by invocation alone:
 closing needs a verified, issue-specific operator closure grant; merging needs
 an issue-specific operator merge grant or quest-log's admitted standing policy
-for that repair and head. The standing repair policy never authorizes a
+for that repair and head. What an unattended caller supplies, how, and what it gets
+back is stated in [non-interactive runs](../../references/non-interactive-runs.md).
+The standing repair policy never authorizes a
 separate issue-close action or replaces the four-part merge gate; GitHub's
 auto-close from an authorized `Closes #N` merge is part of that merge. This authority
 stays with the orchestrator — never propagate merge rights to workers. Each
@@ -283,6 +285,7 @@ The Scope approvals table has one unique row for every queued `fix` verdict. Enc
 as for the other manifest tables. Normalize exclusions as an order-independent set of
 exclusion/owner pairs after collapsing whitespace. `Approval provenance` is `pending`,
 the durable record of the operator confirmation that displayed this exact exclusion set,
+the `approval` line of an accepted approval packet for this row,
 or the standing-policy provenance defined below. On
 resume, re-derive the proposed exclusions from live scope evidence. Preserve the approval when
 the normalized set is unchanged; unrelated issue or epic edits do not invalidate it. Replace it
@@ -343,8 +346,55 @@ equivalent prepared environment. Apply the
 Reuse applicable evidence and its verdict. Before attunement runs a needed full suite, apply
 step 5's live admission and temporary environment to the batch baseline. Count existing owners
 on resume; use one as the ceiling before a worker plan exists. On a hold, use the occupied-slot or resource-hold path in step 5.
-Run the admitted observation in its chosen environment and replace the old record. On resume re-confirm auth and clean tree. Stop on blockers before
-touching issues.
+Run the admitted observation in its chosen environment and replace the old record. On resume
+re-confirm auth and clean tree. Stop on a dirty tree or missing gh authentication before launching
+a baseline or scoping issues.
+
+### Scope issues while the baseline runs
+
+A fresh baseline can take minutes, and reading issues needs nothing from it. Use that time to read,
+and keep every action that depends on the result behind it.
+
+**Launch once.** Reusable evidence means no launch. Otherwise, once the working tree and gh
+authentication checks pass and step 5 admits the run, read CI for the pinned SHA without waiting for
+a pending run. Then start the observation once, in the background when the harness keeps the original
+handle and reports completion. Without that support, run it in the foreground. Record beside its
+step 5 reservation the handle, SHA, CI evidence, and output, log and capture locations.
+
+**Read while it runs.** You may read queued issues and their epics, inspect linked code, and sketch
+acceptance criteria, dependencies and likely file overlaps. Keep the sketch in the private manifest
+notes, marked provisional. Step 3 re-reads live state before anything relies on it.
+
+**Hold everything else.** Step 3 starts after the original run returns, you have recorded its
+outcome, and you have shown any red preview. Until then, make no tracker write, Queue change or scope
+decision, dispatch no worker, and start no other full suite. A returned timeout or
+incomplete observation counts as an outcome, as does a recorded `not-run` that launched nothing.
+Each keeps its existing classification.
+
+**Wait on the same run.** If you finish reading first, wait on the original handle under
+[dispatch liveness](../../references/dispatch-liveness.md#waiting-mechanics). Do not poll its status
+or start it again.
+
+**A lost handle is an incomplete observation, never a pass.** The run may still be alive, so its
+reservation stays occupied and step 3 stays closed. Its recorded output and logs can help diagnose
+it but cannot replace its return. If you cannot establish that the run ended, record step 5's
+resumable resource hold and show it to the operator. The hold ends when the harness or the operator
+confirms that the run has ended. Then release its reservation and admit a new observation, which
+takes the original's place here.
+
+For example, `main` is at A and the queue holds #210 and #212:
+
+| Order | No reusable record, slow red baseline | Reusable green record for A |
+|---:|---|---|
+| 1 | Tree and authentication pass | SHA, fingerprint and coverage match |
+| 2 | Step 5 admits one run; CI for A reads green; launch and record handle H | No launch and no reservation |
+| 3 | Read #210 and #212; note that both touch the parser | Start step 3 |
+| 4 | Reading is done; wait on H | |
+| 5 | H returns exit 1; record `local-red-ci-green` | |
+| 6 | Show the `Base baseline` preview | |
+| 7 | Start step 3 and dispatch the first triage worker | |
+
+Had CI for A been pending at order 2, it would be `unknown`, and so would the classification.
 
 ## 3. Triage
 
@@ -513,19 +563,26 @@ reply, or ambiguous reply leaves step 7's normal question in place. On resume, u
 effective decision for the same campaign. A standing repair policy grants no filing or
 enqueue authority under this rule.
 
-An unattended root may move a `pending` row to policy-bound provenance only
-after validating quest-log's live protected-base authority for that issue and
-its exact exclusions/owners under quest-log's accepted-location bar; read the
-row back before dispatch. No policy, inconclusive proof, or out-of-class
-evidence leaves it `pending` and held.
-Before unattended dispatch, also read the issue's single-active `risk:` value.
-An absent, ambiguous, or more restrictive value than the proposed repair
-permits holds the row; a policy packet does not fill an absent risk label.
+An unattended root first applies the
+[non-interactive contract](../../references/non-interactive-runs.md#risk-gate)'s risk gate to every
+`fix` row it has yet to dispatch, unapproved ones included. A refused start holds the row.
+It may then move a `pending` row to approved only with one of two things. The
+first is an approval packet for that issue that passes the contract's
+[trust test](../../references/non-interactive-runs.md#what-makes-a-packet-count).
+The second is policy-bound provenance, after validating quest-log's live protected-base authority
+for that issue and its exact exclusions/owners under quest-log's accepted-location bar. Read the
+row back before dispatch. No packet or policy, inconclusive proof, or out-of-class evidence leaves
+it `pending` and held.
 
 An unattended root proceeds only with unchanged, already-approved rows. Hold a `pending` row
-before design, name the missing approval in the run output, and continue draining the rest of the
-queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
+before design, name the missing approval and the derived exclusion/owner set in the run output,
+and continue draining the rest of the queue. The direction from upcoming epic work constrains compatibility; it never expands a row or
 authorizes sibling implementation.
+
+A row an unattended root holds before dispatch or closure is recorded `blocked` with the reason
+in the manifest only, whatever the reason: risk, approval, a `split` verdict, inconclusive
+triage, a closure without a grant, or an unmerged predecessor. Step 8's tracker note and label
+do not apply, because the issue may still be good daytime work or another run's.
 
 **A `split` row is held from dispatch.** This is the checkpoint the decompose verdict was
 always missing a consumer for: you own the queue, so you are the one actor that can turn one
@@ -778,6 +835,17 @@ At completion or a blocker, failure, user request or task-appropriate deadline, 
 needed tracker/branch/run-state once. The tracker supplies durable phase evidence, not proof of
 liveness. Ordinary long design/build/review gaps require no discretionary healthy-status reads.
 
+**A worker's review checkpoint is relayed whole.** When a worker reports or parks on `$trial-loop`'s
+[convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), show the operator its pass
+records, size, pattern and all four numbered options with the worker's recommendation. Never shorten it
+to approve or park. An answer binds to one row and one option: a reply that approves several rows, or
+several passes, gives each row it names one pass. On **split**, file the units the row does not keep
+through `$bounty` decompose, take them through step 7's enqueue confirmation, and send the worker their
+numbers with the decision. The row keeps its own unit and stays in the queue, unlike a row split at
+step 4. A split or redesign decision also carries a fresh scope token, recorded for the row first. The
+other answers freeze no scope, so in the receipt below the worker's newer `WORK:TRAJECTORY` recording
+the answer stands in for the `WORK:SCOPE`.
+
 **A decision made after dispatch has a receipt.** Relay an operator's answer to a worker's
 question, or a new decision on a live row's charter, as one declared `DECISION:` or `ANSWER:`
 message carrying the operator's text verbatim;
@@ -867,7 +935,11 @@ Apply [the commit-bound merge gate](../../references/merge-gate.md) before each 
 merge in this step. The reference is the complete normative gate; green + mergeable alone is
 not authorization to merge.
 
-For every unattended merge without an issue-specific operator grant, first
+An unattended campaign with neither an issue-specific operator grant nor an admitted standing
+policy for a merge-ready row does not merge it and does not park it: leave the issue at
+`status:awaiting-merge`, record the row `blocked: awaiting human merge`, and continue.
+
+For every other unattended merge without an issue-specific operator grant, first
 read the issue's `risk:` labels and apply quest-log's absence and multi-value
 rules. A missing label or a label less restrictive than the current diff
 classification holds the merge until the risk producer corrects it. Bind the
@@ -1169,6 +1241,14 @@ A `merged` row is drained whether or not its branch and worktree have been clean
 **GitHub is the parked state** (quest-log skill). Who writes the label depends on who parked it:
 - **Worker reported blocker** → it already posted `WORK:TRAJECTORY` and set `status:blocked`/`status:needs-human`. Record `Status: blocked` with reason from report. Don't rewrite label.
 - **You block it** (triage inconclusive, merge-phase blocker, orchestrator decision) → post `WORK:TRAJECTORY` note, ensure-create and set label (`status:blocked` for external dependency, `status:needs-human` for human diagnosis). Compose it with both markers and post it through the [post-annotation recipe](../quest-log/SKILL.md#recipe-post-an-annotation), which refuses a block missing either.
+
+**Write your run record row.** Keep a tally per row, in the manifest's private notes, of what you
+ask the operator about that issue alone, the parks you make and any other count in quest-log's
+[run record](../quest-log/SKILL.md#the-run-record). When a row that you dispatched or parked on
+GitHub is recorded `merged`, `closed` or `blocked`, `blocked: awaiting human merge` included,
+write your row, zeros included, once its worker has handed off or observably ended. A question you
+relayed for a worker is the worker's count. A row held before dispatch in the manifest only gets
+no record.
 
 During drain, revisit step 6's temp disposal for released attempts, including blocked rows.
 Before final reporting or archival, give the operator a private cleanup handoff for every

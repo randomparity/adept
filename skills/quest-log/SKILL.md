@@ -315,14 +315,24 @@ claimants wins (ADR 0018 carries the probe evidence).
   any grammar check is a *malformed* claim: treated as foreign everywhere,
   never force-recoverable because no expected holder can be verified; clearing
   requires explicitly authorized manual `gh label delete` reconciliation.
-- **Token binding**: the claim token **is** the `WORK:SCOPE` annotation
-  token. A `WORK:SCOPE` annotation is authoritative only while its token
-  matches the issue's live claim; an annotation whose token matches no live
-  claim is a dead or displaced quest's residue — not liveness evidence, not
-  a scope charter, and never a reason to stop an active quest. Every
-  consumer that reads `WORK:SCOPE` for authority or liveness applies the
-  token match when a claim is present; on an issue with no claim at all the
-  annotation rule stands unchanged.
+- **Token and author binding**
+  ([ADR 0131](../../docs/adr/0131-scope-authority-by-token-and-producer.md)):
+  the claim token **is** the `WORK:SCOPE` annotation token. A complete
+  `WORK:SCOPE` is authoritative only while its scope identity names the
+  issue's live claim token **and** that claim's producer login posted it,
+  because anyone can copy the token into a comment on a public issue. The
+  latest block that meets both is the one; a block that misses either neither
+  counts nor hides it. Such a block is not a scope charter, a reservation or
+  liveness evidence, and never a reason to stop an active quest. Every
+  consumer that reads `WORK:SCOPE` for authority or liveness selects it with
+  [the recipe](#recipe-select-the-authoritative-scope).
+  - The author check adds to the token match and never replaces it: a shared
+    login does not show which run owns a claim. After another login recovers a
+    claim, the former owner's blocks stop counting, and the new owner posts
+    its own.
+  - With no claim, or a malformed one, no block is authoritative. A complete
+    block may then only be compared as history, or hold back a reset or
+    cleanup. A failed claim read is not "no claim": hold.
 - **Campaign attribution** (ADR0076): campaign persists each assigned scope token
   before dispatch and binds it to its worker in private manifest notes. Quest uses
   that token and names Campaign identity in WORK:SCOPE provenance. A shared login
@@ -473,7 +483,9 @@ Markdown except the body.
   [post-annotation recipe](#recipe-post-an-annotation), which refuses a block missing either.
 - **Latest-complete-wins.** The *last* complete block of a given type on the issue/PR is
   authoritative; earlier same-type blocks are superseded history. Writers append a fresh
-  complete block — no read-modify-delete race.
+  complete block — no read-modify-delete race. For a `WORK:SCOPE` read as authority or
+  liveness, the last is taken only among blocks that pass the
+  [token and author binding](#claim-protocol).
 - **Whole-line-anchored matching.** Markers match only as an entire line (`^<!-- WORK:TYPE
   -->$`). A fenced code block containing the string must not false-match.
 
@@ -482,7 +494,8 @@ Markdown except the body.
 | `WORK:DIVINATION` | issue | after pre-work assessment | authenticated advisory blast radius, change hazards, complexity, and decompose verdict |
 | `WORK:SCOPE` | issue | after scoping, before building | eight-field charter plus blast radius, change hazards, complexity (S/M/L), decompose verdict, classification, artifact lane, review depth, and fixed design denominator with provenance |
 | `WORK:REVIEW` | PR | after PR creation | compact summary plus labelled forge-review payload |
-| `WORK:TRAJECTORY` | issue | at the terminal hand-off, and before parking an issue at `blocked`/`needs-human` (exit-edges rule above) | outcome or parked phase, branch/PR #, guardrail status, what a human must decide or supply, surprises worth remembering |
+| `WORK:TRAJECTORY` | issue | at the terminal hand-off, and before parking an issue at `blocked`/`needs-human` (exit-edges rule above) | outcome or parked phase, branch/PR #, guardrail status, what a human must decide or supply, surprises worth remembering; for a review stop, the whole [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint) |
+| `WORK:RUN-RECORD` | issue | when a run parks, ends its turn on a question to its dispatcher or hands off, and when a campaign row ends | cumulative counts of review, operator requests, stops, parks and deferrals, one row per run ([The run record](#the-run-record)) |
 | `WORK:CLOSE-NOT-PLANNED` | issue | after the campaign plan is visible, before closing a confirmed defect as not planned | evidence, trigger, likely impact, remediation/quest cost, cost/benefit rationale, and observable reconsideration condition |
 | `WORK:RESCORE` | issue | before a campaign changes a deferred issue's priority label | prior and new priority, evidence citations, and the batch merge that changed the assessment |
 | `GROOM:STALE` | issue | when `$warding` first marks an issue `stale`, one grace period before it closes it | how long the issue has been quiet, the date the sweep will close it, and how to keep it open |
@@ -517,6 +530,86 @@ the helper discriminator. Readers use the shared `assets/review-evidence.jq` par
 `assets/review-evidence.sh` validation with complete bounded comment reads. Select the latest
 complete outer review before validation; an invalid latest record never falls back to an older
 one. Require its exact PR comment URL and PR-author or write/maintain/admin authority.
+
+### The run record
+
+`WORK:RUN-RECORD` keeps what an issue's runs cost the operator, one line per run
+([ADR 0123](../../docs/adr/0123-cumulative-run-record.md)). It is telemetry: nothing routes on it,
+and a problem with it never holds a park, a hand-off or a merge.
+
+```markdown
+<!-- WORK:RUN-RECORD -->
+## Run record — issue #412
+
+- run=q412-1a2b3c4d review-rounds=4 charters=1 reviewer-dispatches=6 ask-scope=0 ask-approval=0 ask-budget=1 ask-diagnosis=0 ask-publication=0 budget-stops=1 parks=1 deferrals=0
+<!-- RUN-RECORD:COMPLETE -->
+```
+
+A quest's key is its scope token. A campaign's is `campaign:` and its Campaign identity. Write the
+keys in this order, separated by single spaces:
+
+| Key | What this run counts |
+|---|---|
+| `review-rounds`, `charters` | the two halves of the cumulative figure in `$quest` step 6, without what an earlier token brought in |
+| `reviewer-dispatches` | fresh-context reviewers started for design review, scope audit, forge's whole-branch review, branch review and the security pass, failed and malformed ones included |
+| `ask-scope` | decisions requested that choose or change the work's scope or design, a `split` verdict or forge's overrun question included |
+| `ask-approval` | approvals requested: exclusions, branch reuse, claim recovery, closure, or a held merge |
+| `ask-budget` | questions put by a review [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), a budget stop included |
+| `ask-diagnosis` | parks at `status:needs-human` that fit no other `ask-` key |
+| `ask-publication` | requests to authorize recovery of an interrupted publication |
+| `budget-stops` | times `$trial-loop` stopped as blocked at the iteration budget; a checkpoint with nothing blocking is not one |
+| `parks` | times this run set `status:blocked` or `status:needs-human` |
+| `deferrals` | concerns this run gave a `deferred-tracked` disposition, each once |
+
+**Values.** Each value is a whole number for that run alone, or `unknown`. Write 0 only for
+something the run kept count of and that did not happen. No record on the issue, or a key a row
+lacks, means unknown. A total over rows is unknown when any part of it is. Every reader, not only a
+writer, takes counts only from a record posted by the reading account or by an owner, member or
+collaborator, and picks the latest complete one among those.
+
+**One request, one key.** The run in which the need arises counts it, when it asks or when it
+parks for the answer. Asking again or relaying another run's question adds nothing. When a run had
+to ask before it could claim the issue, the run that starts with the answer counts it. These are
+not counted: a merge-ready hand-off, and a question that covers several issues, such as a
+campaign's plan confirmation.
+
+**Keeping count.** Add to the tally in the run's existing private notes when the event happens. A
+resumed run continues from those notes. Without them, it continues from its own row, but only when
+the issue, the pull request and the branch show nothing from this run after that row. Otherwise
+each count that may have moved is `unknown`.
+
+**Writing.** Rows hold totals, not increments, so writing twice does no harm.
+
+1. Read the latest record and the names on the issue:
+
+   ```bash
+   gh issue view "$N" --repo "$REPO" --json number,comments --jq '
+     def block($t): .body | test("(?m)^<!-- WORK:" + $t + " -->$")
+       and test("(?m)^<!-- " + $t + ":COMPLETE -->$");
+     ([.comments[] | select(block("RUN-RECORD"))
+       | select(.viewerDidAuthor or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))
+       | .body] | last // "none"),
+     "named on the issue:",
+     ("\\bq\(.number)-[0-9a-f]{8}\\b" as $run
+       | "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+       | [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
+           | match($run, $campaign; "g").string] | unique[])'
+   ```
+
+   Names come from anyone's blocks, so a run under another account, such as a CI bot, still shows. A
+   nonzero exit is a failed read, not `none`: post nothing, because a new record would drop the other
+   rows.
+2. Copy every other row unchanged. Replace or add your own. Add a row with every value `unknown`
+   for each name that has none. When that would leave more than 20 such rows in the record, keep or
+   add the single row `run=others`, every value `unknown`, instead of the new ones: names come from
+   anyone, and a comment has a size limit.
+3. If nothing differs from the latest record, stop. Otherwise post through the
+   [recipe below](#recipe-post-an-annotation) and read it back. After a failed post, read first, and
+   retry once only if the block is absent.
+
+Name a failed read or post in the run's report and go on. A run that lost its claim, or stopped
+before claiming, writes nothing. Two writers must not overlap: `$quest` writes, through
+`$return-to-town` at the hand-off, until it hands off or ends, and `$campaign` writes after that.
 
 ### Recipe: validate a divination assessment
 
@@ -594,6 +687,9 @@ post_annotation() { # kind(issue|pr) number type bodyfile
 }
 ```
 
+After posting a `WORK:SCOPE`, run the [check in the scope recipe](#recipe-select-the-authoritative-scope)
+against the new comment.
+
 ### Recipe: read the latest complete annotation of a type
 
 ```bash
@@ -601,7 +697,47 @@ gh issue view "$N" --json comments \
   --jq '[.comments[].body | select(test("(?m)^<!-- WORK:TRAJECTORY -->$") and test("(?m)^<!-- TRAJECTORY:COMPLETE -->$"))] | last'
 ```
 
-Swap `issue`→`pr` and the type name as needed. `last` implements latest-complete-wins.
+Swap `issue`→`pr` and the type name as needed. `last` implements latest-complete-wins. This read
+checks no author, so use it only where the block carries no authority; for a `WORK:SCOPE` that does,
+use the next recipe.
+
+### Recipe: select the authoritative scope
+
+Run it in Bash. Take the token and the producer login from the issue's row in `claim-list`, never from
+a comment.
+
+```bash name=read-scope
+read_scope() { # owner/repo issue token producer-login
+  local pages
+  pages=$(gh api "repos/$1/issues/$2/comments?per_page=100" --paginate --slurp) || return 1
+  jq --arg token "$3" --arg login "$4" '
+    [.[][]
+      | select((.user.login // empty | ascii_downcase) == ($login | ascii_downcase))
+      | (.body | gsub("\r"; "")) as $text
+      | ($text | split("\n")) as $lines
+      # The marker opens the comment, so a block quoted further down never counts.
+      | select(first($lines[] | select(test("[^ \t]"))) == "<!-- WORK:SCOPE -->")
+      | select($lines | index("<!-- SCOPE:COMPLETE -->"))
+      # A field that wraps continues on indented lines; join them before reading the token.
+      | ($text | gsub("\n[ \t]+(?![-*+ \t])"; " ") | split("\n")) as $fields
+      | select(any($fields[]; test("^[^a-z0-9]*scope identity\\b"; "i")
+          and ([scan("[0-9A-Za-z-]+")] | index($token))))
+      | {url: .html_url, created_at, body}]
+    | last' <<<"$pages"
+}
+```
+
+It prints the block's `url`, `created_at` and `body`. It looks for the token only on the scope
+identity line and the indented lines that continue it. `null` with exit 0 means that the issue has
+no authoritative scope.
+
+After posting a scope, run it and compare `url` with the new comment. `null` or another URL means
+that no reader can use the new block: post it again, with the opening marker as the first line and
+the token on the scope identity line.
+
+A nonzero exit is a failed read, which says nothing about the scope: hold and retry, and do not
+treat it as `null`. The REST API is deliberate: there a bot's login ends in `[bot]`, so it cannot
+equal a user's.
 
 ### Recipe: read a label's application time (staleness)
 

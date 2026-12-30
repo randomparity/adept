@@ -4,6 +4,9 @@
 
 Accepted (2026-09-29)
 
+> **Amended by [0131](0131-scope-authority-by-token-and-producer.md)**
+(2026-12-29): a `WORK:SCOPE` is authority only when the claim's producer login posted it. The token rule stands.
+
 ## Context
 
 Supersedes ADR0018's unguarded forced-recovery and malformed-force behavior;

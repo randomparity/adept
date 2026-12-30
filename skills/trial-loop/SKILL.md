@@ -74,7 +74,9 @@ honors the caller's path, the loop reads a file that is never written and dead-e
   2 because a pass that applied fixes always needs a confirming pass.
 
   **Raising it past 3 takes explicit human authorization**, recorded in the run report
-  with who gave it and what it authorized. A triage subtype, a divination verdict, or a
+  with who gave it and what it authorized. That authorization is a "one more pass" answer at the
+  [convergence checkpoint](#convergence-checkpoint), and it raises the budget by one pass. An approval
+  of several passes in advance still buys one. A triage subtype, a divination verdict, or a
   reversal-cost assessment recorded under the `$counterspell` path (ADR 0031) is not
   that authorization: those are evidence a change is risky, and the loop's answer to
   risk is a blocking finding it will not approve past, not more passes over the same
@@ -116,8 +118,8 @@ honors the caller's path, the loop reads a file that is never written and dead-e
   inside their own caps and no stop condition was ever wrong; nothing was counting
   across charters.
 
-  This input bounds nothing — it makes the total sayable, and that is the whole of it.
-  The operator in that run intervened as soon as the cost was named, whereas an
+  This input bounds nothing — it makes the total sayable, and it shapes the recommendation at the
+  [convergence checkpoint](#convergence-checkpoint). The operator in that run intervened as soon as the cost was named, whereas an
   aggregate ceiling would block a second review that is genuinely warranted.
 
   It is **not** keyed on the run token. That token is minted per run and unique per
@@ -126,6 +128,14 @@ honors the caller's path, the loop reads a file that is never written and dead-e
   and a design review and then a branch review now that `$spellcraft` reviews its
   design set once. The carry belongs to the caller, the only party that knows two runs
   reviewed one change; see *Caller contract*.
+- `prior_passes`: optional — the `review pass` records of earlier passes over the same branch,
+  a caller's single pass included, as the [convergence checkpoint](#convergence-checkpoint) defines
+  them. Omission means none, unless the caller says that earlier records were lost.
+- `repo_briefs`: optional — at most two entries, each the name of a repository
+  [reviewer brief](../../references/reviewer-briefs.md) with the private path of its base copy, or with
+  the findings path of a review of it that an escalated or interrupted pass left behind. Only `$quest`'s branch review
+  supplies it, with the `gauntlet` reviewer. It is never hashed, and
+  [Repository briefs on the first pass](#repository-briefs-on-the-first-pass) says what it does.
 - `failure_model`: optional — the repo-relative path and heading of the frozen `Failure
   model` section `$spellcraft` wrote into the reviewed spec, or `none`. `$quest` supplies it
   for branch review; a design review omits it because the model is inside the target. It is
@@ -287,7 +297,9 @@ in the run report. A missing report follows that contract. A returned target-res
 malformed compact object follows step 2 instead, because a report that arrived is not a silent
 worker. Do not use step 2's malformed-return retry to replace a worker whose end was not observed.
 
-1. **Petition the council** — read the installed selected reviewer in full, then run it in a
+1. **Petition the council** — on iteration 1, `repo_briefs` adds
+   [dispatches of its own](#repository-briefs-on-the-first-pass). Read the installed selected
+   reviewer in full, then run it in a
    **fresh-context worker** with
    `--json --out <findings-path> <challenge-args>`, then the exact
    `CHARTER` block above as the labeled trailing block.
@@ -560,7 +572,8 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
 3. Paste an audit line into the transcript:
    `review iteration <n>: reviewer=<gauntlet|detect-evil>, verdict=<verdict>, findings=<count>,
    blocking=<blocking_count>, residual=<residual blocking figure>,
-   suppressed=<suppressed_count>, cumulative=<rounds>/<charters>`.
+   suppressed=<suppressed_count>, cumulative=<rounds>/<charters>`, and on iteration 1 with
+   `repo_briefs`, `briefs=<name>:<state>` for each entry.
 
    `cumulative` counts this pass and every round `prior_rounds` carried in, over the
    charters they were spent under — the change's running total, not this cycle's. It
@@ -591,7 +604,7 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    evidence and does not itself block the loop: continue ordinary disposition. Return to the
    interactive scope checkpoint, or use the existing unattended park path, only when the
    unresolved finding itself needs a design decision or authority.
-4. If `verdict` is `approve`: when `suppressed_count > 0`, surface each `suppressions`
+4. If `verdict` is `approve`: write step 6a's pass record, then, when `suppressed_count > 0`, surface each `suppressions`
    entry (concern + the ADR or failure-model entry that settled it) in the transcript —
    an `approve` that suppressed a finding is exactly the over-suppression case the
    verdict alone hides, so it must not advance invisibly. The exit-disclosure rule under *Stop conditions*
@@ -660,6 +673,9 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    same way), and its recommendation is input, not instruction — you own the disposition.
    This does not lower the selected reviewer's bar or let a finding go unresolved; it
    bounds what resolving one adds, which is the term the cap actually spends.
+6a. **Check convergence before fixing anything.** Write the pass record and check the triggers of the
+   [convergence checkpoint](#convergence-checkpoint). When one fires, make no fix and run the
+   checkpoint, even with budget left. A `blocked` disposition takes step 7's route instead.
 7. **Resolve every finding; fix only the findings the charter owns.** A valid
    finding does not by itself establish ownership — that distinction is what lets
    the loop converge instead of spending its iterations on surface it added itself.
@@ -763,6 +779,34 @@ worker. Do not use step 2's malformed-return retry to replace a worker whose end
    the same charter — narrowing to the latest diff would let a fix that breaks
    something upstream of it reach `approve`.
 
+### Repository briefs on the first pass
+
+`repo_briefs` makes iteration 1 of the run's first cycle wider, not longer. Without it, nothing here applies.
+
+- **Dispatch.** Each entry that carries a brief gets one dispatch beside the main one, under step 1's
+  rules, with `repo-brief=<path>` appended to the focus and a findings path of its own: the main path with
+  `-brief-<name>` before the extension. The main dispatch does not mention briefs, so a brief can add
+  findings but cannot weaken the main review. No review is told what another found. They may run at the
+  same time.
+- **Check** each artifact on its own under step 2. A brief review that gives a target-resolution error, or
+  no valid artifact after its one rerun or liveness replacement, is `failed`, and the pass goes on
+  without it, where step 2 would stop the run for the main review. A valid artifact without an account of the
+  brief's invariants is used as it is, and the state is `failed (no account)`. A silent worker
+  is a hold, as for any reviewer.
+- **Join.** Wait for every review, then treat them as one pass. Its verdict is `needs-attention` when any
+  of them says so, and its counts are the sums; steps 3 to 8 and the stop conditions read those. Each
+  finding gets one disposition in the run's one table. A concern that two reviews raised counts once in
+  the residual blocking figure, and the later finding cites the earlier disposition.
+- **Handed-over findings.** An entry that carries a findings path is not dispatched. Read and check its
+  artifact; its findings that have no disposition yet join this pass as if one of its reviews had returned
+  them. The main reviewer may well `approve`, since it has no brief; the pass is still `needs-attention`
+  while a handed-over blocking finding stands.
+- **Count** one iteration, one round and one pass record, whatever the number of dispatches.
+- **Later iterations** dispatch no brief, and neither does a later cycle, whose count starts again. The main reviewer alone checks a fix for a brief's finding.
+
+A brief is no authority. It changes no charter field, finding bar or severity, and its findings take step 5
+and step 6 like any other. Report each brief's state on every exit.
+
 ## Stop conditions
 
 **On every exit, whatever the verdict:** if the run reviewed the **working tree** *and
@@ -791,7 +835,10 @@ A **cycle**-ending exit that does not end the run — an authorized rescope — 
 commit: hold the fixes in the tree across the cycle boundary, or cycle 2's first pass
 resolves its target from a `git status` the commit just emptied, reviews nothing, and
 returns `approve` with a fresh artifact and a matching `run_id`. That is the least
-supervised path in the whole loop.
+supervised path in the whole loop. A stop at the
+[convergence checkpoint](#convergence-checkpoint) holds the fixes in the same way until it is
+answered: **one more pass** reviews them with the rest of the tree, and any other answer
+commits them.
 
 Then disclose every suppression (concern + the ADR or failure-model entry that settled
 it), every `follow-up-candidate`
@@ -825,8 +872,9 @@ silently dropped deferral does the most damage.
   returned. What ends the loop is that no blocking finding is left for it to act on.
 - Final budgeted iteration of a cycle (the 2nd by default, or the caller's
   `iteration_budget`) still returns a **residual blocking figure above zero** → stop as
-  blocked and summarize the remaining findings. Do not continue to the next workflow step
-  without explicit user approval. This is the loop's only blocked ending short of a
+  blocked, summarize the remaining findings, and run the
+  [convergence checkpoint](#convergence-checkpoint). Do not continue to the next workflow step
+  without an explicit user answer to it. This is the loop's only blocked ending short of a
   `blocked` disposition, and it fires on outstanding work the run could not resolve —
   never on a finding it already dispositioned, which is what the subtraction removes.
 - Remediation would pull in a migration, public contract, dependency, subsystem,
@@ -847,6 +895,95 @@ legitimate through exactly two routes — a `deferred-tracked` disposition with 
 verified owning record, or `rejected-with-evidence` — and no others. Keep the focus
 text active on every iteration, not only the first; document reviews degrade
 fastest when the focus is dropped after pass 1.
+
+### Convergence checkpoint
+
+The more passes a change uses, the stronger the case for another one has to be. This checkpoint makes
+that case, or a better option, visible before the next pass
+([ADR 0124](../../docs/adr/0124-review-convergence-checkpoint.md), amended by
+[ADR 0129](../../docs/adr/0129-agreement-between-observations-and-split-assumption.md)). Callers link here and relay what it
+shows intact; a question that offers only approve or park does not meet it.
+
+**Pass record.** One line per pass, written at step 6a:
+
+    review pass <n> @ <sha>: blocking=<n> from-fix=<n>
+
+- `<n>` after `pass` counts the passes over this branch, across runs and redesigns. It includes a
+  caller's single pass and leaves out design review and security scans.
+- `<sha>` is the reviewed commit, or in working-tree mode the `git stash create` id of that pass.
+- `blocking` is the residual blocking figure after this pass's own rejections and deferrals.
+- `from-fix` is how many of those blockers a fix made since the previous pass introduced.
+
+**Triggers.** Any one fires it:
+
+| | Fires when | Effect |
+|---|---|---|
+| T1 | `blocking` is above 0 and not below the previous record's, or `from-fix` is above 0 | stop, whatever budget is left |
+| T2 | the final budgeted pass leaves `blocking` above 0 | the budget stop |
+| T3 | a pass would be the fourth or later on the branch, whoever asks for it, even when nothing blocks | stop before that pass |
+
+T1 compares two counts only when the content changed between the passes, and never compares the first
+pass after an approved split or redesign with an earlier one. A pass approved here does not fire T3 for
+itself. When earlier records are lost, treat the next pass as past the third. A stop with `blocking`
+above 0 ends the budget: the run stopped as blocked at the iteration budget, even if passes were left.
+
+**What it shows**, in this order:
+
+1. The trigger, every pass record, and the cumulative rounds, design review included.
+2. The branch's changed lines now, and at the first recorded pass. Measure both commits as forge's
+   [Overrun checkpoint](../forge/SKILL.md) does, and also leave out lockfiles. For a target that is
+   not a branch, write `not applicable`.
+3. The pattern: the same defect in new places, defects caused by fixes, unrelated areas, or notes only.
+4. One public-safe line for each finding that still blocks, each blocking finding fixed on the branch so
+   far, each outstanding note, and each finding the run deferred (with its owner) or rejected; the
+   follow-up-candidates table; the review lens; and each reviewer brief's state.
+5. Four numbered options with pros and cons, and one recommendation. An option that does not fit keeps
+   its number and says why in one line.
+   1. **Split:** named units, each with the criteria and findings it owns and an estimated size, their
+      order, and the unit this change keeps. Name the assumption that the split removes and the unit that is
+      freed of it. A unit about as large as the whole is not a valid split.
+   2. **Redesign or narrow:** the design change, the findings it removes, and the earlier blocking cases
+      that the new design has to pass.
+   3. **One more pass:** the fixes it would check, and why it should converge.
+   4. **Ship or park:** when nothing blocks, ship the last reviewed commit and disclose its notes;
+      otherwise park.
+
+**Recommendation.** Take the first row that matches. Another choice needs a stated reason; for **ship**,
+that nothing blocks is one. **One more pass** always says why this change is converging.
+
+| Condition | Recommend |
+|---|---|
+| 1,000 changed lines or more | split, or redesign when every unit would inherit the gap |
+| 5 or more cumulative rounds | split or redesign, by the pattern; redesign when every unit would inherit the gap |
+| nothing blocks | ship; but one more pass when a required fix, such as a security fix, is not yet made or reviewed |
+| only T2 fired, and the next pass is at most the third | one more pass |
+| anything else | by the pattern: split for unrelated areas, otherwise redesign or narrow |
+
+**What a split removes.** Look for the assumption behind the blocking findings, such as "one read is
+enough" or "the later reads agree", and ask which proposed unit no longer depends on it.
+
+- **Every unit would inherit the gap:** a split only copies it. In the first two rows, recommend a bounded
+  redesign: one correction, with the place it is made, its estimated size, and what it leaves alone. List
+  the blocking cases of all passes, the fixed ones too, as cases of the new design.
+- **Only some units inherit it:** a split frees the others. The units that inherit it own the correction
+  and those cases. When such a unit is filed as its own issue, its acceptance criteria list the cases.
+- **Unrelated findings, or none that block:** the assumption is that the units need one review.
+
+When the text of a fixed finding is lost, take it from the fix commits between the recorded passes, or
+write `unknown`.
+
+Size never fires the checkpoint, and lines are never trimmed to get under the number.
+
+**The answer** comes from the user. It approves one option for one change:
+
+- **One more pass** covers the fixes it names and a single pass. Make those fixes, then continue the last
+  run by one iteration with the same charter, lens and dispositions. Disclose that pass's notes instead
+  of fixing them, since a fix would need another pass.
+- **Split** or **redesign** includes the first pass over the result. The triggers apply again after it.
+- The caller owns the other steps: `$quest` defines them in its step 6. A caller that defines none
+  applies the chosen option itself.
+
+An unattended run chooses nothing. Its caller records the whole checkpoint in the park note and parks.
 
 ## ADR-governed reviews
 
@@ -882,6 +1019,9 @@ report was accurate, and the total existed nowhere except in a reader willing to
 several of them. A caller that ran no earlier loop reports its own figure against a
 `0/0` carry, which is the same line and needs no special case.
 
+Report every pass record beside it, the carried ones included, in the form the next loop takes back as
+its `prior_passes`. A run that stopped at the convergence checkpoint also reports that checkpoint whole.
+
 Then report **whether the run finished or stopped as blocked** — that is the one fact the
 caller routes on, and the last verdict does not carry it: a run can finish on
 `needs-attention` when every blocking finding it carries was already dispositioned. Say
@@ -912,7 +1052,9 @@ are almost always one step inside a larger workflow. After the loop exits:
   since each loop's own report was never the thing that was wrong. Only the caller can
   do this: the loops span targets and run tokens, and nothing inside a run can see the
   one before it. A dispatch that is one reviewer pass rather than a loop still spent a
-  round; count it.
+  round; count it, unless it is a security scan. Carry the pass records with it, as
+  `prior_passes`, and check the [convergence checkpoint](#convergence-checkpoint)'s T3 before
+  asking for any further pass.
 - **A run reported as finished means the caller advances to the next phase**, carrying
   the run's deferral list — each entry with its owning record path or tracker issue — its
   follow-up-candidates table, rejected findings, and outstanding notes into the caller's own
@@ -921,10 +1063,10 @@ are almost always one step inside a larger workflow. After the loop exits:
   verdict: a finished run's last verdict is `approve` when the reviewer cleared the target
   and `needs-attention` when the only blocking findings left were ones this run already
   dispositioned, and reading the second as blocked reports a finished target as stuck.
-- A run stopped as blocked at the iteration budget does not re-enter the loop, and the
-  caller does not advance without explicit human approval. An approval that advances
-  the caller belongs to the caller's own contract — `$quest` documents the
-  approved-continuation resume path in its step 6. A cycle ended for rescoping
+- A run stopped as blocked at the iteration budget re-enters the loop only through a "one more
+  pass" answer at the convergence checkpoint, and the caller does not advance without explicit
+  human approval. What each other answer does belongs to the caller's own contract — `$quest`
+  documents the approved-continuation resume paths in its step 6. A cycle ended for rescoping
   that nobody granted new authority for ends the run the same way.
 - A `needs-attention` verdict on a pass **inside** a run — the loop has not exited — is
   not a caller's business at all: the loop dispositions the findings and runs the next

@@ -63,6 +63,11 @@ supported mode:
 - `task-test-not-applicable` names the changed surface and explains why no task-specific
   executable or structural observation could fail meaningfully.
 
+An entry for a decision that needs `$spellcraft`'s agreement record, because it rests on several
+observations of the same state or of states that have to match, also carries that record: the
+observations, what must agree, what invalidates the decision, and a refusal case for each later
+observation.
+
 When the approved design selects an ownership transition, every affected task's existing
 inventory and brief must also carry its criterion-linked transition evidence: current and
 intended owner; every affected direct caller and its migration; obsolete paths to remove;
@@ -113,29 +118,72 @@ the sum of added and deleted lines from `git diff --numstat "$(git merge-base HE
 origin/<BASE_BRANCH>)" HEAD -- . ':(exclude)docs/adr/' ':(exclude)docs/workflow/specs/'
 ':(exclude)docs/workflow/plans/'`: tests count, the design records `$spellcraft` already
 bounds do not, a binary entry counts 0 and is named, and the remote-tracking base keeps a
-stale local base from counting upstream commits. Above `4 × denominator`, compared as
-integers — the smallest multiple at which every band reaches the next band's mapped
-denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) — append
-and read back `overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>`
-for the measured range and stop before the result record; for Party this precedes step 6
-retention, and step 1's closed-without-retained resume passes through it first. Return the
-measured size, the denominator, the ratio, and a split proposal: the built changes grouped
+stale local base from counting upstream commits. Then append and read back one line with the
+three figures, and repeat them in the result and in every message about size:
+
+```text
+build-size <base-sha>..<head-sha>: reference <denominator>, stop above <4 × denominator>; forecast <low>–<high>|none; actual <measured>, <n|n/a> beyond forecast; <below stop line|accepted <url>|not accepted: <condition>|unattended>
+```
+
+The forecast is the plan's reviewed range from before this design cycle's build: the one in the
+`size forecast:` entry `$quest` recorded, else the one in the plan as committed before the first build
+commit under the current scope. An entry asked under a scope with another token, outcome, completion
+criteria, exclusions, surface or complexity belongs to an earlier cycle and supplies no forecast. Lines up to the
+upper bound are planned size, and lines beyond it are unexpected growth. When the plan was corrected
+later under the same scope, show the new range beside the first one and count growth from the first
+until the operator accepts the new one. A `light-spec` has no forecast, so no size can be accepted for it.
+
+Above `4 × denominator`, compared as integers — the smallest multiple at which every band reaches
+the next band's mapped denominator ([ADR 0103](../../docs/adr/0103-forge-build-overrun-checkpoint.md)) —
+an interactive run continues without a question only under an accepted forecast
+([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Now, not from a copy made
+earlier in the run, read the issue's authoritative `WORK:SCOPE` with
+[quest-log's recipe](../quest-log/SKILL.md#recipe-select-the-authoritative-scope). Its author rule also holds
+for the scope that an entry was asked under and for a recorded decision about an overrun. The recipe reads
+neither, so check that the claim's producer login posted each one, and ignore any other. Each condition below
+must hold at the measured HEAD, for every build again, and one that you cannot establish does not hold:
+
+- **Decision:** its latest `size forecast:` entry says `accepted`, and in it the operator's own words
+  accept this size or choose the option that does. Approval of a scope, plan or review does not count.
+- **Scope:** its token, outcome, completion criteria, exclusions and surface equal those of the `WORK:SCOPE`
+  the entry says it was asked under, and the scope and design require all of the built work.
+- **Risk:** complexity and hazards are those in the entry, and the build adds no hazard to them.
+- **Evidence:** `git rev-parse HEAD:<path>` gives the recorded blob for every design file, and the checks this
+  skill requires up to HEAD passed: in Cast the assembled-branch check; in Party that check, the closed
+  final review and the checks of its fixes.
+- **Size:** the measured size is not above the upper bound of the accepted range.
+
+When all hold, write the result record. An acceptance answers the size question and nothing else: a failed
+check, an open finding, a `required-failed` review, a new hazard and a later review stop keep their own rules,
+and none of them ships because the size was accepted.
+
+Otherwise append and read back
+`overrun-checkpoint <base-sha>..<head-sha>: <measured> lines > 4 × <denominator>` for the measured
+range and stop before the result record, also before correcting an estimate that was wrong; for Party
+this precedes step 6 retention, and step 1's closed-without-retained resume passes through it first.
+Return the three figures, the condition that failed, and a split proposal: the built changes grouped
 into independently shippable units, each naming its commits or files and the completion
 criteria it serves, and the unit this issue keeps.
 Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to continue
-as one PR or split; a continue decision recorded in `WORK:SCOPE` provenance changes no other
-charter field and does not restart design. On split the operator names each split-off
-unit's owning issue; the caller re-freezes the narrowed scope with those units excluded
-under their owners and starts a new design cycle, in which those whole units are removed as
-work the frozen scope no longer requires. Under an `unattended` charter the caller records
+as one PR or split. When the size is inside a reviewed forecast, a corrected one included, also offer
+to accept that forecast for later builds, and name any condition that would still fail here with the
+new entry. `$quest`'s [size question](../quest/SKILL.md#size-question-before-the-build) gives the entry
+to record, and the acceptance can be the continue decision for this range too, by the rule for recorded
+decisions below. The record of a continue or split answer names `<base-sha>..<head-sha>`. A continue
+decision recorded in `WORK:SCOPE` provenance changes no other charter field and does not restart
+design. On split the operator names each split-off unit's owning issue; the caller re-freezes the
+narrowed scope with those units excluded under their owners and starts a new design cycle, in which
+those whole units are removed as work the frozen scope no longer requires. Under an `unattended` charter the caller records
 the overrun and split proposal in a `WORK:TRAJECTORY` and continues as one unit. On
 continue the caller passes back the URL of the `WORK:SCOPE` or `WORK:TRAJECTORY` comment
 recording it; append and read back `overrun-decision <base-sha>..<head-sha>: continue <url>`
 and write the result record without measuring again. Both records bind only their exact
-range: a range holding a checkpoint without a decision resumes at this stop, where the caller
-first reads the issue for an already-recorded decision before asking again, and any other
-range, including a split's new build, is measured afresh. The check removes no lines and
-resizes no denominator.
+range: a range holding a checkpoint without a decision resumes at this stop, and any other
+range, including a split's new build, is measured afresh. At a resumed stop the caller first reads
+the issue for a recorded decision. An interactive run asks again unless one answers this exact range:
+a continue or split record answers only the commit range it names, and an accepted forecast, which
+names none, answers only when all five conditions above hold with it at this range, whether it was
+given before the build or at this stop. The check removes no lines and resizes no denominator.
 
 **Caller contract.** If invoked inside `$quest`, completing the build and
 guardrails means proceed to the next step — do not end your turn. Stop only on
@@ -160,6 +208,32 @@ For Party, capture the fork point and reviewed HEAD as full immutable
 `<base-sha>..<head-sha>` endpoint SHAs. Ledger records, result identity, and
 the quest handoff use those full SHAs; `base7` and `head7` are display-only
 abbreviations for filenames and human-facing status.
+
+### Confirmed test records
+
+Both modes record in `progress.md` which test files were confirmed and at which commit. `$quest`
+uses the records to [list later edits](../quest/SKILL.md#list-edits-to-the-checks) for its branch
+reviewer. A unit is `task-<N>` for each plan task, or `cast` when there is no plan. Every unit gets at
+least one of these lines before it counts as complete; append them and read them back:
+
+```text
+Confirmed tests <unit> @ <full-sha> (<evidence>): <path>
+Confirmed tests <unit>: none (<reason>)
+Confirmed tests <unit>: not recorded (<reason>)
+```
+
+- **Path:** one line for each repository-relative path. In Party these are the paths passed to
+  `verify-red` as `--test`. Cast picks them by the same rule: every test, fixture, and test-support
+  file in the unit's diff, an unclassifiable one included, plus the test file a focused entry names.
+- **Commit:** in Party, the `--head` that `verify-red` ran against. Cast has no `verify-red`, so it is
+  the commit whose tree the green run passed on. If a commit hook changed a file, run green again.
+- **Evidence:** `red-confirmed` or `red-not-separable`, as `verify-red` reported; `session-red` in
+  Cast, where nobody re-derived the red run.
+- **`none`** is for a unit with no focused entry. **`not recorded`** is for one that has a focused
+  entry but no usable record, such as a path containing a newline.
+
+Write a record when the unit is confirmed, never later from memory or from the diff. A missing
+record is reported as missing, and that is the correct result.
 
 ## Pocket dimension — the isolated workspace
 
@@ -326,8 +400,9 @@ else here exists to prevent.
 
 In Cast, use the light spec's inventory when supplied; construct the same inventory directly only
 when no design artifact exists. Run each focused entry red then green; implement a non-applicable
-entry without a fabricated task test. Before closure, inventory the actual diff and reconcile every
-material contract one-to-one with the inventory. A missing or reclassified contract returns to the
+entry without a fabricated task test. Once a unit is green and committed, write its
+[confirmed test records](#confirmed-test-records). Before closure, inventory the actual diff and
+reconcile every material contract one-to-one with the inventory. A missing or reclassified contract returns to the
 design checkpoint and records no evidence.
 
 Stop on a genuine blocker — a missing dependency, a test that will not pass, an
@@ -551,8 +626,8 @@ and incrementing would spend a replacement budget no recovery consumed.
    unmatched, or reclassified contract is unresolved and returns to the plan checkpoint; it is
    not a completed task. A pure relocation keeps its non-applicable reason and does not acquire
    an invented behavioral red test.
-8. Mark the task complete in the todo list and append exactly one line, using `mixed` when both
-   modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
+8. Write the task's [confirmed test records](#confirmed-test-records). Then mark the task complete in
+   the todo list and append exactly one line, using `mixed` when both modes occur: `Task N: complete (commits <base-sha>..<head-sha>, verification
    <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
    not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in
    the range, comma-separated>)`.
@@ -905,7 +980,8 @@ ignore step is owed. Do not reach for `.git/info/exclude`: a sandboxed agent may
 be denied writes to `.git/` entirely.
 
 When a task's commits are verified on the branch, its report contains every selected evidence
-entry, its actual diff reconciles to the inventory, and its guardrails passed, append one line:
+entry, its actual diff reconciles to the inventory, and its guardrails passed, append its
+[confirmed test records](#confirmed-test-records) and then one line:
 `Task N: complete (commits <base-sha>..<head-sha>, verification
 <focused-test|task-test-not-applicable|mixed>, red <confirmed=<n>,
 not-separable=<n>>, chain <every distinct Forge-Dispatch value observed in

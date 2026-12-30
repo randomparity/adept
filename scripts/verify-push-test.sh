@@ -80,7 +80,8 @@ run_verifier_with_git() {
 	local input=$1 git_bin=$2
 	printf '%b' "$input" | (
 		cd "$REPO"
-		PATH="$git_bin:$BIN:$PATH" JUST_LOG="$LOG" SOURCE_REPO="$REPO" "$VERIFIER"
+		PATH="$git_bin:$BIN:$PATH" TMPDIR="$SCRATCH" JUST_LOG="$LOG" \
+			SOURCE_REPO="$REPO" "$VERIFIER"
 	)
 }
 
@@ -210,7 +211,8 @@ setup_output=$(run_verifier_with_git \
 	"refs/heads/main $OBJECT refs/heads/main 0000000000000000000000000000000000000000\\n" "$FAIL_BIN" 2>&1)
 setup_status=$?
 set -e
-[[ $setup_status -ne 0 && $setup_output == *'retained cleanup path'* ]] ||
+[[ $setup_status -ne 0 &&
+	$setup_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'worktree setup failure should retain and report cleanup path'
 
 cat >"$FAIL_BIN/git" <<EOF
@@ -227,7 +229,8 @@ cleanup_output=$(run_verifier_with_git \
 	"refs/heads/main $OBJECT refs/heads/main 0000000000000000000000000000000000000000\\n" "$FAIL_BIN" 2>&1)
 cleanup_status=$?
 set -e
-[[ $cleanup_status -eq 2 && $cleanup_output == *'retained cleanup path'* ]] ||
+[[ $cleanup_status -eq 2 &&
+	$cleanup_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'worktree cleanup failure should retain and report cleanup path'
 
 new_repo
@@ -238,7 +241,8 @@ failure_output=$(run_verifier_with_git \
 failure_status=$?
 unset FAIL_CI
 set -e
-[[ $failure_status == 73 && $failure_output == *'retained cleanup path'* ]] ||
+[[ $failure_status == 73 &&
+	$failure_output == *"verify-push: retained cleanup path: $SCRATCH/verify-push."* ]] ||
 	fail 'cleanup failure should preserve the ci failure status'
 
 RM_FAIL_BIN=$SCRATCH/failing-rm
@@ -415,21 +419,17 @@ assert_no_ci 'unverifiable branch object'
 HOOK_REPO="$SCRATCH/hook-repo"
 HOOK_BIN="$SCRATCH/hook-bin"
 mkdir -p "$HOOK_BIN"
-cat >"$HOOK_BIN/prek" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-chmod +x "$HOOK_BIN/prek"
 
 new_hook_repo() {
 	rm -R "$HOOK_REPO" 2>/dev/null || :
 	mkdir -p "$HOOK_REPO/scripts"
-	cp "$ROOT/scripts/pre-push-hook" "$HOOK_REPO/scripts/pre-push-hook"
+	cp "$ROOT/scripts/pre-push-hook" "$ROOT/scripts/setup-pre-commit.sh" "$HOOK_REPO/scripts/"
 	cp "$ROOT/scripts/verify-push.sh" "$HOOK_REPO/scripts/verify-push.sh"
-	git -C "$HOOK_REPO" init --quiet -b main
+	git -C "$HOOK_REPO" init --quiet --template= -b main
 	git -C "$HOOK_REPO" config user.email push@example.test
 	git -C "$HOOK_REPO" config user.name Push
-	git -C "$HOOK_REPO" add scripts
+	printf 'repos: []\n' >"$HOOK_REPO/.pre-commit-config.yaml"
+	git -C "$HOOK_REPO" add .
 	git -C "$HOOK_REPO" commit --quiet -m hook
 }
 
