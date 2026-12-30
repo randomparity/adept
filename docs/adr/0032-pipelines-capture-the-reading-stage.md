@@ -4,6 +4,10 @@
 
 Accepted (2026-08-12)
 
+> **Amended by [0132](0132-grep-early-exit-under-pipefail.md)**
+> (2026-12-30). Decisions 3 and 4 now cover early exit by `grep -q`.
+> Feed in-memory text to it with a here-string.
+
 ## Context
 
 ADR 0005 established that a scan reading external bytes reports its faults
