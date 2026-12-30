@@ -546,7 +546,7 @@ and a problem with it never holds a park, a hand-off or a merge.
 <!-- WORK:RUN-RECORD -->
 ## Run record — issue #412
 
-- run=q412-1a2b3c4d review-rounds=4 charters=1 reviewer-dispatches=6 ask-scope=0 ask-approval=0 ask-budget=1 ask-diagnosis=0 ask-publication=0 budget-stops=1 parks=1 deferrals=0
+- run=q412-1a2b3c4d review-rounds=4 charters=1 reviewer-dispatches=6 ask-scope=0 ask-approval=0 ask-budget=1 ask-diagnosis=0 ask-publication=0 budget-stops=1 parks=1 deferrals=0 tokens=125300 uncached-input-tokens=4000 cached-input-tokens=120000 output-tokens=1300
 <!-- RUN-RECORD:COMPLETE -->
 ```
 
@@ -565,12 +565,47 @@ keys in this order, separated by single spaces:
 | `budget-stops` | times `$trial-loop` stopped as blocked at the iteration budget; a checkpoint with nothing blocking is not one |
 | `parks` | times this run set `status:blocked` or `status:needs-human` |
 | `deferrals` | concerns this run gave a `deferred-tracked` disposition, each once |
+| `tokens` | Total model tokens measured for this run through this write, including rework |
+| `uncached-input-tokens` | Input outside cache reads, including cache writes |
+| `cached-input-tokens` | Input read from cache |
+| `output-tokens` | Generated tokens, including reasoning counted once |
 
 **Values.** Each value is a whole number for that run alone, or `unknown`. Write 0 only for
 something the run kept count of and that did not happen. No record on the issue, or a key a row
 lacks, means unknown. A total over rows is unknown when any part of it is. Every reader, not only a
 writer, takes counts only from a record posted by the reading account or by an owner, member or
 collaborator, and picks the latest complete one among those.
+
+**Token usage.** In the existing private tally, record each available counter
+at the start and end of work with the issue, run key and task number when
+available. On a switch or pause, close the interval. On return, start a new one.
+If a cumulative counter moves from 12,000 to 15,000 on A, to 19,000 on B
+and to 21,000 back on A, A used 5,000 and B used 4,000.
+
+Prefer usage from the harness. Match overlapping work to its own worker
+and request or turn IDs. [Codex](https://learn.chatgpt.com/docs/hooks)
+can supply usage per attempt via `PostModelRequest`, including retries.
+The [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/cost-tracking)
+can supply cumulative `modelUsage` including subagents. Use either complete
+per-attempt counts or differences between readings of the same counter.
+Count each worker once, omitting subtotals already included by a parent.
+Campaign rows cover only coordinator work for that issue.
+
+Use separate counts as reported. When input includes cache reads, subtract
+reads to get uncached input. Add cache writes to uncached input and reasoning
+to output only when the respective counter excludes them. Use the measured
+total or sum the full input and output when both are known. With no cache
+breakdown, keep any known total and output and leave both input fields
+`unknown`. If the known parts exceed the total or the three parts together
+fall short, keep the total and mark all three parts `unknown`.
+
+An existing [ccusage session report](https://ccusage.com/guide/session-reports)
+can supply counts when the exact session covers just this run or
+two readings isolate it. Verify worker coverage and check for replay warnings.
+Keep session IDs, paths and raw usage private. Publish only the counts.
+Use `unknown` for each field with a gap, counter reset, estimate or unresolved
+overlap in any interval. Never prorate a shared session or infer tokens from
+rounds. Collection needs no install or extra wait.
 
 For [progress comparisons](../../references/progress-evidence.md), the rows
 and the caller's cumulative rounds can describe the same work. Use one total.
