@@ -258,6 +258,13 @@ run_shard
 [[ $run_status -eq 0 ]] || fail "ci: expected exit 0, got $run_status: $run_stderr"
 [[ $(cat "$SCRATCH/shard-calls") == verify ]] || fail 'ci without a shard did not run verify'
 
+# The shards run `gates` and `test`, never `verify`, so anything else in `verify` would be a
+# gate CI skips.
+verify_shape=$(just --justfile "$justfile" --dump --dump-format json |
+	jq -c '.recipes.verify | [[.dependencies[].recipe], .body]')
+[[ $verify_shape == '[["gates","test"],[]]' ]] ||
+	fail "verify must be exactly gates and test; add new gates to gates: $verify_shape"
+
 run_shard bogus
 [[ $run_status -eq 64 ]] || fail "unknown shard: expected exit 64, got $run_status"
 assert_contains "$run_stderr" 'ci: unknown shard: bogus' 'unknown shard message'
