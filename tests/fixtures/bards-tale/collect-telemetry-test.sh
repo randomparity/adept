@@ -1027,7 +1027,7 @@ assert_doc 'nearest-rank quartiles discriminate at the N = 20 edge' \
 	and .metrics.quartiles.cycle_hours.p75 == 15'
 
 # --- scenario: run records ------------------------------------------------------
-# Sixteen closed issues over nine bound PRs; 1108 and 1114 to 1116 have none.
+# Nineteen closed issues over nine bound PRs. 1108 and 1114 to 1119 have none.
 # 1101 and 1102 share PR 1 and are both complete. 1112 and 1113 are complete too,
 # but share PRs with the incomplete 1104 and the failed 1107, whose
 # issue-1107.json is missing.
@@ -1053,7 +1053,7 @@ python3 - "$SCRATCH/fake" <<'PY'
 import json, sys
 bound = {1101: 1, 1102: 1, 1103: 2, 1104: 3, 1105: 4, 1106: 5,
          1107: 6, 1108: None, 1109: 7, 1110: 8, 1111: 9, 1112: 3, 1113: 6,
-         1114: None, 1115: None, 1116: None}
+         1114: None, 1115: None, 1116: None, 1117: None, 1118: None, 1119: None}
 def write(name, value):
     with open(f"{sys.argv[1]}/{name}.json", "w") as fh:
         json.dump(value, fh)
@@ -1121,6 +1121,16 @@ add_block 1116 RUN-RECORD OWNER false "$(run_row q1116-aaaaaaaa 9 0 0 0 0 9 9)"
 jq '.comments[1].body |= sub("\n<!-- RUN-RECORD:COMPLETE -->"; "")' \
 	"$SCRATCH/fake/issue-1116.json" >"$SCRATCH/unfinished.json"
 mv -- "$SCRATCH/unfinished.json" "$SCRATCH/fake/issue-1116.json"
+add_block 1117 RUN-RECORD OWNER false "$(
+	run_row q1117-aaaaaaaa 1 0 0 0 0 1 1 'review-rounds=1 tokens=210'
+	run_row q1101-aaaaaaaa 1 0 0 0 0 1 1 'review-rounds=3 tokens=1000'
+)"
+add_block 1118 RUN-RECORD OWNER false "$(
+	run_row q1118-aaaaaaaa 1 0 0 0 0 1 1 'review-rounds=1 tokens=210'
+	run_row q1118-aaaaaaaa, 1 0 0 0 0 1 1 'review-rounds=1 tokens=210'
+)"
+add_block 1119 RUN-RECORD OWNER false \
+	"$(run_row campaign:q1119-aaaaaaaa 1 0 0 0 0 1 1 'review-rounds=1 tokens=210')"
 if ! run_collector '2026-07-01..2026-07-02'; then
 	cat "$SCRATCH/stderr" >&2
 	fail 'run record scenario unexpectedly failed'
@@ -1153,6 +1163,9 @@ assert_run_counts 'a named campaign without a row makes every count unknown' \
 assert_run_counts 'a run that only an older record names is still missing' \
 	1115 "[$incomplete, $incomplete, $incomplete]"
 assert_run_counts 'an unfinished record is not read' 1116 '[2, 1, 1]'
+assert_doc 'foreign rows, punctuated duplicates and malformed campaign keys invalidate totals' \
+	'[.metrics.issues[] | select(.number >= 1117) | .review_rounds, .tokens, .operator_assistance]
+	| length == 9 and all(. == "unknown(incomplete-run-record)")'
 assert_doc 'review cost adds distinct runs and keeps missing usage separate from zero' \
 	'[.metrics.issues[] | select(.number <= 1103)
 		| [.number, .review_rounds, .charters, .reviewer_dispatches, .tokens]]
@@ -1187,7 +1200,7 @@ assert_doc 'rates cover only PRs with complete counts and say how many' \
 		operator_assistance: {covered: 2, unknown: 6, error: 1, covered_sum: 6, rate: 3},
 		budget_stops: {covered: 3, unknown: 5, error: 1, covered_sum: 2, rate: 0.67},
 		parks: {covered: 3, unknown: 5, error: 1, covered_sum: 5, rate: 1.67},
-		excluded_issues: {"unknown(no-closer)": 4}}'
+		excluded_issues: {"unknown(no-closer)": 7}}'
 assert_doc 'run record coverage counts issues' \
 	'.metrics.coverage
 	| .operator_assistance == 7 and .budget_stops == 8 and .parks == 8

@@ -364,11 +364,12 @@ run_record_counts() { # blob-file issue-number
 			([$record | split("\n")[] | select(test("(^|[^0-9A-Za-z_-])run="))
 				| [splits("\\s+") | capture("^(?<k>[^=]+)=(?<v>.*)$")]]) as $rows
 			| [$rows[] | values("run") | if length == 1 then .[0] else "" end] as $runs
-			| ("\\bq\($n)-[0-9a-f]{8}\\b" as $quest
-				| "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
-				| [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
-					| match($quest, $campaign; "g").string]) as $names
-			| if ($runs | length) == 0 or any($runs[]; . == "" or . == "others")
+			| "q\($n)-[0-9a-f]{8}" as $quest
+			| "[0-9A-Za-z-]{1,64}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}" as $campaign
+			| [.comments[] | select(block("SCOPE") or block("RUN-RECORD")) | .body
+				| match("\\b\($quest)\\b", $campaign; "g").string] as $names
+			| if ($runs | length) == 0
+				or any($runs[]; test("^(\($quest)|campaign:\($campaign))$") | not)
 				or ($runs | unique | length) != ($runs | length)
 				or ($names - [$runs[] | ltrimstr("campaign:")] | length) > 0
 			then "unknown(incomplete-run-record)" else ($rows | map(check_token_split)) end

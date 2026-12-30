@@ -170,11 +170,11 @@ collection that is never parsed as partial output.
   reports `review_rounds`, `charters`, `reviewer_dispatches`, `uncached_input_tokens`,
   `cached_input_tokens`, `output_tokens`, `tokens` (total), `operator_assistance`
   (the five `ask-` keys), `budget_stops` and `parks`.
-  Only a record by the reading account or an owner, member or collaborator
-  is read. No such record is
-  `unknown(no-run-record)`; a value that is missing or unknown in any row, or
-  a run that the issue names without a row, is
-  `unknown(incomplete-run-record)`. A total alone still counts toward total
+  Trust only the reading account, owners, members and collaborators.
+  Without a trusted record, every measure is `unknown(no-run-record)`. A missing
+  or unknown value in any row makes that measure `unknown(incomplete-run-record)`.
+  A missing run, duplicate or malformed run key, or quest key from another
+  issue makes every measure incomplete. A total alone still counts toward total
   coverage. If a run's known parts exceed its total or its complete breakdown
   disagrees with the total, the collector withholds all three parts for that run.
   `metrics.per_merged_pr` folds the issues
