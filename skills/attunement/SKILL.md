@@ -24,6 +24,13 @@ reference for the files' language (Python, TypeScript, Rust, Bash, or GitHub
 Actions), read that reference before writing code — it holds the strictness and
 supply-chain rules that are no longer inline in `AGENTS.md`.
 
+Record the repository's declared contract seams and reference implementations as
+`CONTRACT_SEAMS` and `REFERENCE_IMPLEMENTATIONS` in the task plan, each entry with the path or
+module the instructions name and the guard command, if any, that holds them in parity. Record
+`none declared` when the instructions are silent; never infer a seam from directory names. The
+rules that follow from these records live in
+[contract seams](../../references/contract-seams.md), not here.
+
 Before invoking a helper, including step 2's detector and resolver, apply step 5's
 prerequisite validation to that invocation. Extend the inventory as later task commands
 are discovered; do not wait until step 5 to check an earlier operation's dependencies.
