@@ -2790,9 +2790,9 @@ STUB
   fi
 
   # The E-TMPFILE branches inside check_sections_append_only and check_preamble_intact, which
-  # the always-failing stub above cannot reach: check_not_rewritten returns before them. A
-  # counting stub that succeeds once and fails afterwards gets past that first call, and the
-  # appended line keeps the record from being marker-only so the rules run at all.
+  # the always-failing stub above cannot reach: check_not_rewritten returns before them.
+  # A marker beside the stub lets only its first call reach the real mktemp.
+  # The appended line keeps the record from being marker-only so the rules run at all.
   d=$(case_dir tmpfile_late)
   b=$(base_of "$d")
   printf '\nFurther detail found later.\n' >>"$d/docs/debt/0001-valid.md"
@@ -2800,19 +2800,14 @@ STUB
   real_mktemp=$(command -v mktemp)
   cat >"$d.bin/mktemp" <<STUB
 #!/usr/bin/env bash
-count_file="\${TMPDIR:-/tmp}/check-records-test-mktemp-count"
-n=0
-[ -f "\$count_file" ] && n=\$(cat "\$count_file")
-n=\$((n + 1))
-printf '%s' "\$n" >"\$count_file"
-if [ "\$n" -gt 1 ]; then
+if [ -e "\$0.spent" ]; then
   echo "mktemp: stub failure (check-records-test.sh forcing a late E-TMPFILE)" >&2
   exit 1
 fi
+: >"\$0.spent" || exit 1
 exec "$real_mktemp" "\$@"
 STUB
   chmod +x "$d.bin/mktemp"
-  rm -f "${TMPDIR:-/tmp}/check-records-test-mktemp-count"
   run_case "temp file unavailable later in the run" 1 E-TMPFILE "$d" BASE_SHA="$b" PATH="$d.bin:$PATH"
   printf '  %-4s %-44s ' "" "the per-section comparison names itself"
   if grep -q "E-TMPFILE: .*temp file to compare '## " "$d/.err"; then
@@ -2822,7 +2817,6 @@ STUB
     failed=$((failed + 1))
     printf 'FAIL a section comparison was skipped without a finding\n'
   fi
-  rm -f "${TMPDIR:-/tmp}/check-records-test-mktemp-count"
 
   # The same forced failure, pinned at the anti-erasure pass instead of the base pass. Two things
   # are needed for the case to discriminate, and run_case's two assertions are why.
