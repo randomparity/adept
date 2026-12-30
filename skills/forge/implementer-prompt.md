@@ -29,10 +29,18 @@ Worker (implementer):
 
     [Supply any context missing from the brief. Explain why the task matters,
     the outcome it serves, relevant constraints and how to recognize success.
-    Include dependencies and architectural context. Label assumptions.]
+    Include dependencies, architectural context, prior repair outcomes and
+    any approved next action with its limits. Label assumptions.]
 
     If a missing or conflicting goal would change what you implement or how
     you verify it, report NEEDS_CONTEXT before editing.
+
+    Stop dependent work and report NEEDS_CONTEXT immediately if evidence
+    contradicts a key assumption or two successive repairs leave the same
+    outcome no closer to working. Count earlier attempts in the brief.
+    For a warning already addressed, follow only the approved action within
+    its bounds. Stop at the limit or on recurrence. Report the prediction,
+    observation and remaining uncertainty before another fix or commit.
 
     Before adding a guarantee or test family, name the wrong decision, what
     makes the input or risk real, the layer responsible and any existing check

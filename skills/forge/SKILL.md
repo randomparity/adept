@@ -24,6 +24,13 @@ criteria and scope context when there is no spec. Recheck that connection on
 resume and fix dispatch. Return a material conflict to the caller for scope
 resolution before editing.
 
+In both modes, check for [goal drift](../../references/goal-drift.md) on
+entry and resume, after each repair or worker report and before dispatch,
+review or handoff. Give implementers the relevant attempts, results and
+limits of any approved action, including on fix dispatch. A pause suspends
+retries and automatic continuation. Return the evidence and question to the
+caller before further dependent work.
+
 **This skill is not the end of the pipeline.** `$trial-loop`,
 `$dispel`, `$deliver` and `$return-to-town` follow and own integration,
 so neither mode presents an integration menu and neither takes a merge, push, or
@@ -126,8 +133,9 @@ unrequested work.
 outcome](../../references/progress-evidence.md) alongside the build result or
 overrun question. Use the measured diff below before returning either result.
 Without a design denominator, use the same diff at build completion for context
-only. Keep the comparison beside the existing ledger lines. Leave the size
-calculation and result records intact.
+only. Keep the comparison beside the existing ledger lines. Check outstanding
+warnings even on an accepted forecast, a recorded continue decision or the
+unattended path. Leave the size calculation and result records intact.
 
 **Overrun checkpoint.** When the caller supplies the fixed design denominator, measure the
 built branch once, immediately before the result record — after Cast's assembled-branch
@@ -182,6 +190,7 @@ this precedes step 6 retention, and step 1's closed-without-retained resume pass
 Return the three figures, the condition that failed, and a split proposal: the built changes grouped
 into independently shippable units, each naming its commits or files and the completion
 criteria it serves, and the unit this issue keeps.
+If a split would repeat a split or redesign, include reassessment in that option.
 Under an `interactive` charter the caller's `SCOPE CHECKPOINT` asks the operator to continue
 as one PR or split. When the size is inside a reviewed forecast, a corrected one included, also offer
 to accept that forecast for later builds, and name any condition that would still fail here with the
@@ -765,7 +774,8 @@ Four statuses, four responses:
 - **DONE** — verify its commits and close the task.
 - **DONE_WITH_CONCERNS** — read the concerns first. Correctness or scope
   concerns get addressed before the task is closed; observations get noted.
-- **NEEDS_CONTEXT** — supply what was missing and re-dispatch.
+- **NEEDS_CONTEXT** — resolve any goal drift warning before the usual
+  context repair and re-dispatch.
 - **CANNOT_COMPLETE** — verify the failure class below before changing the brief,
   task, plan or model. Route only a demonstrated reasoning gap to a stronger tier.
 

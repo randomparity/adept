@@ -16,6 +16,11 @@ discover them first.
 (green CI + mergeable) means proceed to the next step — do not end your turn.
 Stop only on a genuine blocker you have named.
 
+Check for [goal drift](../../references/goal-drift.md) on entry or resume,
+as evidence arrives and after each delivery repair. On a pause, hold further
+repairs, pushes and PR writes. Report what already reached the remote and
+return the warning to the caller or operator.
+
 ## Issue-backed write contract
 
 An issue-backed invocation requires its caller's exact scope token: `$deliver <issue>

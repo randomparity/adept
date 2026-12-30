@@ -43,7 +43,9 @@ Rules:
   (→ `in-progress`) or re-triaging (→ `ready`). The workflow that moves an issue *into*
   `blocked`/`needs-human` first posts/updates a `WORK:TRAJECTORY` note recording the parked
   phase and the live branch/PR, so resume knows where it was. The branch/PR are the durable
-  anchor a resume rediscovers.
+  anchor a resume rediscovers. A label change or restart cannot release a
+  [goal drift pause](../../references/goal-drift.md). Check its original
+  evidence and [quest's resume rules](../quest/SKILL.md#goal-drift) first.
 - **One writer per transition edge.** Each edge has a single owning command; different
   commands may write the same value on different edges without racing (`status:ready` is
   produced by `$sort-board`, `$bounty`, and `$resurrection` on three distinct edges).
@@ -400,6 +402,9 @@ Carry references to existing facts rather than transcripts:
 - Repository, issue and scope identity; current phase and exact next action.
 - Exact authorized outcome, criteria, exclusions/owners and approval provenance; any explicit
   branch-reuse, claim-recovery or continuation decision and its bounded scope.
+- Original split and redesign decisions, repair outcomes, contradicted assumptions,
+  unresolved drift warnings and evidence for each release. Carry the remaining
+  bounds and observed result of any experiment so a successor cannot repeat it.
 - Current owner, claim token and worker/run identities, distinguishing continuation of the same
   run from replacement; predecessor end evidence when replacement is proposed.
 - Branch, base branch, worktree and full commit SHA; PR identity/head when present.
