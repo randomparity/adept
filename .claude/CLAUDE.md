@@ -59,6 +59,9 @@ something it installs — the recipe cannot install what is running it. `./scrip
 
 Run gates bare — no pipes that swallow an exit code, no `|| true`. A gate's exit status is the verdict.
 
+Before running any suite, even with a pattern, `just test` stops at an untracked
+`*-test.sh` and prints the command to stage it. Git-ignored files stay out of discovery.
+
 Unit tests support two refinements while iterating:
 
 - `just test <pattern>...` runs only the discovered suites whose path contains any

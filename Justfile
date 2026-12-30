@@ -209,16 +209,23 @@ test *args:
   }
   trap cleanup EXIT
   suites=$scratch/suites
-  git ls-files -z -- '*-test.sh' >"$suites"
+  # With -t, Git prefixes each path with a status and a space. '?' marks
+  # suites that would disappear in a fresh checkout.
+  git ls-files -t -z --cached --others --exclude-standard -- '*-test.sh' >"$suites"
   selected=()
   count=0
-  while IFS= read -r -d '' suite; do
+  while IFS= read -r -d '' entry; do
+    suite=${entry#* }
     case $suite in
     .github/scripts/check-records-test.sh | \
       skills/tome-of-lore/assets/check-records-test.sh)
       continue
       ;;
     esac
+    if [[ $entry == '? '* ]]; then
+      printf 'test: untracked suite, stage it with git add -- %q\n' "$suite" >&2
+      exit 1
+    fi
     if ((${#patterns[@]})); then
       matched=0
       for pattern in "${patterns[@]}"; do
