@@ -563,7 +563,8 @@ planned ([ADR 0130](../../docs/adr/0130-operator-accepted-size-forecast.md)). Do
 entry described below, read under `$forge`'s author rule, already answers for this scope, range and set of
 design blobs. Show the fixed reference
 with its stop line, the reviewed forecast, the measured size of what is already built or that nothing is, the
-complexity and the hazards. Offer:
+complexity and the hazards. For an existing build, include its
+[progress comparison](../../references/progress-evidence.md). Offer these three options.
 
 1. **Accept the forecast.** Forge does not ask about size while its conditions hold.
 2. **Split now.** This takes the route of forge's overrun split.
@@ -621,7 +622,10 @@ an unrelated retained plan must not become this invocation's work. For `light-sp
 the lane, validated complexity and hazards, and
 the spec path, with no plan path. For `full-spec`, pass the plan path. In both design
 lanes also pass the fixed design denominator and the charter's `interaction` value, and
-route a forge overrun return as forge's overrun checkpoint directs. For a
+route a forge overrun return as forge's overrun checkpoint directs. Give forge
+the cumulative rounds so far and the outcome's rework history from the run notes.
+Keep its [progress comparison](../../references/progress-evidence.md) with those
+notes for branch review and relay it with any overrun proposal. For a
 `governed-small-change`, pass the classification and revalidated decision
 evidence (reference, kind, accepted status, governed behavior, acceptance
 criteria) -- and no plan path. Require forge's ledger result to equal the
@@ -834,6 +838,12 @@ after a single pass, a re-run after the security round trip, a re-run after `$di
 count each `single-pass` dispatch as one round. Report the figure the loop returns in the
 transcript beside the routed depth. It is what makes the issue's whole review cost visible in
 one place; per-run reports are individually accurate and sum to nothing a reader can see.
+
+Carry the build observations and rework history into each review run. For a
+`single-pass` review, show the same [progress comparison](../../references/progress-evidence.md)
+as the loop, including when escalating. Use the reviewed head before any fixes.
+Keep this history in the caller's notes, outside the reviewer prompt and the
+strict handoff.
 
 Carry the loop's `review pass` records the same way, as `prior_passes`. Append each one to the forge
 ledger and read it back; write one for a `single-pass` dispatch too. Before any further pass on this
