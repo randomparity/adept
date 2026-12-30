@@ -112,6 +112,44 @@ assert_status 'static Unix matrix' 0 "$RUN_STATUS"
 [[ $(wc -l <"$SHELLCHECK_LOG") -eq 1 ]] ||
 	fail 'the static Unix matrix run block must reach ShellCheck'
 
+matrix_shard=$SCRATCH/matrix-shard
+# shellcheck disable=SC2016 # fixture preserves the literal Actions expression
+write_workflow "$matrix_shard" 'name: matrix shard
+on: push
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        shard: [one, two]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          echo shard' matrix-shard.yml
+run_gate "$matrix_shard"
+assert_status 'literal shard axis' 0 "$RUN_STATUS"
+if [ ! -s "$SHELLCHECK_LOG" ]; then
+	fail 'the sharded matrix run block must reach ShellCheck'
+fi
+
+shard_expression=$SCRATCH/shard-expression
+# shellcheck disable=SC2016 # fixture preserves the literal Actions expression
+write_workflow "$shard_expression" 'name: shard expression
+on: push
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        shard: ${{ fromJSON(vars.SHARDS) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          echo unsupported' shard-expression.yml
+run_gate "$shard_expression"
+assert_status 'shard expression rejection' 2 "$RUN_STATUS"
+assert_empty 'shard expression did not reach ShellCheck' "$SHELLCHECK_LOG"
+
 unsupported_matrix_os=$SCRATCH/unsupported-matrix-os
 # shellcheck disable=SC2016 # fixture preserves the literal Actions expression
 write_workflow "$unsupported_matrix_os" 'name: unsupported matrix os

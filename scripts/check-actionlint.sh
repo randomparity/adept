@@ -250,8 +250,12 @@ for workflow in "${workflow_files[@]}"; do
 			matrix_child_indent = indent
 		}
 		if (job_matrix_indent >= 0 && indent == matrix_child_indent) {
+			# A shard axis cannot change the runner OS, so it needs only to be literal.
+			if (field ~ /^shard:[ ]*[[][[:alnum:]_, -]+[]][ ]*(#.*)?$/) {
+				next
+			}
 			if (field !~ /^os:/) {
-				die("matrix must contain only a literal os list")
+				die("matrix must contain only a literal os list and an inline shard list")
 			}
 			value = field
 			sub(/^os:[ ]*/, "", value)

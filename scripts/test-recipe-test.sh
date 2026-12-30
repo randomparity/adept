@@ -123,6 +123,23 @@ run_recipe "$all_pass_root" nope nada
 assert_contains "$run_stderr" 'no suite matches: nope nada' \
 	'zero matches names the patterns'
 
+# A green subset must not hide a new suite that Git would leave behind.
+discovery_root=$(new_fixture_repo discovery alpha=0)
+mkdir -p "$discovery_root/tests/fixtures"
+write_suite "$discovery_root/tests/fixtures/new-test.sh" 0 new
+run_recipe "$discovery_root" alpha
+[[ $run_status -eq 1 ]] || fail "untracked suite: expected exit 1, got $run_status"
+assert_contains "$run_stderr" 'tests/fixtures/new-test.sh' 'untracked suite path'
+assert_contains "$run_stderr" 'git add' 'untracked suite remedy'
+refuses "$run_stderr" 'run   ' 'discovery stops before any suite runs'
+
+git -C "$discovery_root" add -- tests/fixtures/new-test.sh
+printf 'scratch-test.sh\n' >"$discovery_root/.gitignore"
+write_suite "$discovery_root/scripts/scratch-test.sh" 9 scratch
+run_recipe "$discovery_root"
+[[ $run_status -eq 0 ]] || fail "staged suite with ignored scratch file: $run_stderr"
+assert_contains "$run_stdout" 'ok   tests/fixtures/new-test.sh' 'staged suite runs'
+
 fail_root=$(new_fixture_repo failure alpha=0 beta=3 gamma=0)
 
 # Case 2: quiet failure. Passing suites listed first, the failing suite's
@@ -201,5 +218,72 @@ for recipe_jobs in 0 two; do
 	assert_contains "$run_stderr" 'ADEPT_TEST_JOBS must be a positive integer' \
 		"jobs=$recipe_jobs message"
 done
+
+# Case 10: --except runs the complement of the patterns, and needs one.
+recipe_jobs=1
+run_recipe "$all_pass_root" --except alpha
+[[ $run_status -eq 0 ]] || fail "except: expected exit 0, got $run_status"
+assert_contains "$run_stdout" 'ok   scripts/gamma-test.sh' 'except ran the complement'
+refuses "$run_stdout" 'alpha' 'except skipped the match'
+run_recipe "$all_pass_root" --except
+[[ $run_status -eq 64 ]] || fail "bare except: expected exit 64, got $run_status"
+assert_contains "$run_stderr" 'test: --except needs a pattern' 'bare except message'
+
+# Case 11: the ci shards partition `verify`. A stub `just` stands in for the inner calls: it
+# records the gates call and hands `test` to the real recipe, so the suites that run are the
+# ones the shard selects. `newcomer` is named by no shard and has to land in one anyway.
+real_just=$(command -v just)
+stub_bin="$SCRATCH/shard-bin"
+mkdir -p "$stub_bin"
+cat >"$stub_bin/just" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$1" >>"$SHARD_CALLS"
+[[ $1 == test ]] || exit 0
+exec "$REAL_JUST" --justfile "$SHARD_JUSTFILE" --working-directory "$PWD" "$@"
+STUB
+chmod +x "$stub_bin/just"
+shard_suites=(collect-telemetry git-fixture-isolation newcomer publish-forge-review
+	publish-handoff refresh-merge)
+shard_root=$(new_fixture_repo shards "${shard_suites[@]/%/=0}")
+
+run_shard() { # shard -- appends its inner calls to $SCRATCH/shard-calls
+	run_status=0
+	run_stdout=$(PATH="$stub_bin:$PATH" REAL_JUST=$real_just SHARD_JUSTFILE=$justfile \
+		SHARD_CALLS="$SCRATCH/shard-calls" ADEPT_TEST_JOBS=1 "$real_just" --justfile "$justfile" \
+		--working-directory "$shard_root" ci "$@" 2>"$SCRATCH/shard-stderr") || run_status=$?
+	run_stderr=$(cat "$SCRATCH/shard-stderr")
+}
+
+shard_output=''
+for shard in gates fixtures rest; do
+	run_shard "$shard"
+	[[ $run_status -eq 0 ]] || fail "shard $shard: expected exit 0, got $run_status: $run_stderr"
+	shard_output+=$run_stdout$'\n'
+done
+for suite in "${shard_suites[@]}"; do
+	if [[ $(grep -cF "ok   scripts/$suite-test.sh" <<<"$shard_output") -ne 1 ]]; then
+		fail "shards: $suite did not run exactly once: $shard_output"
+	fi
+done
+if [[ $(grep -cxF gates "$SCRATCH/shard-calls") -ne 1 ]]; then
+	fail 'shards: the gates did not run exactly once'
+fi
+
+: >"$SCRATCH/shard-calls"
+run_shard
+[[ $run_status -eq 0 ]] || fail "ci: expected exit 0, got $run_status: $run_stderr"
+[[ $(cat "$SCRATCH/shard-calls") == verify ]] || fail 'ci without a shard did not run verify'
+
+# The shards run `gates` and `test`, never `verify`, so anything else in `verify` would be a
+# gate CI skips.
+verify_shape=$(just --justfile "$justfile" --dump --dump-format json |
+	jq -c '.recipes.verify | [[.dependencies[].recipe], .body]')
+[[ $verify_shape == '[["gates","test"],[]]' ]] ||
+	fail "verify must be exactly gates and test; add new gates to gates: $verify_shape"
+
+run_shard bogus
+[[ $run_status -eq 64 ]] || fail "unknown shard: expected exit 64, got $run_status"
+assert_contains "$run_stderr" 'ci: unknown shard: bogus' 'unknown shard message'
 
 printf 'test-recipe-test: pass\n'
