@@ -136,13 +136,14 @@ run_suite() {
 	printf '  ok   %s\n' "$suite"
 }
 
+# Only one of the two check-records-test.sh copies is listed: `just records` fails unless they
+# are byte-identical, so a second full run would repeat the first.
 suites=(
 	tests/fixtures/forge/sdd-workspace-test.sh
 	tests/fixtures/forge/task-brief-test.sh
 	tests/fixtures/forge/review-package-test.sh
 	tests/fixtures/quest-log/tracker-test.sh
 	.github/scripts/check-records-test.sh
-	skills/tome-of-lore/assets/check-records-test.sh
 	scripts/check-ripgrep-config-test.sh
 	scripts/check-public-safety-test.sh
 	scripts/check-plugin-version-test.sh
@@ -154,27 +155,13 @@ twins=(
 	skills/tome-of-lore/assets/check-records-test.sh
 )
 
-run_twins() {
-	local suite
-	for suite in "${twins[@]}"; do
-		run_suite "$suite"
-	done
-}
-
 # Each suite runs in a background subshell; a subshell does not inherit the EXIT trap, so
-# none of them removes the scratch directory the others are using. The twins run one after
-# the other inside one subshell: their late-mktemp case counts calls in a fixed-name file
-# under TMPDIR, which two concurrent runs would share.
+# none of them removes the scratch directory the others are using.
 suite_pids=()
 for suite in "${suites[@]}"; do
-	case " ${twins[*]} " in
-	*" $suite "*) continue ;;
-	esac
 	(run_suite "$suite") &
 	suite_pids+=("$!")
 done
-(run_twins) &
-suite_pids+=("$!")
 # The cases below run while those suites do. Whatever ends this script first, the trap
 # waits for every subshell before the scratch directory under them is removed.
 trap 'wait; fixture_cleanup' EXIT
