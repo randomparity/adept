@@ -1335,7 +1335,9 @@ the label depends on who parked it:
 
 **Write your run record row.** Keep a tally per row, in the manifest's private notes, of what you
 ask the operator about that issue alone, the parks you make and any other count in quest-log's
-[run record](../quest-log/SKILL.md#the-run-record). When a row that you dispatched or parked on
+[run record](../quest-log/SKILL.md#the-run-record). Count only the coordinator's
+measured tokens for this issue. A shared campaign total alone leaves them
+`unknown`. When a row that you dispatched or parked on
 GitHub is recorded `merged`, `closed` or `blocked`, `blocked: awaiting human merge` included,
 write your row, zeros included, once its worker has handed off or observably ended. A question you
 relayed for a worker is the worker's count. A row held before dispatch in the manifest only gets

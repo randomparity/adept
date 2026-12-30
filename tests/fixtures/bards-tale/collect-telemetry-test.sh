@@ -330,7 +330,7 @@ if ! run_collector 'status:ready'; then
 fi
 
 assert_doc 'top-level envelope.' \
-	'.schema_version == "1.7"
+	'.schema_version == "1.8"
 	and .selector == "status:ready"
 	and .mode == "label-set"
 	and (.generated_at | type == "string")
@@ -458,10 +458,12 @@ assert_doc 'coverage counts value-state entries' \
 		triage_latency_hours: 1, queue_wait_hours: 1, blocked_dwell_hours: 2,
 		human_response_hours: 1, rework_bounces: 2, review_drift_hours: 1,
 		trajectory_phase: 1, divination_complexity: 1, scope_miss_location: 1,
-		operator_assistance: 0, budget_stops: 0, parks: 0}'
+		operator_assistance: 0, budget_stops: 0, parks: 0,
+		review_rounds: 0, charters: 0, reviewer_dispatches: 0, tokens: 0}'
 assert_doc 'an issue without a run record is a data gap at every count' \
-	'[.metrics.issues[] | .operator_assistance, .budget_stops, .parks]
-	| length == 6 and all(. == "unknown(no-run-record)")'
+	'[.metrics.issues[] | .operator_assistance, .budget_stops, .parks,
+		.review_rounds, .charters, .reviewer_dispatches, .tokens]
+	| all(. == "unknown(no-run-record)")'
 assert_doc 'a bound PR without a record leaves nothing covered, never a zero rate' \
 	'.metrics.per_merged_pr
 	| .bound_prs == 1 and .excluded_issues == {"unknown(no-closer)": 1}
@@ -499,7 +501,7 @@ assert_doc 'date-range mode and empty population' \
 	and .metrics.issues == []'
 assert_doc 'an empty population has no bound PR and no rate' \
 	'.metrics.per_merged_pr
-	| .bound_prs == 0 and .excluded_issues == {}
+	| .bound_prs == 0 and .by_pr == [] and .excluded_issues == {}
 	and ([.operator_assistance, .budget_stops, .parks]
 		| all(.covered == 0 and .covered_sum == "unknown(no-bound-pr)"
 			and .rate == "unknown(no-bound-pr)"))'
@@ -1029,8 +1031,8 @@ assert_doc 'nearest-rank quartiles discriminate at the N = 20 edge' \
 # issue-1107.json is missing.
 rm -f "$SCRATCH"/fake/tl-*.json "$SCRATCH"/fake/issue-*.json \
 	"$SCRATCH"/fake/prlist-*.json "$SCRATCH"/fake/pr-*.json
-run_row() { # run-key scope approval budget diagnosis publication stops parks
-	printf -- '- run=%s review-rounds=2 charters=1 reviewer-dispatches=3' "$1"
+run_row() { # run-key scope approval budget diagnosis publication stops parks [review counts]
+	printf -- '- run=%s %s' "$1" "${9:-review-rounds=2 charters=1 reviewer-dispatches=3}"
 	printf ' ask-scope=%s ask-approval=%s ask-budget=%s' "$2" "$3" "$4"
 	printf ' ask-diagnosis=%s ask-publication=%s' "$5" "$6"
 	printf ' budget-stops=%s parks=%s deferrals=0\n' "$7" "$8"
@@ -1063,14 +1065,15 @@ for n, pr in bound.items():
 PY
 campaign_id=camp-0a1b2c3d-1111-2222-3333-444455556666
 add_block 1101 RUN-RECORD OWNER false "$(
-	run_row q1101-aaaaaaaa 1 0 1 0 0 1 1
-	run_row q1101-bbbbbbbb 0 1 0 0 0 0 2
+	run_row q1101-aaaaaaaa 1 0 1 0 0 1 1 \
+		'review-rounds=3 charters=1 reviewer-dispatches=5 tokens=1000000'
+	run_row q1101-bbbbbbbb 0 1 0 0 0 0 2 'review-rounds=1 charters=1 reviewer-dispatches=1 tokens=200'
 )"
 add_block 1101 RUN-RECORD NONE false "$(
 	run_row q1101-aaaaaaaa 9 9 9 9 9 9 9
 	run_row q1101-bbbbbbbb 9 9 9 9 9 9 9
 )"
-add_block 1102 RUN-RECORD NONE true "$(run_row q1102-aaaaaaaa 0 0 0 1 0 0 1)"
+add_block 1102 RUN-RECORD NONE true "$(run_row q1102-aaaaaaaa 0 0 0 1 0 0 1) tokens=0"
 short_row=$(run_row q1103-aaaaaaaa 1 0 0 0 0 1 unknown)
 add_block 1103 RUN-RECORD MEMBER false "${short_row/ ask-scope=1/}"
 add_block 1104 RUN-RECORD OWNER false "$(
@@ -1080,23 +1083,25 @@ add_block 1104 RUN-RECORD OWNER false "$(
 add_block 1105 RUN-RECORD OWNER false "$(run_row q1105-aaaaaaaa 1 0 0 0 0 1 1)"
 add_block 1105 SCOPE NONE false 'token q1105-bbbbbbbb'
 add_block 1106 RUN-RECORD NONE false "$(run_row q1106-aaaaaaaa 1 0 0 0 0 1 1)"
-add_block 1108 RUN-RECORD OWNER false "$(run_row q1108-aaaaaaaa 5 0 0 0 0 5 5)"
+add_block 1108 RUN-RECORD OWNER false "$(run_row q1108-aaaaaaaa 5 0 0 0 0 5 5) tokens=850"
 add_block 1109 SCOPE OWNER false "token q1109-aaaaaaaa, campaign $campaign_id"
 add_block 1109 RUN-RECORD OWNER false "$(
 	run_row q1109-aaaaaaaa 7 0 0 0 0 7 7
 	run_row "campaign:$campaign_id" unknown 0 0 0 0 0 0
 )"
 add_block 1109 RUN-RECORD COLLABORATOR false "$(
-	run_row q1109-aaaaaaaa 0 0 0 0 1 0 0
-	run_row "campaign:$campaign_id" 0 1 0 0 0 0 0
+	run_row q1109-aaaaaaaa 0 0 0 0 1 0 0 'review-rounds=2 charters=1 reviewer-dispatches=3 tokens=300'
+	run_row "campaign:$campaign_id" 0 1 0 0 0 0 0 \
+		'review-rounds=0 charters=0 reviewer-dispatches=0 tokens=100'
 )"
 add_block 1110 RUN-RECORD OWNER false "$(
 	run_row q1110-aaaaaaaa 1 0 0 0 0 1 1
 	run_row q1110-aaaaaaaa 1 0 0 0 0 1 1
 )"
 add_block 1111 RUN-RECORD OWNER false \
-	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01)"
-add_block 1112 RUN-RECORD OWNER false "$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4)"
+	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01 \
+		'review-rounds=unknown charters=1 reviewer-dispatches=3 tokens=1.2')"
+add_block 1112 RUN-RECORD OWNER false "$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4) tokens=123"
 add_block 1113 RUN-RECORD OWNER false "$(run_row q1113-aaaaaaaa 4 0 0 0 0 4 4)"
 add_block 1114 SCOPE OWNER false "token q1114-aaaaaaaa, campaign $campaign_id"
 add_block 1114 RUN-RECORD OWNER false "$(run_row q1114-aaaaaaaa 1 0 0 0 0 1 1)"
@@ -1139,16 +1144,34 @@ assert_run_counts 'a named campaign without a row makes every count unknown' \
 assert_run_counts 'a run that only an older record names is still missing' \
 	1115 "[$incomplete, $incomplete, $incomplete]"
 assert_run_counts 'an unfinished record is not read' 1116 '[2, 1, 1]'
+assert_doc 'review cost adds distinct runs and keeps missing usage separate from zero' \
+	'[.metrics.issues[] | select(.number <= 1103)
+		| [.number, .review_rounds, .charters, .reviewer_dispatches, .tokens]]
+	== [[1101, 4, 2, 6, 1000200], [1102, 2, 1, 3, 0],
+	    [1103, 2, 1, 3, "unknown(incomplete-run-record)"]]'
+assert_doc 'each PR combines its issues once and withholds only incomplete metrics' \
+	'[.metrics.per_merged_pr.by_pr[] | [.pr, .review_rounds, .charters, .reviewer_dispatches, .tokens]]
+	== [[1, 6, 3, 9, 1000200], [2, 2, 1, 3, "unknown"],
+	    [3, "unknown", "unknown", "unknown", "unknown"],
+	    [4, "unknown", "unknown", "unknown", "unknown"],
+	    [5, "unknown", "unknown", "unknown", "unknown"],
+	    [6, "error", "error", "error", "error"], [7, 2, 1, 3, 400],
+	    [8, "unknown", "unknown", "unknown", "unknown"], [9, "unknown", 1, 3, "unknown"]]'
 assert_doc 'rates cover only PRs with complete counts and say how many' \
-	'.metrics.per_merged_pr == {
+	'.metrics.per_merged_pr | del(.by_pr) == {
 		bound_prs: 9,
+		review_rounds: {covered: 3, unknown: 5, error: 1, covered_sum: 10, rate: 3.33},
+		charters: {covered: 4, unknown: 4, error: 1, covered_sum: 6, rate: 1.5},
+		reviewer_dispatches: {covered: 4, unknown: 4, error: 1, covered_sum: 18, rate: 4.5},
+		tokens: {covered: 2, unknown: 6, error: 1, covered_sum: 1000600, rate: 500300},
 		operator_assistance: {covered: 2, unknown: 6, error: 1, covered_sum: 6, rate: 3},
 		budget_stops: {covered: 3, unknown: 5, error: 1, covered_sum: 2, rate: 0.67},
 		parks: {covered: 3, unknown: 5, error: 1, covered_sum: 5, rate: 1.67},
 		excluded_issues: {"unknown(no-closer)": 4}}'
 assert_doc 'run record coverage counts issues' \
 	'.metrics.coverage
-	| .operator_assistance == 7 and .budget_stops == 8 and .parks == 8'
+	| .operator_assistance == 7 and .budget_stops == 8 and .parks == 8
+	and .review_rounds == 8 and .charters == 9 and .reviewer_dispatches == 9 and .tokens == 5'
 # The failed comment read on its own: nothing is covered because a read failed.
 jq '[.[] | select(.number == 1107)]' "$SCRATCH/fake/search.json" >"$SCRATCH/one.json"
 mv -- "$SCRATCH/one.json" "$SCRATCH/fake/search.json"
@@ -1159,7 +1182,8 @@ fi
 assert_doc 'a failed record read with nothing covered is an error, not a gap' \
 	'.metrics.per_merged_pr
 	| .bound_prs == 1 and .excluded_issues == {}
-	and ([.operator_assistance, .budget_stops, .parks]
+	and ([.operator_assistance, .budget_stops, .parks, .review_rounds,
+		.charters, .reviewer_dispatches, .tokens]
 		| all(. == {covered: 0, unknown: 0, error: 1, covered_sum: "error", rate: "error"}))'
 
 # --- scenario: movement against a prior sidecar --------------------------------
@@ -1190,7 +1214,7 @@ if ! run_collector 'status:movement'; then
 	fail 'movement baseline scenario unexpectedly failed'
 fi
 assert_doc 'no prior argument omits the movement section' \
-	'.schema_version == "1.7"
+	'.schema_version == "1.8"
 	and .metrics.movement == {status:"omitted", reason:"no-prior"}'
 
 # A comparable prior: cycle median 10 over 3 issues, lead median 20, and one

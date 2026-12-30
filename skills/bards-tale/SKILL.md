@@ -4,11 +4,9 @@ description: "Mine GitHub workflow telemetry for cycle time, review iterations, 
 ---
 # Process Retrospective
 
-Mine the pipeline's own telemetry — `status:` label transition timelines and
-`WORK:SCOPE` / `WORK:REVIEW` / `WORK:TRAJECTORY` annotation comments — for the
-**process** metrics the pipeline emits but never reads back, and write a durable
-`docs/retro/` report with proposed (not applied) tuning. This is the
-process-learning counterpart to `$grimoire`, which records *solutions* only.
+Use label history, PRs and `WORK:` annotations to compare delivery time,
+review effort and recorded token usage. Write a `docs/retro/` report with
+proposed tuning. Leave the workflows unchanged.
 
 **Read-only against GitHub and git.** The skill performs no `gh` call and no
 arithmetic of its own beyond §4's bounded follow-through search. Every collection
@@ -167,11 +165,12 @@ collection that is never parsed as partial output.
   with instability-gated per-week median cycle. The renderer contract for all
   of these is §3.
 
-- **Run record counts** — three per-issue fields summed over the rows of the
-  latest trusted `WORK:RUN-RECORD` block, whose keys quest-log's *The run
-  record* defines: `operator_assistance` (the five `ask-` keys),
-  `budget_stops` and `parks`. Only a record by the reading account or an
-  owner, member or collaborator is read. No such record is
+- **Run record counts** — sum the rows of the latest trusted
+  [run record](../quest-log/SKILL.md#the-run-record) per issue. The collector
+  reports `review_rounds`, `charters`, `reviewer_dispatches`, `tokens`,
+  `operator_assistance` (the five `ask-` keys), `budget_stops` and `parks`.
+  Only a record by the reading account or an owner, member or collaborator
+  is read. No such record is
   `unknown(no-run-record)`; a value that is missing or unknown in any row, or
   a run that the issue names without a row, is
   `unknown(incomplete-run-record)`. `metrics.per_merged_pr` folds the issues
@@ -236,10 +235,10 @@ Sections:
      `scope_complete` true: cycle, phases, bound PR, review iterations,
      verdict/exit/security, scope estimate vs actual LOC, the GitHub-native
      spans, the queue/rework spans, drift, trajectory and divination fields.
-   - **Legacy cohort table** — compact rows for every other issue: issue,
-     cycle, bound PR, LOC. The remaining columns are structurally
-     `unknown` for these issues, and printing that word seventy times
-     communicates nothing; the compact shape is the honesty, not a loss.
+   - **Legacy cohort table** — compact rows for every other issue with
+     issue, cycle, bound PR and LOC. In both tables show review rounds,
+     charters, reviewer dispatches and tokens beside cycle time when a run
+     record exists. Retain gaps and read errors.
    - **Aggregates** — `metrics.cohorts.instrumented` and
      `metrics.cohorts.legacy`: **median + range** per span family within
      each cohort (not a fabricated p90 over a handful of points). The
@@ -252,10 +251,18 @@ Sections:
      a band under five measured cycles reports its count only. Flag any
      issue whose `review_drift_hours` exceeds
      `max(1, 0.1 × pr_lifespan_hours)`: the label timestamps lag reality.
-   - **Operator load per merged pull request** — `metrics.per_merged_pr`: one
-     line each for operator-assistance requests, budget stops and parks, with
-     the rate, the sum and the coverage, such as "0.75 per merged PR (9 over 12
-     of 30 PRs)": `rate`, `covered_sum`, `covered`, `bound_prs`. Give the
+   - **Review effort per merged pull request** — show each PR once from
+     `metrics.per_merged_pr.by_pr` with its rounds, charters, reviewer
+     dispatches and measured tokens. Rounds span design and branch reviews
+     across all recorded attempts. Keep the last review's `review_iterations`
+     separate. One round can dispatch several reviewers. Use the three-round
+     target for discussion only. Tokens cover recorded work through the latest
+     run records, including implementation and rework. Never infer charges.
+   - **Coverage and rates per merged pull request** — in `metrics.per_merged_pr`
+     give one line for each review measure, operator-assistance requests,
+     budget stops and parks, with the rate, the sum and the coverage,
+     such as "0.75 per merged PR (9 over 12 of 30 PRs)" from `rate`,
+     `covered_sum`, `covered`, `bound_prs`. Give the
      `unknown` and `error` counts apart. Print a sentinel as it stands, never as
      `0`, and never give the sum as the total for the selection. Say with the
      figures:
