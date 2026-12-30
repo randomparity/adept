@@ -37,6 +37,12 @@ entry: proposed title, seam rationale grounded in code you actually read
 ordering dependencies on sibling entries. Validate the dependency graph while drafting:
 a cycle never reaches confirmation — surface it as an open question and re-cut the seams.
 
+Apply the [backlog goal guidance](../../references/project-goal.md#backlog-and-decomposition)
+before confirmation. Use Problem and Goals for the motivation and project
+connection, Requirements and Success criteria for constraints and evidence.
+Explain each child's contribution in its decomposition entry and the draft of
+each new issue. For an adopted issue keep that context in the epic.
+
 ## 5. Adversarial pass
 
 Write the draft to a scratchpad temp file. Dispatch `$gauntlet` on it

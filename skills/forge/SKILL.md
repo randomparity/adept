@@ -18,6 +18,12 @@ meaningfully. Set up the workspace with **pocket dimension**, then pick an execu
   hand out** → **cast**: implement directly in this session. A light spec is exactly one Cast
   unit and never goes through `task-brief`.
 
+For quest work in either mode, [carry the goal](../../references/project-goal.md#carry-the-goal)
+with the assigned unit. Use the task's own text, the light spec, or the caller's
+criteria and scope context when there is no spec. Recheck that connection on
+resume and fix dispatch. Return a material conflict to the caller for scope
+resolution before editing.
+
 **This skill is not the end of the pipeline.** `$trial-loop`,
 `$dispel`, `$deliver` and `$return-to-town` follow and own integration,
 so neither mode presents an integration menu and neither takes a merge, push, or
@@ -837,7 +843,8 @@ must include the complete explicit task contract:
   three values is invalid: do not send it, and stop with `NEEDS_CONTEXT` if you
   receive one. The implementer template turns them into a precondition the
   worker verifies before its first edit, failing closed on a mismatch
-- where this task fits in the wider change
+- the task's contribution to the requested outcome, in the template's Context
+  when the brief alone would leave the implementer guessing
 - the issue requirement and acceptance criteria
 - anything settled by an earlier task — an interface, a chosen approach — that
   the brief itself has no way of carrying
@@ -875,6 +882,9 @@ that bind the branch. Fix dispatches append to the same report file.
   settled, is at worst cosmetic, or was chosen deliberately. Every one of those
   is a verdict, written by the party a review exists to check, and the motive is
   almost always to avoid another round. Let it be raised; decide it after.
+- Put the original motivation and the work's contribution in `[DESCRIPTION]`
+  as public-safe context, including on a resumed review. Keep inferred assumptions
+  separate from binding requirements.
 - Copy the plan's binding requirements **verbatim** into
   `[PLAN_OR_REQUIREMENTS]`: exact values, formats, and stated relationships
   ("same layout as X"). That slot is the reviewer's attention lens, and a

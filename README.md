@@ -72,6 +72,11 @@ benefits and what they should be able to do. Link it from the root `AGENTS.md`.
 If the goal is missing, an interactive run proposes the edits once for approval.
 Land them separately and retry. Unattended runs report the gap and leave the
 issues untouched. You can still use `/saga` and `/bounty` to file backlog work.
+They record the gap in the drafts.
+
+Each task explains why its result matters to the issue, the parent epic when
+there is one, and the project. Implementers and reviewers get that context
+alongside the constraints and evidence of success, even after a split or restart.
 
 adept keeps pipeline state in GitHub labels, so the first run in a repository starts by
 creating them. In your project, with an issue you want implemented:
