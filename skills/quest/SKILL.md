@@ -31,8 +31,9 @@ blockers is the reading the loop's residual blocking figure exists to remove.
 **A [goal drift pause](../../references/goal-drift.md) overrides continuation.**
 Apply it throughout the issue, including during design, build, review fixes,
 simplification and delivery. Reconcile warnings before another dependent
-action, even on a direct resume into publication, handoff or merge. Keep the
-decision history alongside the other resume facts.
+action, even on a direct resume into publication, handoff or merge. Include
+[campaign evidence](#goal-drift) when dispatched. Keep the decision history
+alongside the other resume facts.
 
 > **Keep the durable facts durable.** Raw phase context -- brainstorm
 > transcripts, `$gauntlet` payloads, task-verification output -- is droppable once the spec,
@@ -1244,6 +1245,17 @@ Cleaning up branches and worktrees belongs to the operator-authorized merge
 path, where `$return-to-town` merged and its "After a merge" list applies.
 
 ## Goal drift
+
+As a campaign worker, reconcile the supplied history with your own before
+starting or resuming. Assess each repair or change of direction against that
+combined history before another dependent action. Report the decision,
+attempt, revision, result and any warning to the dispatcher as they change
+and at handoff.
+
+On reading a `REFRESH:` reporting a related hold, stop immediately. Report
+where work stopped and any action already underway. Reconcile new evidence
+before proceeding, including before publication or handoff. The refresh
+itself grants no release.
 
 Use the [pause and release rules](../../references/goal-drift.md). If a
 warning remains after checking the original evidence, a worker returns the

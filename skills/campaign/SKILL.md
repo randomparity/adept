@@ -56,6 +56,9 @@ nobody has re-read. This governs every operator question this skill asks.
 
 ### Prepare the recommended repair locally
 
+An unresolved [goal drift pause](../../references/goal-drift.md) also stops
+local preparation of the affected repair.
+
 While a nonblocking question under rule 1 is pending, the orchestrator may prepare its
 still-valid recommended repair in a fresh local branch and an isolated external worktree.
 Keep the question's hold in place. Use campaign-owned paths and trusted local commands
@@ -339,6 +342,42 @@ occurrence and sweep. On verified `CLOSED`/`NOT_PLANNED`, atomically replace the
 the outcome. Decline, failed close, or failed/nonconforming readback preserves the pending row
 and blocker; it never repeats creation.
 
+### Progress across issues
+
+Match rows by the sourced parent outcome **and** the decision at stake.
+Trace approved scope and splits back to the epic or, for a standalone
+issue, the project. Treat successive repairs of the same decision as
+dependent in step 4. Shared files, labels or an epic alone are clues.
+Keep unrelated decisions separate even when file overlap requires serial
+execution.
+
+On resume, before a split or dispatch, and on new results or warnings,
+reconcile affected rows together. Include parents removed from the queue,
+landed work and children on other branches. Check private manifest notes
+and worker receipts against the original decisions, current issue and epic,
+verified `WORK:SCOPE` and `WORK:TRAJECTORY`, and actual PR heads or merge
+commits. Reuse current evidence. Reconstruct when each attempt happened
+regardless of report arrival order. Count each original event once. A
+copied report adds nothing. A new attempt with the same result still counts.
+Mark gaps unknown and retain unresolved holds.
+
+Keep the original revision and observed behavior, holds, decisions, spent
+limits and [progress evidence](../../references/progress-evidence.md) in
+the existing private manifest notes through splits, replacements and scope
+changes. Refreshing step 2's test baseline leaves the original comparison
+intact. If the outcome or an approved constraint changes, hold affected
+work for a fresh operator
+[scope decision](../quest/SKILL.md#scope-checkpoint) and re-freeze even
+when the exclusions still match. Record what changed alongside the original.
+
+Apply the [pause and release rules](../../references/goal-drift.md) to the
+combined evidence. Hold affected rows and dependent publication immediately.
+Use `REFRESH:` to send affected live workers the hold and new evidence,
+including any later independent refutation. Leave parking to the claim
+holder. A queued message leaves the worker's status unconfirmed. Reconcile
+actions already in flight at the next report or observed end. Keep draining
+independent eligible rows under the usual ordering and liveness rules.
+
 ## 2. Environment Discovery
 
 Run `$attunement` once for the batch to discover `BASE_BRANCH`, guardrails, gh auth,
@@ -609,11 +648,11 @@ operator decision per row, before the first dispatch of the wave that contains i
 - **Dispatch as one** → the row proceeds unchanged. Record the decision in the row's Outcomes
   entry so the run report says the split was seen and declined, not missed.
 
-Nothing about that decision is persisted as its own state. Like step 6's hold, it is recomputed
-rather than read back: a resumed campaign re-derives the field from the same evidence and asks
-again, which is cheap and idempotent, where a stored answer would be one more thing to keep
-true. Neither answer blocks the rest of the queue — ask without blocking (*Ask without blocking
-the queue*), hold the one row, and keep draining.
+On resume, re-derive the verdict and reconcile the original decision and
+any children under [progress across issues](#progress-across-issues).
+Reuse an equivalent pending question. Ask without blocking for a decision
+still needed. An earlier split supplies history only and cannot authorize
+another split.
 
 An unattended root has no operator to ask. It holds the `split` row, names it in the run output,
 and drains the rest; it never splits an issue on its own authority and never dispatches past the
@@ -717,8 +756,9 @@ blockers, and every discovered/finalized follow-up, including every adjacent-not
 candidate returned by review. For each bounty open-sweep occurrence it includes occurrence number,
 sweep number, rationale, state, and state reason. No diffs/logs/file bodies.
 
-**Before dispatch or re-dispatch**, confirm the checked base is current. If it
-moved, recheck the goal and reconcile affected scopes before assigning a claim.
+**Before dispatch or re-dispatch**, check [progress across issues](#progress-across-issues)
+and confirm the checked base is current. If it moved, recheck the goal and
+reconcile affected scopes before assigning a claim.
 Route a worker's goal hold back through the same check before trying again.
 
 **Assign the claim before dispatch.** For each new attempt, mint `q<N>-<8 lowercase hex>`.
@@ -731,9 +771,10 @@ a legacy row's missing binding from producer login, a public charter or branch n
 
 For each fix, [carry the goal](../../references/project-goal.md#carry-the-goal)
 from the triage rationale and scope evidence into existing private manifest
-notes. Reconcile it after a split and on resume before dispatch. Pass the
-public-safe explanation with the acceptance criteria. Keep the raw completion
-notes confined to their existing private channel.
+notes. Pass the relevant baseline, attempts, observations and decisions with
+their sources and bounds by value in the private prompt. Pass the public-safe
+explanation with the acceptance criteria. Keep the raw completion notes
+confined to their existing private channel.
 
 Each prompt carries:
 - Issue number, acceptance criteria, **completion notes verbatim** (private dispatch context) and the **public-safe summary** (the only form allowed on public surfaces: acceptance criteria, `WORK:` annotations, PR bodies)
@@ -856,11 +897,13 @@ At completion or a blocker, failure, user request or task-appropriate deadline, 
 needed tracker/branch/run-state once. The tracker supplies durable phase evidence, not proof of
 liveness. Ordinary long design/build/review gaps require no discretionary healthy-status reads.
 
-Relay a worker's [goal drift pause](../../references/goal-drift.md) with
-any overlapping checkpoint. Before acting on an answer, including filing
-split units, verify that it explicitly covers each required decision. For
-a release that leaves scope unchanged, use the worker's newer complete
-`WORK:TRAJECTORY` and quoted answer for the receipt below.
+For a [goal drift pause](#progress-across-issues), combine reports of the
+same warning and any overlapping checkpoint in one question naming all
+affected rows. Reconstruct pending questions on resume under rules 2–3.
+Before acting, including filing split units, verify the answer covers each
+decision, warning and row being released. A prior answer or receipt cannot
+release a later event. Keep the receipt below per worker. For unchanged
+scope use the worker's newer complete `WORK:TRAJECTORY` and quoted answer.
 
 **A worker's review checkpoint is relayed whole.** When a worker reports or parks on `$trial-loop`'s
 [convergence checkpoint](../trial-loop/SKILL.md#convergence-checkpoint), show the operator its pass
@@ -885,10 +928,9 @@ sent text, compared after trimming surrounding whitespace. The first report afte
 have crossed it. A later report without the quote, tracker or branch evidence that the worker
 moved past the question without the readback, or a mismatch sets `held`: the in-flight hold below,
 with no label written — name it, ask the operator without blocking (*Ask without blocking the
-queue*), and keep draining. It is the one such hold that
-keeps a private record, because the sent text cannot be recomputed from live queries. It is also a
-step 6 merge-hold trigger: step 6 does not merge a row whose decision
-is `pending` or `held`; a resumed orchestrator that finds `pending` with no recorded report
+queue*), and keep draining. Preserve the exact sent text privately because
+live queries cannot reconstruct it. A `pending` or `held` decision blocks
+merge in step 6. A resumed orchestrator that finds `pending` with no recorded report
 quote treats it as `held`. Never resend a decision to the same worker: a resend lands at the
 same turn boundary and duplicates what it may already hold. A successor dispatched on the
 operator's answer to the hold carries the decision in its prompt like any pre-dispatch
@@ -946,17 +988,29 @@ hold the affected replacement until reconciled, while independent rows may drain
 
 Immediately before a potentially long PR verification, branch-refresh guardrail/CI run, or merge operation, emit the before-wait progress update required by the top-level contract. The update reports only evidence already read for that operation; it performs no extra read, retry, probe, dispatch, or state change.
 
+At handoff and before refreshing, publishing or merging, recheck
+[progress across issues](#progress-across-issues) against the current head.
+Include adopted PRs and direct resumes without a worker. An unresolved
+pause holds dependent actions even with a green merge-ready handshake.
+
 **Verify each issue's PR before merging it.** Green + mergeable says CI passed and Git can fast-forward — neither says the PR contains the work you dispatched. Two `gh` queries answer that; if either fails twice, hold rather than merge, since the merge is the irreversible half. (Your own ADR-index PR below has no issue and no manifest row, and you do not merge it, so none of this applies to it.)
 
 - **The PR must bind its assigned issue** — `gh pr view <PR> --json closingIssuesReferences,body`, read with quest-log's `pr_issue_binding` (*Cross-issue linking*). A closing reference to any *other* issue takes the hold below: merging closes a row the campaign may still have queued, and a later resume reads that close as already-fixed. A `refs` binding is the expected result for a row whose charter left a narrowed entry unowned; it closes nothing and needs no closure grant. A missing reference is recorded and left to the post-merge auto-close check below. For an unattended policy-authorized merge, a missing assigned-issue reference holds **before merge** unless an issue-specific operator closure grant exists; policy authority cannot supply that grant.
 - **List its changed files** — `gh pr diff <PR> --name-only`, on every PR, including a row step 3 adopted with no scope assigned; that PR has no worker report behind it, so the list is worth more there, not less. Never `gh pr view --json files`: that field returns the first 100 paths and says nothing about the rest, so it reports a clean prefix of the largest PRs. A diff that succeeded and listed nothing blocks — nothing was changed, so nothing can be carrying the fix. `--name-only` is deliberate here, not `--patch`: a serial-merge campaign is exactly the branch shape — several base merges — where `--patch` is unreliable for reading content; see [true-seeing](../../references/true-seeing.md), *A patch stream is not the file*.
 - **Compare that list against the issue's `File scope` cell from step 4.** A path is in scope when the cell names it, names a directory above it, or holds a glob whose directory is above it. A cell still at `—`, or holding nothing that parses as a path, leaves nothing to compare — record that and read every path through the next bullet, rather than treating an absent hint as a mismatch.
 - **Paths outside the scope do not block by themselves.** Step 4 assigns scope as a hint, and a correct fix routinely touches a file the plan didn't predict; a check that hard-blocks on any deviation fires on legitimate work and gets routed around. A path is accounted for when the PR body, a commit message, or the worker's report ties it to **the assigned issue**, or when this step itself mandated the change (the ADR index under `coupled` coupling, your own branch refresh, your own artifact regeneration). Everything else is **unrelated** — hold that one merge for the operator's decision. A path tied to a *different* tracked issue most needs that decision rather than being exempt from it: merging it lands a sibling's work early and can auto-close a row still queued. Never split, revert, or cherry-pick inside the PR; that surgery is undefined here and risks discarding work.
-- **A post-dispatch decision still `pending` or `held` holds the merge** — read from the manifest's private notes under step 5's decision receipt, the one hold here that is not recomputed from live queries.
+- **A post-dispatch decision still `pending` or `held` holds the merge.**
+  Read step 5's receipt in the manifest's private notes. Delivery alone
+  cannot clear a goal drift pause.
 
 Whether the PR *implements* its issue is not what any of this answers: the reference says which issue it claims, the list says where it landed. Read the PR body, its acceptance criteria, and the `WORK:REVIEW` summary — but hold only on the triggers above, never on an unstated inability to confirm, or every reviewed PR becomes an operator's problem.
 
-**A hold is a report, not a state machine.** Name the PR and the offending paths in your run output, take the blocker path (step 8), and keep draining the rest of the queue; the operator decides in the run, asked without blocking (*Ask without blocking the queue*). Don't persist that decision for a later one — the comparison is stateless and recomputed from `gh pr diff --name-only` and the scope cell in seconds, so a resumed campaign re-derives the hold rather than reading it back, and a release token durable enough to survive a resume is one any commenter on a public repo could post. Before acting on the operator's answer, reconcile the row under rule 3 of that paragraph, re-checking `mergeStateStatus` with the PR head: a blocked row drops out of the branch refresh below while its siblings keep merging, so a held PR does not stay mergeable.
+**Recompute file-scope holds on resume.** Compare `gh pr diff --name-only`
+with the scope cell again. Name the PR and offending paths in the run output,
+take the step 8 blocker path, ask without blocking and drain the rest of the
+queue. Never reuse a path exception or accept a public comment as a release.
+Before acting on the answer, reconcile under rule 3, including the PR head and
+`mergeStateStatus`. A held row misses branch refreshes while siblings merge.
 
 Apply [the commit-bound merge gate](../../references/merge-gate.md) before each issue-backed
 merge in this step. The reference is the complete normative gate; green + mergeable alone is
@@ -1082,7 +1136,12 @@ without that grant stays open and blocked for operator reconciliation; the
 merge itself does not grant a second closure action. Record the actual outcome
 in the manifest before moving to the next PR.
 
-After each verified merge outcome is recorded, emit the after-merge progress update required by the top-level contract before advancing to the next row or finalization.
+After recording each merge, including one recovered on resume, compare
+the cumulative landed behavior with the original baseline and parent goal
+before advancing. Use evidence attributable to the relevant changes. Exclude
+unrelated base movement and never add overlapping snapshots. Record what is
+now proved, the remaining gap and who owns it. Reassess warnings before
+refilling the queue. Emit the required after-merge update from those facts.
 
 **Cleanup waits on the same signal re-dispatch does: an observed end of run for the agent that owns the branch and worktree.** A merged PR proves the work landed; it does not prove the agent stopped, and removing a worktree its owner is still `cd`-ed into surfaces as `fatal: Unable to read current working directory` out of that agent's next push. Nothing weaker counts — not a green check, not `WORK:REVIEW`, and not an answered probe, which proves the agent *alive* and so can only ever tell you to wait. What counts is that agent's observed end under [dispatch liveness](../../references/dispatch-liveness.md#observed-end-and-reconciliation): the same test step 5 applies, for the same reason.
 
@@ -1261,7 +1320,10 @@ index row also leaves the manifest `active`.
 
 A `merged` row is drained whether or not its branch and worktree have been cleaned (step 6). Deferred cleanup never holds a row, never reopens one, and never keeps the manifest `active` — it is reported, not tracked.
 
-**On resume with blocked rows:** revalidate each blocker against its `WORK:TRAJECTORY` note and current state. If resolved, transition to appropriate state (`pending`, `in-flight`, etc.) and continue; if not resolved, leave blocked.
+**On resume with blocked rows**, revalidate each blocker against its
+`WORK:TRAJECTORY` where applicable, current state and
+[progress across issues](#progress-across-issues). Leave the row blocked
+until every applicable hold clears, then resume at the verified step.
 
 **Issue-local blockers** don't halt the batch. Drain ready work, mark blocked with reason, continue.
 
@@ -1290,6 +1352,11 @@ unresolved identity or command leaves that allocation intact. A sibling with ver
 can be cleaned independently. Branch and worktree disposal still requires its merge gates.
 
 Ensure manifest row and GitHub state agree before moving on.
+
+At completion repeat the comparison for each parent outcome across all its
+rows. Report verified behavior, remaining gaps, holds and next decisions
+beside the final table. A closure or merge alone proves no behavior. Preserve
+actual row outcomes even when the goal remains open.
 
 Flip manifest to `Status: complete` only when every queue row is `closed` or `merged`, Pending
 occurrence dispositions is empty, no Deferrals row is `pending`, and no ADR index row is
