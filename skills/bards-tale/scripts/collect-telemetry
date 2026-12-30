@@ -70,9 +70,9 @@ set -euo pipefail
 #   `metrics.per_merged_pr`, which folds the issues into their bound PRs. A
 #   rate covers only PRs with complete counts and carries its coverage. All
 #   additive under ADR 0030's minor-bump clause, hence schema_version 1.7.
-# - Review rounds, charters, reviewer dispatches and measured tokens (#161)
-#   use the same records. Individual PR totals and rates share one grouping
-#   of selected issues. These additions bring the schema to 1.8.
+# - Review rounds, charters, reviewer dispatches and token totals by category
+#   (#161) use the same records. Individual PR totals and rates share one
+#   grouping of selected issues. These additions bring the schema to 1.8.
 # - Every gh read belongs to one of two named groups: issue_side_* (timeline,
 #   issue comments) or pr_side_* (PR candidate search, PR metadata). The groups
 #   do not interleave in one function, so a later migration of the issue-side
@@ -337,9 +337,19 @@ run_record_counts() { # blob-file issue-number
 			and test("(?m)^<!-- " + $t + ":COMPLETE -->$");
 		def values($k): [.[] | select(.k == $k) | .v];
 		def count($k):
-			(if $k == "tokens" then "^[0-9]{1,12}$" else "^[0-9]{1,6}$" end) as $digits
+			(if $k | endswith("tokens") then "^[0-9]{1,12}$" else "^[0-9]{1,6}$" end) as $digits
 			| values($k)
 			| if length == 1 and (.[0] | test($digits)) then .[0] | tonumber else null end;
+		# Check each run before summing. Opposite errors can cancel across runs.
+		def check_token_split:
+			count("tokens") as $total
+			| [count("uncached-input-tokens"), count("cached-input-tokens"), count("output-tokens")]
+				as $parts
+			| ($parts | add) as $sum
+			| if $total != null and ($sum > $total or
+					(($parts | all(. != null)) and $sum != $total))
+				then map(select(.k | endswith("-tokens") | not))
+				else . end;
 		def total($keys):
 			if type == "string" then .
 			else [.[] | count($keys[])]
@@ -361,13 +371,16 @@ run_record_counts() { # blob-file issue-number
 			| if ($runs | length) == 0 or any($runs[]; . == "" or . == "others")
 				or ($runs | unique | length) != ($runs | length)
 				or ($names - [$runs[] | ltrimstr("campaign:")] | length) > 0
-			then "unknown(incomplete-run-record)" else $rows end
+			then "unknown(incomplete-run-record)" else ($rows | map(check_token_split)) end
 		end
 		| {operator_assistance: total(["ask-scope", "ask-approval", "ask-budget",
 				"ask-diagnosis", "ask-publication"]),
 			budget_stops: total(["budget-stops"]), parks: total(["parks"]),
 			review_rounds: total(["review-rounds"]), charters: total(["charters"]),
-			reviewer_dispatches: total(["reviewer-dispatches"]), tokens: total(["tokens"])}' "$1"
+			reviewer_dispatches: total(["reviewer-dispatches"]),
+			uncached_input_tokens: total(["uncached-input-tokens"]),
+			cached_input_tokens: total(["cached-input-tokens"]),
+			output_tokens: total(["output-tokens"]), tokens: total(["tokens"])}' "$1"
 }
 
 # Remainder of the first line naming a labelled field ("complexity: M",
@@ -994,6 +1007,9 @@ collect_issue() { # number state created closed risk-band
 		  review_rounds: ($runs.review_rounds // "error"),
 		  charters: ($runs.charters // "error"),
 		  reviewer_dispatches: ($runs.reviewer_dispatches // "error"),
+		  uncached_input_tokens: ($runs.uncached_input_tokens // "error"),
+		  cached_input_tokens: ($runs.cached_input_tokens // "error"),
+		  output_tokens: ($runs.output_tokens // "error"),
 		  tokens: ($runs.tokens // "error")}')
 	printf '%s\n' "$ENTRY"
 }
@@ -1198,7 +1214,10 @@ coverage=$(jq -s '
 	 operator_assistance: covered("operator_assistance"),
 	 budget_stops: covered("budget_stops"), parks: covered("parks"),
 	 review_rounds: covered("review_rounds"), charters: covered("charters"),
-	 reviewer_dispatches: covered("reviewer_dispatches"), tokens: covered("tokens")}' "$entries")
+	 reviewer_dispatches: covered("reviewer_dispatches"),
+	 uncached_input_tokens: covered("uncached_input_tokens"),
+	 cached_input_tokens: covered("cached_input_tokens"),
+	 output_tokens: covered("output_tokens"), tokens: covered("tokens")}' "$entries")
 
 # Run record counts per bound merged PR. A PR takes the sum over its selected
 # issues, so one unread or incomplete record withholds the whole PR. A failed
@@ -1212,7 +1231,10 @@ per_merged_pr=$(jq -s '
 	([.[] | select(.pr | type == "number")] | group_by(.pr)
 		| map({pr: .[0].pr,
 			review_rounds: pr_total("review_rounds"), charters: pr_total("charters"),
-			reviewer_dispatches: pr_total("reviewer_dispatches"), tokens: pr_total("tokens"),
+			reviewer_dispatches: pr_total("reviewer_dispatches"),
+			uncached_input_tokens: pr_total("uncached_input_tokens"),
+			cached_input_tokens: pr_total("cached_input_tokens"),
+			output_tokens: pr_total("output_tokens"), tokens: pr_total("tokens"),
 			operator_assistance: pr_total("operator_assistance"),
 			budget_stops: pr_total("budget_stops"), parks: pr_total("parks")})) as $prs |
 	any(.[]; .pr == "error") as $search_failed |
@@ -1233,7 +1255,10 @@ per_merged_pr=$(jq -s '
 		else ($prs | length) end),
 	 by_pr: $prs,
 	 review_rounds: figure("review_rounds"), charters: figure("charters"),
-	 reviewer_dispatches: figure("reviewer_dispatches"), tokens: figure("tokens"),
+	 reviewer_dispatches: figure("reviewer_dispatches"),
+	 uncached_input_tokens: figure("uncached_input_tokens"),
+	 cached_input_tokens: figure("cached_input_tokens"),
+	 output_tokens: figure("output_tokens"), tokens: figure("tokens"),
 	 operator_assistance: figure("operator_assistance"),
 	 budget_stops: figure("budget_stops"),
 	 parks: figure("parks"),

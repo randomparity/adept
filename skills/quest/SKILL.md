@@ -43,8 +43,9 @@ alongside the other resume facts.
 > deferral a `$trial-loop` run disposed of, somewhere durable (the plan, the
 > campaign manifest, a scratch note). Keep the tally for quest-log's
 > [run record](../quest-log/SKILL.md#the-run-record) there too, from the claim on,
-> including the starting usage reading if the harness reports cumulative
-> tokens. Update the tally as events happen. The deferrals are not open findings, so a
+> including the starting values of any cumulative token counters the harness
+> reports for total, input, cache reads, cache writes and output. Update the tally
+> as events happen. The deferrals are not open findings, so a
 > resume that keeps only the open ones loses exactly the list nothing else on
 > the branch records. They are the only
 > recovery path if auto-compaction fires. Don't compact proactively; if the

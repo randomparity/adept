@@ -167,13 +167,17 @@ collection that is never parsed as partial output.
 
 - **Run record counts** — sum the rows of the latest trusted
   [run record](../quest-log/SKILL.md#the-run-record) per issue. The collector
-  reports `review_rounds`, `charters`, `reviewer_dispatches`, `tokens`,
-  `operator_assistance` (the five `ask-` keys), `budget_stops` and `parks`.
+  reports `review_rounds`, `charters`, `reviewer_dispatches`, `uncached_input_tokens`,
+  `cached_input_tokens`, `output_tokens`, `tokens` (total), `operator_assistance`
+  (the five `ask-` keys), `budget_stops` and `parks`.
   Only a record by the reading account or an owner, member or collaborator
   is read. No such record is
   `unknown(no-run-record)`; a value that is missing or unknown in any row, or
   a run that the issue names without a row, is
-  `unknown(incomplete-run-record)`. `metrics.per_merged_pr` folds the issues
+  `unknown(incomplete-run-record)`. A total alone still counts toward total
+  coverage. If a run's known parts exceed its total or its complete breakdown
+  disagrees with the total, the collector withholds all three parts for that run.
+  `metrics.per_merged_pr` folds the issues
   into their distinct bound PRs (`bound_prs`). For each figure, `covered`,
   `unknown` and `error` count PRs, and `covered_sum` and `rate` describe the
   covered PRs only: a PR is covered when each of its selected issues has a
@@ -237,8 +241,9 @@ Sections:
      spans, the queue/rework spans, drift, trajectory and divination fields.
    - **Legacy cohort table** — compact rows for every other issue with
      issue, cycle, bound PR and LOC. In both tables show review rounds,
-     charters, reviewer dispatches and tokens beside cycle time when a run
-     record exists. Retain gaps and read errors.
+     charters, reviewer dispatches and token counts (uncached input, cached
+     input, output and total) beside cycle time when a run record exists.
+     Retain gaps and read errors.
    - **Aggregates** — `metrics.cohorts.instrumented` and
      `metrics.cohorts.legacy`: **median + range** per span family within
      each cohort (not a fabricated p90 over a handful of points). The
@@ -253,14 +258,16 @@ Sections:
      `max(1, 0.1 × pr_lifespan_hours)`: the label timestamps lag reality.
    - **Review effort per merged pull request** — show each PR once from
      `metrics.per_merged_pr.by_pr` with its rounds, charters, reviewer
-     dispatches and measured tokens. Rounds span design and branch reviews
+     dispatches and the same four token counts. Rounds span design and branch reviews
      across all recorded attempts. Keep the last review's `review_iterations`
      separate. One round can dispatch several reviewers. Use the three-round
      target for discussion only. Tokens cover recorded work through the latest
      run records, including implementation and rework. Never infer charges.
    - **Coverage and rates per merged pull request** — in `metrics.per_merged_pr`
-     give one line for each review measure, operator-assistance requests,
-     budget stops and parks, with the rate, the sum and the coverage,
+     give one line per review measure, token count, operator-assistance
+     count, budget stop count and park count. Each line gives its own
+     rate, sum and coverage. Never add the parts to the total or combine
+     rates across different sets of PRs. Show the calculation,
      such as "0.75 per merged PR (9 over 12 of 30 PRs)" from `rate`,
      `covered_sum`, `covered`, `bound_prs`. Give the
      `unknown` and `error` counts apart. Print a sentinel as it stands, never as

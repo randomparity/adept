@@ -459,10 +459,12 @@ assert_doc 'coverage counts value-state entries' \
 		human_response_hours: 1, rework_bounces: 2, review_drift_hours: 1,
 		trajectory_phase: 1, divination_complexity: 1, scope_miss_location: 1,
 		operator_assistance: 0, budget_stops: 0, parks: 0,
-		review_rounds: 0, charters: 0, reviewer_dispatches: 0, tokens: 0}'
+		review_rounds: 0, charters: 0, reviewer_dispatches: 0,
+		uncached_input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, tokens: 0}'
 assert_doc 'an issue without a run record is a data gap at every count' \
 	'[.metrics.issues[] | .operator_assistance, .budget_stops, .parks,
-		.review_rounds, .charters, .reviewer_dispatches, .tokens]
+		.review_rounds, .charters, .reviewer_dispatches,
+		.uncached_input_tokens, .cached_input_tokens, .output_tokens, .tokens]
 	| all(. == "unknown(no-run-record)")'
 assert_doc 'a bound PR without a record leaves nothing covered, never a zero rate' \
 	'.metrics.per_merged_pr
@@ -1064,16 +1066,20 @@ for n, pr in bound.items():
         write(f"pr-{pr}", {"comments": [], "additions": 1, "deletions": 1})
 PY
 campaign_id=camp-0a1b2c3d-1111-2222-3333-444455556666
+first_usage='uncached-input-tokens=2000 cached-input-tokens=995000 output-tokens=3000'
+next_usage='uncached-input-tokens=10 cached-input-tokens=150 output-tokens=40'
 add_block 1101 RUN-RECORD OWNER false "$(
 	run_row q1101-aaaaaaaa 1 0 1 0 0 1 1 \
-		'review-rounds=3 charters=1 reviewer-dispatches=5 tokens=1000000'
-	run_row q1101-bbbbbbbb 0 1 0 0 0 0 2 'review-rounds=1 charters=1 reviewer-dispatches=1 tokens=200'
+		"review-rounds=3 charters=1 reviewer-dispatches=5 tokens=1000000 $first_usage"
+	run_row q1101-bbbbbbbb 0 1 0 0 0 0 2 \
+		"review-rounds=1 charters=1 reviewer-dispatches=1 tokens=200 $next_usage"
 )"
 add_block 1101 RUN-RECORD NONE false "$(
 	run_row q1101-aaaaaaaa 9 9 9 9 9 9 9
 	run_row q1101-bbbbbbbb 9 9 9 9 9 9 9
 )"
-add_block 1102 RUN-RECORD NONE true "$(run_row q1102-aaaaaaaa 0 0 0 1 0 0 1) tokens=0"
+zero_usage='uncached-input-tokens=0 cached-input-tokens=0 output-tokens=0'
+add_block 1102 RUN-RECORD NONE true "$(run_row q1102-aaaaaaaa 0 0 0 1 0 0 1) tokens=0 $zero_usage"
 short_row=$(run_row q1103-aaaaaaaa 1 0 0 0 0 1 unknown)
 add_block 1103 RUN-RECORD MEMBER false "${short_row/ ask-scope=1/}"
 add_block 1104 RUN-RECORD OWNER false "$(
@@ -1089,10 +1095,12 @@ add_block 1109 RUN-RECORD OWNER false "$(
 	run_row q1109-aaaaaaaa 7 0 0 0 0 7 7
 	run_row "campaign:$campaign_id" unknown 0 0 0 0 0 0
 )"
+worker_usage='tokens=300 uncached-input-tokens=80 cached-input-tokens=200 output-tokens=20'
 add_block 1109 RUN-RECORD COLLABORATOR false "$(
-	run_row q1109-aaaaaaaa 0 0 0 0 1 0 0 'review-rounds=2 charters=1 reviewer-dispatches=3 tokens=300'
+	run_row q1109-aaaaaaaa 0 0 0 0 1 0 0 \
+		"review-rounds=2 charters=1 reviewer-dispatches=3 $worker_usage"
 	run_row "campaign:$campaign_id" 0 1 0 0 0 0 0 \
-		'review-rounds=0 charters=0 reviewer-dispatches=0 tokens=100'
+		'review-rounds=0 charters=0 reviewer-dispatches=0 tokens=100 output-tokens=10'
 )"
 add_block 1110 RUN-RECORD OWNER false "$(
 	run_row q1110-aaaaaaaa 1 0 0 0 0 1 1
@@ -1101,7 +1109,8 @@ add_block 1110 RUN-RECORD OWNER false "$(
 add_block 1111 RUN-RECORD OWNER false \
 	"$(run_row q1111-aaaaaaaa '0 ask-scope=0' 0 0 0 0 1, 01 \
 		'review-rounds=unknown charters=1 reviewer-dispatches=3 tokens=1.2')"
-add_block 1112 RUN-RECORD OWNER false "$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4) tokens=123"
+add_block 1112 RUN-RECORD OWNER false \
+	"$(run_row q1112-aaaaaaaa 4 0 0 0 0 4 4) tokens=123 $zero_usage"
 add_block 1113 RUN-RECORD OWNER false "$(run_row q1113-aaaaaaaa 4 0 0 0 0 4 4)"
 add_block 1114 SCOPE OWNER false "token q1114-aaaaaaaa, campaign $campaign_id"
 add_block 1114 RUN-RECORD OWNER false "$(run_row q1114-aaaaaaaa 1 0 0 0 0 1 1)"
@@ -1149,6 +1158,14 @@ assert_doc 'review cost adds distinct runs and keeps missing usage separate from
 		| [.number, .review_rounds, .charters, .reviewer_dispatches, .tokens]]
 	== [[1101, 4, 2, 6, 1000200], [1102, 2, 1, 3, 0],
 	    [1103, 2, 1, 3, "unknown(incomplete-run-record)"]]'
+assert_doc 'a missing or contradictory split preserves the measured total' \
+	'[.metrics.issues[] | select(.number == 1108 or .number == 1112)]
+	| map(.tokens) == [850, 123] and ([.[] | .uncached_input_tokens, .cached_input_tokens,
+		.output_tokens] | all(. == "unknown(incomplete-run-record)"))'
+assert_doc 'PR token counts include each run once and preserve partial coverage' \
+	'[.metrics.per_merged_pr.by_pr[] | select(.pr == 1 or .pr == 7)
+		| [.uncached_input_tokens, .cached_input_tokens, .output_tokens, .tokens]]
+	== [[2010, 995150, 3040, 1000200], ["unknown", "unknown", 30, 400]]'
 assert_doc 'each PR combines its issues once and withholds only incomplete metrics' \
 	'[.metrics.per_merged_pr.by_pr[] | [.pr, .review_rounds, .charters, .reviewer_dispatches, .tokens]]
 	== [[1, 6, 3, 9, 1000200], [2, 2, 1, 3, "unknown"],
@@ -1163,6 +1180,9 @@ assert_doc 'rates cover only PRs with complete counts and say how many' \
 		review_rounds: {covered: 3, unknown: 5, error: 1, covered_sum: 10, rate: 3.33},
 		charters: {covered: 4, unknown: 4, error: 1, covered_sum: 6, rate: 1.5},
 		reviewer_dispatches: {covered: 4, unknown: 4, error: 1, covered_sum: 18, rate: 4.5},
+		uncached_input_tokens: {covered: 1, unknown: 7, error: 1, covered_sum: 2010, rate: 2010},
+		cached_input_tokens: {covered: 1, unknown: 7, error: 1, covered_sum: 995150, rate: 995150},
+		output_tokens: {covered: 2, unknown: 6, error: 1, covered_sum: 3070, rate: 1535},
 		tokens: {covered: 2, unknown: 6, error: 1, covered_sum: 1000600, rate: 500300},
 		operator_assistance: {covered: 2, unknown: 6, error: 1, covered_sum: 6, rate: 3},
 		budget_stops: {covered: 3, unknown: 5, error: 1, covered_sum: 2, rate: 0.67},
@@ -1171,7 +1191,8 @@ assert_doc 'rates cover only PRs with complete counts and say how many' \
 assert_doc 'run record coverage counts issues' \
 	'.metrics.coverage
 	| .operator_assistance == 7 and .budget_stops == 8 and .parks == 8
-	and .review_rounds == 8 and .charters == 9 and .reviewer_dispatches == 9 and .tokens == 5'
+	and .review_rounds == 8 and .charters == 9 and .reviewer_dispatches == 9 and .tokens == 5
+	and .uncached_input_tokens == 2 and .cached_input_tokens == 2 and .output_tokens == 3'
 # The failed comment read on its own: nothing is covered because a read failed.
 jq '[.[] | select(.number == 1107)]' "$SCRATCH/fake/search.json" >"$SCRATCH/one.json"
 mv -- "$SCRATCH/one.json" "$SCRATCH/fake/search.json"
@@ -1183,7 +1204,8 @@ assert_doc 'a failed record read with nothing covered is an error, not a gap' \
 	'.metrics.per_merged_pr
 	| .bound_prs == 1 and .excluded_issues == {}
 	and ([.operator_assistance, .budget_stops, .parks, .review_rounds,
-		.charters, .reviewer_dispatches, .tokens]
+		.charters, .reviewer_dispatches, .uncached_input_tokens, .cached_input_tokens,
+		.output_tokens, .tokens]
 		| all(. == {covered: 0, unknown: 0, error: 1, covered_sum: "error", rate: "error"}))'
 
 # --- scenario: movement against a prior sidecar --------------------------------
