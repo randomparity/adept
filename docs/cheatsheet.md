@@ -1,9 +1,8 @@
 # Skill cheat sheet
 
-One page of "which skill do I run." Full detail lives in each skill's
-`SKILL.md`; this is the printable summary. Invoke a skill by typing its slash
-command (`/quest 42`) in Claude Code or (`$quest 42`) in Codex, or asking for
-it by name — the skill descriptions below are what the harness matches against.
+The tables use short names. For a skill installed with the Adept plugin, type
+`/adept:scout` in Claude Code or `$adept:scout` in Codex. Replace `scout` with
+the skill you want, or ask for it by name. Each skill's `SKILL.md` has the details.
 
 ## Start here
 
@@ -12,6 +11,7 @@ the base branch to start or resume implementation. Backlog filing can proceed wi
 
 | Situation | Run |
 |---|---|
+| I want to explore what to build or whether to build it | `/scout` |
 | I have one GitHub issue to implement, start to finish | `/quest` |
 | I have a rough feature idea that will span multiple PRs | `/saga` |
 | I have a batch of issues to clear | `/campaign` |
@@ -79,6 +79,7 @@ read-only step, not a new stage of `/quest` itself.
 
 | Skill | Does |
 |---|---|
+| `scout` | Research prior art, brainstorm or compare options in chat, with or without an issue |
 | `saga` | Interview a rough idea into an epic: PRD plus dependency-ordered, triaged sub-issues |
 | `bounty` | Verify, dedupe, and file a grounded GitHub issue; also decomposes an epic into sub-issues |
 | `divination` | Estimate an issue's blast radius, risk, and whether it fits one PR |
