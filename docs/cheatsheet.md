@@ -12,6 +12,7 @@ the base branch to start or resume implementation. Backlog filing can proceed wi
 
 | Situation | Run |
 |---|---|
+| I want to explore what to build or whether to build it | `/scout` |
 | I have one GitHub issue to implement, start to finish | `/quest` |
 | I have a rough feature idea that will span multiple PRs | `/saga` |
 | I have a batch of issues to clear | `/campaign` |
@@ -79,6 +80,7 @@ read-only step, not a new stage of `/quest` itself.
 
 | Skill | Does |
 |---|---|
+| `scout` | Research prior art, brainstorm or compare options in chat, with or without an issue |
 | `saga` | Interview a rough idea into an epic: PRD plus dependency-ordered, triaged sub-issues |
 | `bounty` | Verify, dedupe, and file a grounded GitHub issue; also decomposes an epic into sub-issues |
 | `divination` | Estimate an issue's blast radius, risk, and whether it fits one PR |

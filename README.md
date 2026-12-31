@@ -112,6 +112,12 @@ settle, a review finding it can't resolve — the run parks: it writes what happ
 what it needs onto the issue, labels it `status:needs-human`, and stops. It does not
 guess and carry on.
 
+Still deciding what to build? Ask `/adept:scout` in Claude Code or `$scout` in Codex to
+research prior art, brainstorm alternatives or compare trade-offs. Scout leaves the answer
+in chat. You can use it before you have an issue, even offline.
+
+    /adept:scout How could we cut review time without missing defects? Stay offline.
+
 Not sure which issue to start with? `/seek-quest` ranks the ready queue and recommends
 one. Have a feature that's too big for one PR? `/saga` interviews it into an epic with
 dependency-ordered sub-issues, and `/campaign` runs the whole set.
@@ -124,7 +130,7 @@ for which situation — is the [cheat sheet](docs/cheatsheet.md).
 | Group | What's in it |
 |---|---|
 | **End-to-end** | `quest` drives one issue through the whole pipeline; `campaign` drives a set of them, in parallel where safe, merging serially |
-| **Planning** | `saga` turns an idea into an epic; `bounty` files a verified issue; `divination` sizes one; `sort-board` triages a backlog; `seek-quest` picks what's next |
+| **Planning** | `scout` explores options, `saga` turns an idea into an epic, `bounty` files a verified issue, `divination` sizes one, `sort-board` triages a backlog, and `seek-quest` picks what's next |
 | **Design** | `attunement` reads the repo's conventions, base branch, and guardrail commands before anything runs; `spellcraft` writes and hardens the spec, ADR, and plan; `oathbind` audits the finished design against its frozen scope before any code |
 | **Build & review** | `forge` requires meaningful contract evidence and uses TDD where behavior or structure is testable; `trial-loop` runs review-and-fix until it converges; `gauntlet` is a one-shot hostile review; `detect-evil` is the security pass; `detect-curse` root-causes a failure before you change anything; `haste` tests optimizations against a fixed workload and budget; `dispel` simplifies |
 | **Shipping** | `deliver` opens the PR and drives CI green; `return-to-town` hands off or merges; `counterspell` reverses a merged PR that turned out bad |
