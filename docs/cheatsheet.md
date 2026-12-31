@@ -1,9 +1,8 @@
 # Skill cheat sheet
 
-One page of "which skill do I run." Full detail lives in each skill's
-`SKILL.md`; this is the printable summary. Invoke a skill by typing its slash
-command (`/quest 42`) in Claude Code or (`$quest 42`) in Codex, or asking for
-it by name — the skill descriptions below are what the harness matches against.
+The tables use short names. For a skill installed with the Adept plugin, type
+`/adept:scout` in Claude Code or `$adept:scout` in Codex. Replace `scout` with
+the skill you want, or ask for it by name. Each skill's `SKILL.md` has the details.
 
 ## Start here
 

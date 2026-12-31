@@ -112,7 +112,7 @@ settle, a review finding it can't resolve — the run parks: it writes what happ
 what it needs onto the issue, labels it `status:needs-human`, and stops. It does not
 guess and carry on.
 
-Still deciding what to build? Ask `/adept:scout` in Claude Code or `$scout` in Codex to
+Still deciding what to build? Ask `/adept:scout` in Claude Code or `$adept:scout` in Codex to
 research prior art, brainstorm alternatives or compare trade-offs. Scout leaves the answer
 in chat. You can use it before you have an issue, even offline.
 
