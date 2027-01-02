@@ -291,8 +291,10 @@ Carry those routing answers on every finding:
   resolving an invocation the reviewer traced.
   An orchestrator-measured proportionality ratio is `reproduced`.
 
-Before asking for a guarantee or tests, verify
+Before reviewing or proposing tests or guarantees, verify the subject and
+decision owner from project guidance, callers and execution context under
 [what the check protects](../../references/trial-by-fire.md#what-the-check-protects).
+Challenge uncovered operational behavior and redundant tests of tests.
 Use the finding's reasoning to distinguish tracing a trigger from establishing
 that the input is supported or the risk is real. Name the gap in existing
 proof and compare a smaller remedy at the responsible layer. Report real

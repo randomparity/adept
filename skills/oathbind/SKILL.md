@@ -32,6 +32,9 @@ criterion that requires it. Challenge unsupported guarantees, absorbed adjacent 
 dependencies on exclusions, and unnecessary persistence, authentication, schema, permission,
 concurrency, operational, file, test, or runtime surface.
 
+First check the subject and decision owner against project instructions,
+actual callers and execution context. Flag both uncovered operational behavior
+and extra suites justified only by a scenario being executable.
 For each promise or test group, verify
 [what the check protects](../../references/trial-by-fire.md#what-the-check-protects)
 against the cited input or risk, responsible layer and existing proof.

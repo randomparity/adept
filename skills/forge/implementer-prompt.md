@@ -42,6 +42,12 @@ Worker (implementer):
     its bounds. Stop at the limit or on recurrence. Report the prediction,
     observation and remaining uncertainty before another fix or commit.
 
+    Before building, check the subject and owner against project instructions,
+    actual callers and execution context. Report unclear or conflicting roles as
+    NEEDS_CONTEXT. Test operational decisions even in a scenario. Evidence alone
+    needs no second suite. Keep independent checks, safety gates and explicit
+    authorization for live work. Report unrun hardware evidence as missing.
+
     Before adding a guarantee or test family, name the wrong decision, what
     makes the input or risk real, the layer responsible and any existing check
     that would catch it. Prefer a smaller check there. Reuse equivalent proof
@@ -212,7 +218,7 @@ Worker (implementer):
 
     **Is every contract accounted for?** The actual diff and plan inventory match
     one-to-one. Every focused entry covers its named contract; every non-applicable
-    entry still has no meaningful executable or structural observation. A newly
+    entry still changes no separate executable or structural contract. A newly
     discovered or reclassified contract is NEEDS_CONTEXT, not a silent plan repair.
     For a selected ownership transition, the actual owner, direct callers, removals,
     protected contracts, and retained compatibility paths reconcile with the brief's
@@ -243,8 +249,9 @@ Worker (implementer):
       failed and then passed is the one the reviewer most needs told about;
     - one entry per planned contract: for `focused-test`, the RED command, expected
       failure, GREEN command, and passing result; for `task-test-not-applicable`,
-      the plan's exact reason and confirmation that the implemented contract stayed
-      non-executable and non-structural;
+      the plan's exact reason and confirmation that this entry changed no separate
+      executable or structural contract. For evidence alone, report the subject,
+      what ran and what remains unverified;
     - the actual-diff inventory and its one-to-one reconciliation with those entries;
     - for a selected ownership transition, the criterion-by-criterion reconciliation of
       intended owner, affected direct callers and migration, obsolete paths, protected

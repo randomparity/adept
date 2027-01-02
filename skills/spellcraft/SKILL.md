@@ -163,9 +163,9 @@ when the change is genuinely small. Skipping it is not.
 For either lane, [carry the goal](../../references/project-goal.md#carry-the-goal)
 from the charter into the design. In a light spec, use Problem for the motivation,
 Scope for the constraints, and Success and Validation for observable proof.
-Before promising behavior or planning tests, identify
+Before promising behavior or planning tests, establish the subject and decision owner under
 [what the check protects](../../references/trial-by-fire.md#what-the-check-protects).
-Carry the risk, source, responsible layer and any reusable proof into the
+Carry the subject, risk, source, responsible layer and reusable proof into the
 relevant Validation or Verification entry. Compare a smaller way to meet the
 same criterion. Return a problematic approved constraint to `SCOPE CHECKPOINT`
 with that alternative before changing it.
@@ -577,7 +577,8 @@ contract. An entry names the contract and uses exactly one mode:
 - `Mode: focused-test` names the observable contract, test file or case, expected red failure,
   and exact focused green command.
 - `Mode: task-test-not-applicable` names the changed surface and the concrete reason no
-  task-specific executable or structural observation could fail meaningfully.
+  separate executable or structural contract needs a test. For evidence alone,
+  name the subject, how to check the scenario and what would remain unverified.
 
 **A decision needs an agreement record when it rests on more than one observation of the same state, or
 of states that have to match.** Several reads of one list are the usual case: each response can match its
@@ -602,9 +603,9 @@ also covers each blocking case listed there that this unit still owns, the fixed
 
 Focused evidence covers only its named contract; one passing test cannot stand in for an unrelated
 contract in a mixed task. Reject the second mode when its reason is only file type, task size,
-convenience, or the existence of repository guardrails. It is also invalid for changed executable
-behavior, parsers, schemas, record shapes, validation rules, generated artifacts, or other
-machine-checkable structure. A described human-readable report or ledger shape is not
+convenience, or the existence of repository guardrails. It is also invalid for changed product
+or operational behavior (including parsing), schemas, record shapes, validation rules, generated
+artifacts or other machine-checkable structure. A report or ledger shape is not
 machine-checkable when no executable consumer validates it. Never invent a test that searches for
 or snapshots prose wording.
 
@@ -751,6 +752,10 @@ single-pass JSON artifact, freshness, validation, and malformed-retry contract:
   would cover: report them once against the entry, or, where the entry holds, as disclosed
   suppressions. A trigger outside the named deployments is at most a note stating the gap. A
   universal claim in Success or a criterion with no bound is one finding against the word.
+
+  First verify the subject and decision owner against project guidance, callers and use.
+  Challenge missing product proof and redundant tests of tests. Keep agreement and
+  refusal cases at the decision owner, including when the scenario observes the result.
 
   Several observations: for each decision the design makes from data it reads, follow the named
   helpers into the source and list the calls that are actually made, repeated and looped ones
