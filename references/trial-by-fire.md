@@ -7,6 +7,34 @@ to be worth having.
 
 ## What the check protects
 
+**Identify the subject first.** Before planning, building or reviewing a check,
+read the applicable project instructions (including nested `AGENTS.md` or
+`CLAUDE.md`), trace actual callers and see how and where the code runs. What
+behavior do people depend on, and what merely exercises or observes it?
+Record the subject, the decision owner and the evidence for that distinction
+in the existing design, verification entry or review. A path, filename,
+executable bit or claim that something is a test cannot decide this. Don't
+treat scripts outside the usual source and test trees as source by default.
+
+For either unclear or conflicting roles, pause the affected work. Show
+the gap, ask the operator to clarify (through the caller when delegated)
+and offer to record the answer in the relevant root or subdirectory
+`AGENTS.md` or `CLAUDE.md`. Edit it only with permission.
+
+- Directly test decisions a product or operator tool owns, even inside a test.
+  Keep parsing, retries, identity checks and refusal cases with that owner.
+  Include the failure paths it handles, such as invalid input and exhausted
+  retries. Check effects against expectations independent of the subject.
+  For mixed uses, identify and cover the operational behavior now and propose
+  the smallest separation, such as extracting only the target selector.
+- A unit, integration or live system test supplies evidence about its subject.
+  Exercise the test and show it catches the relevant fault where safe. Its
+  existence alone calls for no test of the test, simulated service or extra
+  suite. A small external I/O stub can supply replies to the real product.
+- Keep independent observations and safety checks. Live work requires explicit
+  authorization. If a bench test cannot run, report the missing hardware
+  evidence. An offline pass cannot establish a live result.
+
 Before proposing a guarantee or a family of tests, answer these questions
 once for the group. Use the existing design, verification entry or finding.
 

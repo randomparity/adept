@@ -5,8 +5,8 @@ description: "Implement an approved plan or light spec with contract-based task 
 # Build With Contract Evidence
 
 Implement each material changed contract with the verification mode its evidence supports. Use
-red-green TDD for executable behavior and machine-checkable structure; record a concrete
-non-applicability reason only when no task-specific executable or structural observation can fail
+red-green TDD for product and operational behavior and machine-checkable structure. Record a
+non-applicability reason only when no separate executable or structural observation can fail
 meaningfully. Set up the workspace with **pocket dimension**, then pick an execution mode by what
 `$spellcraft` produced:
 
@@ -67,7 +67,8 @@ Otherwise, if no plan path is supplied, look for one under `docs/workflow/plans/
 No plan is valid only for a trivial bugfix or a caller-validated `light-spec`. Any other
 non-trivial change without a plan stops and returns to `$spellcraft`.
 
-For every inventory, including fixes and work without a plan, verify
+Before building, including fixes and work without a plan, check the inventory
+against the actual subject and decision owner. Verify
 [what the check protects](../../references/trial-by-fire.md#what-the-check-protects)
 before adding guarantees or test families. Compare a smaller check at the
 responsible layer. Return conflicts with approved constraints to `SCOPE CHECKPOINT`.
@@ -78,8 +79,9 @@ unit. Either inventory must name every material changed contract and give each e
 supported mode:
 
 - `focused-test` names the test file or case, expected red failure, and exact green command.
-- `task-test-not-applicable` names the changed surface and explains why no task-specific
-  executable or structural observation could fail meaningfully.
+- `task-test-not-applicable` names the changed surface and explains why no separate
+  executable or structural contract needs a test. For evidence alone, check the
+  scenario against its subject where safe and report missing proof.
 
 An entry for a decision that needs `$spellcraft`'s agreement record, because it rests on several
 observations of the same state or of states that have to match, also carries that record: the
@@ -97,9 +99,10 @@ new executable or structural observation retain `task-test-not-applicable`; do n
 behavioral red test for either.
 
 Reject an omitted, vague, or contradicted entry at the plan checkpoint. File type, task size,
-convenience, and repository guardrails are not reasons. Changed script behavior, parsers, schemas,
-record shapes, validation rules, generated artifacts, and other machine-checkable contracts use
-`focused-test`. A described human-readable report or ledger shape is not machine-checkable when no
+convenience, and repository guardrails are not reasons. Changed product or operational
+behavior (including parsing), schemas, record shapes, validation rules, generated
+artifacts and other machine-checkable contracts use `focused-test`.
+A described human-readable report or ledger shape is not machine-checkable when no
 executable consumer validates it. Never search for or snapshot prose wording to manufacture
 evidence.
 
@@ -553,8 +556,9 @@ and incrementing would spend a replacement budget no recovery consumed.
    stay inside this range rather than falling outside it.
 6. Read the report and verify one entry per planned contract. A focused entry contains the red
    command and expected failure plus the green command and passing result. A non-applicable entry
-   repeats the plan's exact reason and confirms the implemented contract remained non-executable
-   and non-structural. Missing or incomplete evidence is `NEEDS_CONTEXT`.
+   repeats the plan's exact reason and confirms no separate executable or structural
+   contract changed in that entry. For evidence alone, verify the subject, what ran
+   and any gaps. Missing or incomplete reporting is `NEEDS_CONTEXT`.
 
    A focused entry's red half is then re-derived rather than read. Two
    resolutions, and they are separate: resolve
@@ -875,6 +879,7 @@ must include the complete explicit task contract:
 - exact applicable guardrail commands to run before committing, and the affected
   contracts, callers, or shared boundaries that determine test scope
 - the task's complete Verification inventory and the contract-evidence rules below
+- the subject, decision owner and supporting evidence, including mixed uses
 - for every selected ownership transition, the brief's criterion-linked inventory of current and
   intended owner, affected direct callers and migration, obsolete paths, protected contracts, and
   each retained compatibility path's contract and reason; state that an omitted caller or
@@ -907,6 +912,9 @@ that bind the branch. Fix dispatches append to the same report file.
 - Put the original motivation and the work's contribution in `[DESCRIPTION]`
   as public-safe context, including on a resumed review. Keep inferred assumptions
   separate from binding requirements.
+- Ask the reviewer there to verify the subject and owner from project instructions,
+  callers and execution context before judging tests. Check for uncovered tool
+  behavior and redundant demands for tests of the evidence itself.
 - Copy the plan's binding requirements **verbatim** into
   `[PLAN_OR_REQUIREMENTS]`: exact values, formats, and stated relationships
   ("same layout as X"). That slot is the reviewer's attention lens, and a
